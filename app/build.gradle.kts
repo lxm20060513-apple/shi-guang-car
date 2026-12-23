@@ -203,7 +203,9 @@ android {
                 "META-INF/**/NOTICE*",
                 "google/protobuf/*.proto",
                 "org/mozilla/javascript/resources/Messages_*.properties",
-                "DebugProbesKt.bin"
+                "DebugProbesKt.bin",
+                // 车机版瘦身：kotlin_module 仅供编译期，运行时不需要
+                "META-INF/*.kotlin_module"
             )
         }
     }
@@ -247,6 +249,24 @@ gradle.taskGraph.whenReady {
                 "Pass -PKEYSTORE_FILE, -PKEYSTORE_PASSWORD, -PKEY_ALIAS and -PKEY_PASSWORD " +
                 "or use -PallowUnsignedRelease=true for PR validation builds."
         )
+    }
+}
+
+// 车机版瘦身：阿维塔 11 中控 320dpi（xhdpi），只保留 xhdpi/xxhdpi 图标密度，
+// 删除 mdpi/hdpi/xxxhdpi 的 launcher 与状态栏歌词图（系统会自动缩放兜底）。
+// 仅 release 打包时执行，CI 干净检出下删除源文件不影响仓库。
+val pruneCarDensities = tasks.register("pruneCarDensities") {
+    doLast {
+        val densities = listOf("mdpi", "hdpi", "xxxhdpi")
+        densities.forEach { density ->
+            delete(fileTree("src/main/res/mipmap-$density"))
+            delete(rootProject.fileTree("modules/common/src/main/res/drawable-$density"))
+        }
+    }
+}
+tasks.configureEach {
+    if (name == "mergeReleaseResources") {
+        dependsOn(pruneCarDensities)
     }
 }
 

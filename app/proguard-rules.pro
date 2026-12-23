@@ -1,5 +1,6 @@
 # 运行时注解和泛型签名要保留，不然 Gson 和内联 serializer 很容易踩坑
--keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+# 车机版瘦身：去掉 SourceFile/LineNumberTable（崩溃日志无行号，换 dex 体积）
+-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
 
 # JavaScript invokes these methods by their source name, without a bytecode call site
 -keepclassmembers class * {
@@ -68,3 +69,5 @@
 # 给 R8 更多操作空间，让真正的 shrink 生效
 -allowaccessmodification
 -repackageclasses ''
+# 车机版瘦身：激进重载同名方法，减小 dex
+-overloadaggressively

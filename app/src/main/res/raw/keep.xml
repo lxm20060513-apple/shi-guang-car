@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 车机版瘦身：严格资源收缩。代码里无 getIdentifier 动态查资源，
+     只被字符串名引用的资源可安全移除。 -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:shrinkMode="strict" />

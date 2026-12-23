@@ -184,8 +184,6 @@ internal fun SettingsAudioQualitySection(
                 highlightPulse = highlightPulse,
                 onHighlightFinished = onHighlightFinished
             )
-
-            }
         }
     }
 

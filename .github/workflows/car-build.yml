@@ -1,0 +1,65 @@
+name: Shiguang Car Build
+
+on:
+  push:
+    branches: [master, main, car-ipados-stage1]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Restore binary assets
+        run: |
+          cat ci-assets/binaries.tar.gz.b64.part* | base64 -d | tar -xzf -
+          chmod +x gradlew
+
+      - name: Clone submodules at pinned commits
+        run: |
+          clone_pin() {
+            url="$1"; path="$2"; sha="$3"
+            rm -rf "$path"
+            git clone --filter=blob:none "$url" "$path"
+            git -C "$path" checkout "$sha"
+          }
+          clone_pin https://github.com/TheSmallHanCat/NeriPlayer-LTW np-submodule/NeriPlayer-LTW 31d55c60cc7417f5e0592803550eb751345d17b1
+          clone_pin https://github.com/cwuom/accompanist-lyrics-core np-submodule/accompanist-lyrics-core 825661a10101b6b17cdcf8f39e0d5a12ff8d21fd
+          clone_pin https://github.com/cwuom/accompanist-lyrics-ui np-submodule/accompanist-lyrics-ui d844e105bfb49104e1eabd03f700f26f492140e2
+          clone_pin https://github.com/cwuom/miuix np-submodule/miuix 8650597b0c848c8fc94342b5af8219979fe7e831
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Install Android NDK
+        uses: ./.github/actions/android-ndk
+
+      - name: Build unsigned release APK
+        run: ./gradlew :app:assembleRelease -PallowUnsignedRelease=true --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: shiguang-car-apk
+          path: app/build/outputs/apk/release/*.apk
+
+      - name: Publish to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          cp "$apk" shiguang-car-unsigned.apk
+          gh release create car-latest shiguang-car-unsigned.apk \
+            --title "拾光音乐车机版 CI" --notes "unsigned, sign locally" \
+            || gh release upload car-latest shiguang-car-unsigned.apk --clobber

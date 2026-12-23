@@ -50,12 +50,32 @@ tasks.register("verifyModularization") {
         .forEach { dependsOn("$it:lintDebug") }
 }
 
+
+// CI diagnostics: capture log output (kotlin compile errors)
+val ciCapturedLog = StringBuilder()
+if (System.getenv("GITHUB_ACTIONS") == "true") {
+    try {
+        val loggingManager = (gradle as org.gradle.api.internal.GradleInternal).services
+            .get(org.gradle.internal.logging.LoggingManagerInternal::class.java)
+        loggingManager.addOutputEventListener { event ->
+            try {
+                val msg = event.toString()
+                if (msg.contains("error", true) || msg.contains("e: ") || msg.contains("warning", true)) {
+                    synchronized(ciCapturedLog) { ciCapturedLog.appendLine(msg.take(2000)) }
+                }
+            } catch (t: Throwable) {}
+        }
+    } catch (t: Throwable) { println("ci log capture unavailable: ${t.message}") }
+}
+
 // CI diagnostics: on failure, push error summary to ci-log branch (checkout token)
 gradle.buildFinished {
     val failure = this.failure
     if (failure != null && System.getenv("GITHUB_ACTIONS") == "true") {
         try {
             val sb = StringBuilder()
+            sb.appendLine("=== captured log")
+            synchronized(ciCapturedLog) { sb.append(ciCapturedLog.toString().take(80000)) }
             var e: Throwable? = failure
             var depth = 0
             while (e != null && depth < 12) {

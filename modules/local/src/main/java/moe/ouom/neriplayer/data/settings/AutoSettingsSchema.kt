@@ -135,7 +135,8 @@ object AutoSettingsSchema {
         @AutoSetting(
             key = "ui_density_scale",
             type = SettingValueType.Float,
-            defaultFloat = 1.0f,
+            // 车机版默认 UI 缩放 0.85x（老板实机选定）
+            defaultFloat = 0.85f,
             order = 44,
             ui = SettingUiType.Custom,
             normalizer = UiDensityScalePreference::class

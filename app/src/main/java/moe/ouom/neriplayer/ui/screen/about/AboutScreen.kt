@@ -383,22 +383,10 @@ private fun aboutContentCardEntries(
             key = "version",
             title = stringResource(CoreCommonR.string.settings_version),
             subtitle = stringResource(R.string.about_update_version_subtitle, BuildConfig.VERSION_NAME),
-            onClick = onCheckUpdate
+            onClick = null
         ),
         // 反馈&建议：QQ 加群直链，紧跟在版本卡片后面
-        AboutCardEntry(
-            key = "feedback",
-            title = stringResource(R.string.about_feedback_title),
-            subtitle = stringResource(R.string.about_feedback_subtitle),
-            onClick = onOpenFeedback
-        ),
         // 官网：vgmr.cc/sgyy，点击在浏览器打开
-        AboutCardEntry(
-            key = "website",
-            title = stringResource(R.string.about_website_title),
-            subtitle = stringResource(R.string.about_website_subtitle),
-            onClick = onOpenWebsite
-        ),
         // 免责声明放在最底下
         AboutCardEntry(
             key = "disclaimer",

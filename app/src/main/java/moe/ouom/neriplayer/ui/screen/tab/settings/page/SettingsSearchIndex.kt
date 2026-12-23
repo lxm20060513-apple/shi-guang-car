@@ -31,7 +31,12 @@ internal fun buildSettingsSearchEntries(
     resources: Resources,
     internationalEnabled: Boolean = false
 ): List<SettingsSearchEntry> {
-    val pageEntries = SettingsPage.entries.map { page ->
+    // 车机版隐藏页不进搜索：流量管理/一起听/USB独占/小米超级岛
+    val pageEntries = SettingsPage.entries.filterNot {
+        it == SettingsPage.TrafficManagement || it == SettingsPage.ListenTogether ||
+            it == SettingsPage.UsbExclusive || it == SettingsPage.XiaomiSuperIsland ||
+            it == SettingsPage.StorageCacheDetails
+    }.map { page ->
         val title = resources.safeString(page.titleRes)
         val description = resources.safeString(page.descriptionRes)
         SettingsSearchEntry(
@@ -70,7 +75,10 @@ internal fun buildSettingsSearchEntries(
             )
         }
 
-    return pageEntries + settingEntries + manualSettingsSearchEntries(resources)
+    return pageEntries + settingEntries + manualSettingsSearchEntries(resources).filterNot {
+        it.page == SettingsPage.TrafficManagement || it.page == SettingsPage.ListenTogether ||
+            it.page == SettingsPage.UsbExclusive || it.page == SettingsPage.XiaomiSuperIsland
+    }
 }
 
 internal fun searchSettingsEntries(

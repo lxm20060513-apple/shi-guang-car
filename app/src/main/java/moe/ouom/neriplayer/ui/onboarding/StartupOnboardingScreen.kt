@@ -240,7 +240,7 @@ fun StartupOnboardingScreen(
             ?: LanguageManager.Language.SYSTEM
     }
 
-    val uiDensityScale by repo.uiDensityScaleFlow.collectAsStateWithLifecycle(initialValue = 1.0f)
+    val uiDensityScale by repo.uiDensityScaleFlow.collectAsStateWithLifecycle(initialValue = 0.85f)
     val configuration = LocalConfiguration.current
     val uiScaleRange = UiDensityScalePreference.forDevice(configuration.smallestScreenWidthDp, configuration.uiMode)
     var pendingUiScale by rememberSaveable { mutableFloatStateOf(uiScaleRange.normalize(uiDensityScale)) }

@@ -20,6 +20,55 @@ internal fun resolveUnavailableSettingKeys(statusBarLyricsSupported: Boolean): S
 /** 已下线入口的设置项：保留存储值兼容旧配置，但界面与搜索都不再展示。 */
 internal val retiredSettingKeys: Set<String> = setOf("always_use_new_tab_style")
 
+
+/**
+ * 车机版瘦身：手机专属设置项不提供入口（保留存储值兼容旧配置，界面与搜索都不展示）。
+ * 包括触感反馈、高刷新率、USB 设备接入、预测返回手势、移动数据音质/流量提醒、
+ * 状态栏/悬浮窗/灵动岛/锁屏歌词（小米超级岛、ColorOS 锁屏、实时更新通知）、
+ * 播放页保持亮屏。蓝牙歌词与蓝牙元数据保留（车载相关）。
+ */
+internal val carHiddenSettingKeys: Set<String> = setOf(
+    "haptic_feedback_enabled",
+    "prefer_high_refresh_rate",
+    "usb_device_attach_handling_enabled",
+    "predictive_back_preview_enabled",
+    "coherent_feedback_enabled",
+    "nowplaying_keep_screen_on",
+    "mobile_data_follow_default_audio_quality",
+    "mobile_data_netease_audio_quality",
+    "mobile_data_youtube_audio_quality",
+    "mobile_data_bili_audio_quality",
+    "mobile_data_downgrade_quality",
+    "mobile_data_high_risk_prompt_enabled",
+    "live_update_lyric_enabled",
+    "status_bar_lyrics_enabled",
+    "dynamic_island_lyrics_enabled",
+    "coloros_lockscreen_lyrics_enabled",
+    "xiaomi_super_island_lyric_enabled",
+    "floating_lyrics_enabled",
+    "floating_lyrics_hide_in_app",
+    "floating_lyrics_long_press_drag_enabled",
+    "floating_lyrics_text_color",
+    "floating_lyrics_render_style",
+    "floating_lyrics_outline_color",
+    "floating_lyrics_font_size_sp",
+    "floating_lyrics_outline_width_dp",
+    "floating_lyrics_lyric_alpha",
+    "floating_lyrics_translation_outline_width_dp",
+    "floating_lyrics_translation_alpha",
+    "floating_lyrics_max_width_dp",
+    "floating_lyrics_position_x",
+    "floating_lyrics_position_y",
+    "floating_lyrics_landscape_position_x",
+    "floating_lyrics_landscape_position_y",
+    "floating_lyrics_alignment",
+    "floating_lyrics_show_translation",
+    "floating_lyrics_reveal_animation_enabled",
+    "floating_lyrics_sentence_count",
+    "floating_lyrics_long_line_mode",
+    "floating_lyrics_landscape_max_width_dp"
+)
+
 /** 当前设备上不提供入口的设置项；设备能力不会在运行期改变，解析一次即可。 */
 internal val unavailableSettingKeys: Set<String> =
-    resolveUnavailableSettingKeys(FlymeStatusBarLyricSupport.isSupported) + retiredSettingKeys
+    resolveUnavailableSettingKeys(FlymeStatusBarLyricSupport.isSupported) + retiredSettingKeys + carHiddenSettingKeys

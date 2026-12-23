@@ -371,7 +371,7 @@ internal fun DpiSettingDialog(
         },
         dismissButton = {
             MiuixSettingsTextButton(
-                onClick = { onApply(1.0f) },
+                onClick = { onApply(0.85f) },
                 text = { Text(stringResource(CoreCommonR.string.action_reset)) }
             )
         }

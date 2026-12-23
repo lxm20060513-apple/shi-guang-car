@@ -162,25 +162,6 @@ internal fun SettingsLyricsSection(
                     highlightPulse = highlightPulse,
                     onHighlightFinished = onHighlightFinished
                 )
-                DynamicIslandLyricsSetting(
-                    repository = settingsRepository,
-                    highlightTargetId = highlightTargetId,
-                    highlightPulse = highlightPulse,
-                    onHighlightFinished = onHighlightFinished
-                )
-                XiaomiSuperIslandLyricsSetting(
-                    autoSettingsRepository = autoSettingsRepository,
-                    settingsRepository = settingsRepository,
-                    highlightTargetId = highlightTargetId,
-                    highlightPulse = highlightPulse,
-                    onHighlightFinished = onHighlightFinished
-                )
-                ColorOsLockscreenLyricsSetting(
-                    repository = autoSettingsRepository,
-                    highlightTargetId = highlightTargetId,
-                    highlightPulse = highlightPulse,
-                    onHighlightFinished = onHighlightFinished,
-                )
                 BluetoothMetadataModeSetting(
                     repository = settingsRepository,
                     highlightTargetId = highlightTargetId,

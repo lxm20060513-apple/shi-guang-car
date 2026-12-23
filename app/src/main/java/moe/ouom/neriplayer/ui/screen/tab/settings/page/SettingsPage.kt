@@ -172,8 +172,7 @@ internal val SettingsHomePageGroups: List<List<SettingsPage>> = listOf(
         SettingsPage.AudioQuality,
         SettingsPage.AudioEffects,
         SettingsPage.PlaybackSource,
-        SettingsPage.LxSources,
-        SettingsPage.UsbExclusive
+        SettingsPage.LxSources
     ),
     listOf(
         SettingsPage.Theme,
@@ -189,19 +188,15 @@ internal val SettingsHomePageGroups: List<List<SettingsPage>> = listOf(
     listOf(
         SettingsPage.Downloads,
         SettingsPage.Storage,
-        SettingsPage.Network,
-        SettingsPage.TrafficManagement
+        SettingsPage.Network
     ),
-    listOf(
-        SettingsPage.Backup,
-        SettingsPage.ListenTogether
-    ),
+    listOf(SettingsPage.Backup),
     listOf(SettingsPage.About)
 )
 
 /** Card indices of the shared lyrics section rendered on each lyrics page, in display order. */
 internal val LyricsPageCards = listOf(4, 1, 3)
-internal val ExternalLyricsPageCards = listOf(0, 2)
+internal val ExternalLyricsPageCards = listOf(2)
 
 /**
  * 把跨层公开的目标枚举映射到具体设置页。

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 拾光音乐车机版：落日珊瑚渐变，呼应图标 A -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#F78FB0"
+        android:centerColor="#F26D5B"
+        android:endColor="#F2604C"
+        android:type="linear" />
+</shape>

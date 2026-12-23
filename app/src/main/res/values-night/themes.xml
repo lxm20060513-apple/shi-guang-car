@@ -1,0 +1,18 @@
+<resources>
+    <!-- Base application theme. -->
+    <style name="Base.Theme.Timbre" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">#FF121010</item>
+        <item name="android:navigationBarColor">#FF121010</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:statusBarColor">#FF121010</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
+    <style name="Theme.Timbre" parent="Base.Theme.Timbre" />
+
+    <style name="Theme.Timbre.Starting" parent="Theme.Timbre">
+        <item name="android:windowBackground">#FF121010</item>
+    </style>
+</resources>

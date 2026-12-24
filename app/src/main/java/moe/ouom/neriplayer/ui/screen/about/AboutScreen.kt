@@ -271,7 +271,7 @@ internal fun AboutScreen(
         onOpenWebsite = {
             val intent = Intent(
                 Intent.ACTION_VIEW,
-                "https://vgmr.cc/sgyy".toUri()
+                "https://yy.vgmr.cc".toUri()
             )
             context.tryStartActivity(intent)
             Unit
@@ -386,7 +386,7 @@ private fun aboutContentCardEntries(
             onClick = null
         ),
         // 反馈&建议：QQ 加群直链，紧跟在版本卡片后面
-        // 官网：vgmr.cc/sgyy，点击在浏览器打开
+        // 官网：yy.vgmr.cc，点击在浏览器打开
         // 免责声明放在最底下
         AboutCardEntry(
             key = "disclaimer",

@@ -55,7 +55,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -70,25 +69,16 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
-import moe.ouom.neriplayer.data.model.stats.PlaybackStatsPeriod
-import moe.ouom.neriplayer.data.stats.PlaybackStatsHotPlaylistPreview
-import moe.ouom.neriplayer.data.stats.PlaybackStatsRepository
-import moe.ouom.neriplayer.data.stats.hotPlaybackStatsQuery
-import moe.ouom.neriplayer.ui.screen.history.stats.StatsQueryDay
-import moe.ouom.neriplayer.ui.screen.history.stats.rememberStatsQueryDay
 import moe.ouom.neriplayer.data.model.playlist.LocalArtistSummary
 import moe.ouom.neriplayer.data.model.playlist.LocalPlaylist
 import moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepository
 import moe.ouom.neriplayer.ui.component.playlist.showPlaylistDeleteResultGlobally
 import moe.ouom.neriplayer.ui.util.shouldAllowCollapsingTopAppBar
+import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.BiliUploaderSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
@@ -115,7 +105,6 @@ internal const val NETEASE_CATEGORY_PLAYLIST = 0
 internal const val NETEASE_CATEGORY_ALBUM = 1
 internal const val FAVORITE_CATEGORY_PLAYLIST = 0
 internal const val FAVORITE_CATEGORY_ARTIST = 1
-internal const val FAVORITE_CATEGORY_HOT = 2
 internal const val LOCAL_CATEGORY_PLAYLIST = 0
 internal const val LOCAL_CATEGORY_ARTIST = 1
 internal const val LIBRARY_UI_PREFS = "library_ui_preferences"
@@ -123,16 +112,6 @@ internal const val KEY_LOCAL_ARTIST_SORT_MODE = "local_artist_sort_mode"
 internal const val KEY_SELECTED_PLATFORM = "library_selected_platform"
 internal val LibraryPrimaryTabShape = RoundedCornerShape(20.dp)
 internal val LibrarySearchFieldShape = RoundedCornerShape(16.dp)
-
-internal val HotPlaylistPeriods = listOf(
-    PlaybackStatsPeriod.WEEK,
-    PlaybackStatsPeriod.MONTH
-)
-
-internal fun hotPlaylistTitleResId(period: PlaybackStatsPeriod): Int = when (period) {
-    PlaybackStatsPeriod.MONTH -> CoreCommonR.string.library_hot_playlist_month
-    else -> CoreCommonR.string.library_hot_playlist_week
-}
 
 internal enum class LocalArtistSortMode {
     SONG_COUNT,
@@ -159,35 +138,6 @@ internal fun persistLocalArtistSortMode(context: Context, sortMode: LocalArtistS
         .edit {
             putString(KEY_LOCAL_ARTIST_SORT_MODE, localArtistSortModeStorageValue(sortMode))
         }
-}
-
-@Composable
-internal fun rememberHotPlaylists(
-    retry: Int = 0,
-    queryDay: StatsQueryDay = rememberStatsQueryDay().value,
-    repository: PlaybackStatsRepository? = null
-): Result<List<PlaybackStatsHotPlaylistPreview>>? {
-    val hotPlaylists by produceState<Result<List<PlaybackStatsHotPlaylistPreview>>?>(
-        initialValue = null, key1 = retry, key2 = queryDay.key, key3 = repository
-    ) {
-        value = null
-        val statsRepository = repository ?: withContext(Dispatchers.IO) { AppContainer.playbackStatsRepo }
-        statsRepository.revisionFlow.catch { error ->
-            if (error is CancellationException) throw error
-            value = Result.failure(error)
-        }.collectLatest {
-            value = try {
-                Result.success(HotPlaylistPeriods.map { period ->
-                    val query = hotPlaybackStatsQuery(period, queryDay.nowMillis)
-                    PlaybackStatsHotPlaylistPreview(period, statsRepository.readPage(query, pageSize = 4).tracks, statsRepository.readSummary(query))
-                })
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                Result.failure(error)
-            }
-        }
-    }
-    return hotPlaylists
 }
 
 internal val LIBRARY_FIXED_TABS: List<LibraryTab> = listOf(
@@ -261,13 +211,13 @@ fun LibraryScreen(
     topAppBarState: TopAppBarState,
     onLocalPlaylistClick: (LocalPlaylist) -> Unit = {},
     onLocalArtistClick: (LocalArtistSummary) -> Unit = {},
-    onHotPlaylistClick: (PlaybackStatsPeriod) -> Unit = {},
     onNeteasePlaylistClick: (PlaylistSummary) -> Unit = {},
     onNeteaseAlbumClick: (AlbumSummary) -> Unit = {},
     onNeteaseArtistClick: (NeteaseArtistSummary) -> Unit = {},
     onBiliUploaderClick: (BiliUploaderSummary) -> Unit = {},
     onBiliPlaylistClick: (BiliPlaylist) -> Unit = {},
     onQQMusicPlaylistClick: (playlistId: String, playlistName: String) -> Unit = { _, _ -> },
+    onPlayFavoriteSongs: (List<SongItem>, String) -> Unit = { _, _ -> },
     onOpenRecent: () -> Unit = {},
     onOpenStats: () -> Unit = {},
     onOpenWrapped: () -> Unit = {},
@@ -534,12 +484,12 @@ fun LibraryScreen(
 
                         LibraryTab.FAVORITE -> FavoritePlaylistList(
                             listState = favoriteListState,
-                            onHotPlaylistClick = onHotPlaylistClick,
                             onNeteasePlaylistClick = onNeteasePlaylistClick,
                             onNeteaseAlbumClick = onNeteaseAlbumClick,
                             onNeteaseArtistClick = onNeteaseArtistClick,
                             onBiliPlaylistClick = onBiliPlaylistClick,
                             onBiliUploaderClick = onBiliUploaderClick,
+                            onPlayFavoriteSongs = onPlayFavoriteSongs,
                             offlineMode = offlineMode
                         )
 

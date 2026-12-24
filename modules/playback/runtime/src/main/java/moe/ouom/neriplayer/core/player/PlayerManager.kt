@@ -1066,7 +1066,8 @@ object PlayerManager {
         neteaseFallbackEnabled = { neteaseAutoSourceSwitchEnabled || neteaseLocalSourceFallbackEnabled },
         youtubeQuality = ::effectiveYouTubeQuality,
         biliQuality = ::effectiveBiliQuality,
-        neteaseQuality = ::effectiveNeteaseQuality
+        neteaseQuality = ::effectiveNeteaseQuality,
+        lxQuality = { lxSourceQuality }
     )
 
     internal fun buildNeteasePlaybackCacheKey(
@@ -1344,8 +1345,9 @@ object PlayerManager {
 
     fun replaceCurrentInQueueAndPlay(
         song: SongItem,
-        commandSource: PlaybackCommandSource = PlaybackCommandSource.LOCAL
-    ) = replaceCurrentInQueueAndPlayImpl(song, commandSource)
+        commandSource: PlaybackCommandSource = PlaybackCommandSource.LOCAL,
+        resumePositionMs: Long = 0L
+    ) = replaceCurrentInQueueAndPlayImpl(song, commandSource, resumePositionMs = resumePositionMs)
 
     fun addToQueueNext(song: SongItem) = addToQueueNextImpl(song)
 

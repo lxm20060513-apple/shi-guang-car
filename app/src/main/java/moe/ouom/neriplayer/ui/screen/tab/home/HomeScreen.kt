@@ -417,9 +417,8 @@ fun HomeScreen(
                 .statusBarsPadding()
                 .padding(top = if (isTabletDevice) 8.dp else 0.dp)
         ) {
-            val openSearch = LocalHomeOpenSearch.current
             if (isTabletLayout) {
-                // iPadOS 大标题行：左大标题+日期，右搜索胶囊（车机/平板横屏）
+                // iPadOS 大标题行：左大标题+日期（车机/平板横屏）
                 IpadLargeTitle(
                     title = appBarTitle,
                     subtitle = homeDateSubtitle,
@@ -429,17 +428,7 @@ fun HomeScreen(
                         .padding(
                             horizontal = pageHorizontalPadding + gridContentPadding,
                             vertical = 10.dp
-                        ),
-                    trailing = if (cleanStyle && openSearch != null) {
-                        {
-                            HomeSearchPill(
-                                onClick = openSearch,
-                                modifier = Modifier.width(320.dp)
-                            )
-                        }
-                    } else {
-                        null
-                    }
+                        )
                 )
             } else {
                 TopAppBar(
@@ -450,15 +439,6 @@ fun HomeScreen(
                         scrolledContainerColor = Color.Transparent
                     )
                 )
-                if (cleanStyle && openSearch != null) {
-                    HomeSearchPill(
-                        onClick = openSearch,
-                        modifier = Modifier
-                            .widthIn(max = 1240.dp)
-                            .align(Alignment.CenterHorizontally)
-                            .padding(horizontal = pageHorizontalPadding + gridContentPadding, vertical = 4.dp)
-                    )
-                }
             }
 
             Box(

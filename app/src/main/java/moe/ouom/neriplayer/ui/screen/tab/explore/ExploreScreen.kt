@@ -947,14 +947,6 @@ fun ExploreScreen(
                         visible = ui.searchKeyword.isBlank() && searchCapable,
                         onEntryClick = { entry -> submitExploreSearch(entry.title) }
                     )
-                    if (ui.selectedSearchSource == SearchSource.NETEASE && !ui.isNeteaseLoggedIn) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(CoreCommonR.string.netease_anonymous_search_hint),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
                     if (ui.selectedSearchSource == SearchSource.LINK_RECOGNITION) {
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -964,32 +956,53 @@ fun ExploreScreen(
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    // 搜索源选择：图标胶囊横滑条（方案 A），平台一排胶囊直达，无弹层
-                    SearchSourceChipRow(
+                    // 方案 A：左侧平台下拉按钮 + 右侧分类胶囊同一行，
+                    // 把原先「平台一排 + 分类一排」压成一行，首屏多出一整行内容。
+                    ExplorePlatformCategoryBar(
                         sources = orderedSearchSources,
                         labels = orderedSearchSources.map { searchSourceLabel(it) },
                         selectedIndex = pagerState.currentPage,
                         onSelected = { index ->
                             scope.launch { pagerState.animateScrollToPage(index) }
+                        },
+                        categoryContent = {
+                            when {
+                                // 搜索分类只影响搜索结果；没有搜索词时展示浏览分类
+                                searchQuery.isNotBlank() && searchCapable -> {
+                                    ExploreSearchTypeBar(
+                                        source = searchTypeBarSource,
+                                        selectedNeteaseSearchType = ui.selectedNeteaseSearchType,
+                                        selectedBilibiliSearchType = ui.selectedBilibiliSearchType,
+                                        onNeteaseSearchTypeClick = vm::setNeteaseSearchType,
+                                        onBilibiliSearchTypeClick = vm::setBilibiliSearchType,
+                                        selectedPlatformSearchType = ui.selectedPlatformSearchType,
+                                        platformSearchTypes = platformSearchTypes,
+                                        onPlatformSearchTypeClick = vm::setPlatformSearchType,
+                                        selectedAlpha = tagChipSelectedAlpha,
+                                        unselectedAlpha = tagChipUnselectedAlpha,
+                                        borderAlpha = tagChipBorderAlpha,
+                                        topPadding = 0.dp
+                                    )
+                                }
+                                platformBrowseCategories.isNotEmpty() -> {
+                                    val barSource = orderedSearchSources.getOrNull(pagerState.currentPage)
+                                    if (barSource != null) {
+                                        ExploreBrowseCategoryChips(
+                                            categories = platformBrowseCategories,
+                                            selectedCategory = ui.platformBrowseCategory,
+                                            categoryLabel = platformBrowseCategoryLabel,
+                                            onCategoryClick = { category ->
+                                                vm.loadPlatformBrowse(barSource, category)
+                                            },
+                                            selectedAlpha = tagChipSelectedAlpha,
+                                            unselectedAlpha = tagChipUnselectedAlpha,
+                                            borderAlpha = tagChipBorderAlpha
+                                        )
+                                    }
+                                }
+                            }
                         }
                     )
-                    // 搜索分类只影响搜索结果；没有搜索词时展示它会让人以为能切换浏览内容。
-                    // 不支持搜索的平台连分类栏一起隐藏。
-                    if (searchQuery.isNotBlank() && searchCapable) {
-                        ExploreSearchTypeBar(
-                            source = searchTypeBarSource,
-                            selectedNeteaseSearchType = ui.selectedNeteaseSearchType,
-                            selectedBilibiliSearchType = ui.selectedBilibiliSearchType,
-                            onNeteaseSearchTypeClick = vm::setNeteaseSearchType,
-                            onBilibiliSearchTypeClick = vm::setBilibiliSearchType,
-                            selectedPlatformSearchType = ui.selectedPlatformSearchType,
-                            platformSearchTypes = platformSearchTypes,
-                            onPlatformSearchTypeClick = vm::setPlatformSearchType,
-                            selectedAlpha = tagChipSelectedAlpha,
-                            unselectedAlpha = tagChipUnselectedAlpha,
-                            borderAlpha = tagChipBorderAlpha
-                        )
-                    }
                     }
                 }
 
@@ -1043,6 +1056,8 @@ fun ExploreScreen(
                                     PlatformBrowseTrackList(
                                         browse = PlatformBrowseState(
                                             trackTitle = ui.platformBrowseTrackTitle,
+                                            trackSourceTag = ui.platformBrowseTrackSourceTag,
+                                            trackRawId = ui.platformBrowseTrackRawId,
                                             tracks = ui.platformBrowseTracks,
                                             tracksLoading = ui.platformBrowseTracksLoading,
                                             trackWebUrl = ui.platformBrowseTrackWebUrl,
@@ -1322,6 +1337,8 @@ fun ExploreScreen(
                                     categories = platformBrowseCategories,
                                     selectedCategory = ui.platformBrowseCategory,
                                     trackTitle = ui.platformBrowseTrackTitle,
+                                    trackSourceTag = ui.platformBrowseTrackSourceTag,
+                                    trackRawId = ui.platformBrowseTrackRawId,
                                     tracks = ui.platformBrowseTracks,
                                     tracksLoading = ui.platformBrowseTracksLoading,
                                     trackWebUrl = ui.platformBrowseTrackWebUrl,

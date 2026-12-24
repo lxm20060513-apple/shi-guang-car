@@ -3,7 +3,6 @@ package moe.ouom.neriplayer.data.local.database.entity.stats
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
-import moe.ouom.neriplayer.data.model.traffic.TrafficStatsBucket
 
 @Entity(
     tableName = "traffic_stats_bucket",
@@ -37,30 +36,3 @@ data class TrafficStatsBucketEntity(
     val cacheHitCount: Int
 )
 
-fun TrafficStatsBucket.toEntity(): TrafficStatsBucketEntity {
-    return TrafficStatsBucketEntity(
-        dayStartAt = dayStartAt,
-        wifiBytes = wifiBytes,
-        mobileBytes = mobileBytes,
-        roamingBytes = roamingBytes,
-        playbackNetworkBytes = playbackNetworkBytes,
-        downloadNetworkBytes = downloadNetworkBytes,
-        cacheHitBytes = cacheHitBytes,
-        requestCount = requestCount,
-        cacheHitCount = cacheHitCount
-    )
-}
-
-fun TrafficStatsBucketEntity.toDomain(): TrafficStatsBucket {
-    return TrafficStatsBucket(
-        dayStartAt = dayStartAt,
-        wifiBytes = wifiBytes,
-        mobileBytes = mobileBytes,
-        roamingBytes = roamingBytes,
-        playbackNetworkBytes = playbackNetworkBytes,
-        downloadNetworkBytes = downloadNetworkBytes,
-        cacheHitBytes = cacheHitBytes,
-        requestCount = requestCount,
-        cacheHitCount = cacheHitCount
-    )
-}

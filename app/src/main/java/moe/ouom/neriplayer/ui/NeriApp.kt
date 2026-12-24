@@ -119,6 +119,7 @@ import moe.ouom.neriplayer.navigation.Destinations
 import moe.ouom.neriplayer.data.model.navigation.LauncherShortcutAction
 import moe.ouom.neriplayer.data.model.navigation.LauncherShortcutRequest
 import moe.ouom.neriplayer.data.model.navigation.SettingsPageTarget
+import moe.ouom.neriplayer.navigation.VoicePlayRequest
 import moe.ouom.neriplayer.navigation.launcherShortcutMainTabRoute
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassController
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassHost
@@ -230,6 +231,8 @@ private val EmptyLauncherShortcutRequestFlow =
     MutableStateFlow<LauncherShortcutRequest?>(null)
 /** 拾光音乐：外部导入脚本后请求跳到指定设置页。 */
 private val EmptySettingsPageRequestFlow = MutableStateFlow<SettingsPageTarget?>(null)
+/** 拾光音乐：灵动智擎语音点播请求。 */
+private val EmptyVoicePlayRequestFlow = MutableStateFlow<VoicePlayRequest?>(null)
 private const val LAUNCHER_SHORTCUT_PLAYLIST_READY_TIMEOUT_MS = 5000L
 internal const val MAIN_TAB_LAYER_Z_INDEX = 0f
 internal const val NAV_HOST_LAYER_Z_INDEX = 1f
@@ -279,6 +282,9 @@ fun NeriApp(
     launcherShortcutRequestFlow: StateFlow<LauncherShortcutRequest?> =
         EmptyLauncherShortcutRequestFlow,
     onLauncherShortcutRequestConsumed: (LauncherShortcutRequest) -> Unit = {},
+    /** 拾光音乐：灵动智擎语音点播（探索页搜歌并自动播放）。 */
+    voicePlayRequestFlow: StateFlow<VoicePlayRequest?> = EmptyVoicePlayRequestFlow,
+    onVoicePlayRequestConsumed: (VoicePlayRequest) -> Unit = {},
     /** 拾光音乐：外部导入脚本后请求跳到指定设置页。 */
     settingsPageRequestFlow: StateFlow<SettingsPageTarget?> = EmptySettingsPageRequestFlow,
     onSettingsPageRequestConsumed: () -> Unit = {},
@@ -303,6 +309,8 @@ fun NeriApp(
                 initialStartDestinationSnapshot = initialStartDestinationSnapshot,
                 launcherShortcutRequestFlow = launcherShortcutRequestFlow,
                 onLauncherShortcutRequestConsumed = onLauncherShortcutRequestConsumed,
+                voicePlayRequestFlow = voicePlayRequestFlow,
+                onVoicePlayRequestConsumed = onVoicePlayRequestConsumed,
                 settingsPageRequestFlow = settingsPageRequestFlow,
                 onSettingsPageRequestConsumed = onSettingsPageRequestConsumed,
                 onIsDarkChanged = onIsDarkChanged,
@@ -354,6 +362,9 @@ private fun NeriAppContent(
     launcherShortcutRequestFlow: StateFlow<LauncherShortcutRequest?> =
         EmptyLauncherShortcutRequestFlow,
     onLauncherShortcutRequestConsumed: (LauncherShortcutRequest) -> Unit = {},
+    /** 拾光音乐：灵动智擎语音点播（探索页搜歌并自动播放）。 */
+    voicePlayRequestFlow: StateFlow<VoicePlayRequest?> = EmptyVoicePlayRequestFlow,
+    onVoicePlayRequestConsumed: (VoicePlayRequest) -> Unit = {},
     /** 拾光音乐：外部导入脚本后请求跳到指定设置页。 */
     settingsPageRequestFlow: StateFlow<SettingsPageTarget?> = EmptySettingsPageRequestFlow,
     onSettingsPageRequestConsumed: () -> Unit = {},
@@ -375,6 +386,11 @@ private fun NeriAppContent(
         onLauncherShortcutRequestConsumed
     )
     val launcherShortcutRequest by launcherShortcutRequestFlow.collectAsStateWithLifecycle()
+    /** 拾光音乐：灵动智擎语音点播请求。 */
+    val voicePlayRequest by voicePlayRequestFlow.collectAsStateWithLifecycle()
+    val latestOnVoicePlayRequestConsumed by rememberUpdatedState(
+        onVoicePlayRequestConsumed
+    )
     /** 拾光音乐：外部导入脚本后跳到 LX 源管理页。 */
     val settingsPageRequest by settingsPageRequestFlow.collectAsStateWithLifecycle()
     val latestOnSettingsPageRequestConsumed by rememberUpdatedState(
@@ -1253,6 +1269,12 @@ private fun NeriAppContent(
                 pendingSettingsPageFlow.value = page
                 latestOnSettingsPageRequestConsumed()
             }
+            // 拾光音乐：灵动智擎语音点播先切到探索页，搜索与起播由 ExploreScreen 收尾
+            LaunchedEffect(voicePlayRequest, playbackBootstrapReady) {
+                if (voicePlayRequest == null) return@LaunchedEffect
+                if (!playbackBootstrapReady) return@LaunchedEffect
+                navigateToMainTab(Destinations.Explore.route)
+            }
             LaunchedEffect(launcherShortcutRequest, playbackBootstrapReady) {
                 val request = launcherShortcutRequest ?: return@LaunchedEffect
                 if (!playbackBootstrapReady) return@LaunchedEffect
@@ -1438,6 +1460,10 @@ private fun NeriAppContent(
                 val exploreContent: @Composable () -> Unit = {
                     ExploreHostScreen(
                         offlineMode = offlineMode,
+                        voicePlayRequest = voicePlayRequest,
+                        onVoicePlayRequestConsumed = { request ->
+                            latestOnVoicePlayRequestConsumed(request)
+                        },
                         onSongClick = ::playSongsAndOpenNowPlaying,
                         onSongClickWithSourceRoute = ::playSongsAndOpenNowPlaying,
                         neteasePlaylistSourceRoute = ::neteasePlaylistSourceRoute,

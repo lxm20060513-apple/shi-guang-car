@@ -58,6 +58,7 @@ import moe.ouom.neriplayer.data.model.BiliUploaderSummary
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.SongItem
+import moe.ouom.neriplayer.navigation.VoicePlayRequest
 import moe.ouom.neriplayer.platform.search.api.PlatformCollectionKind
 import moe.ouom.neriplayer.ui.navigation.animateMainTabDetailCloseRootRevealFraction
 import moe.ouom.neriplayer.ui.navigation.clipMainTabDetailCloseRoot
@@ -136,6 +137,8 @@ internal fun resolveExploreSelectedDetailBackTarget(
 @Composable
 fun ExploreHostScreen(
     offlineMode: Boolean = false,
+    voicePlayRequest: VoicePlayRequest? = null,
+    onVoicePlayRequestConsumed: (VoicePlayRequest) -> Unit = {},
     onSongClick: (List<SongItem>, Int) -> Unit = { _, _ -> },
     onSongClickWithSourceRoute: (List<SongItem>, Int, String?) -> Unit = { songs, index, _ ->
         onSongClick(songs, index)
@@ -346,6 +349,8 @@ fun ExploreHostScreen(
                                     searchScrollContextKey = it
                                 },
                                 offlineMode = offlineMode,
+                                voicePlayRequest = voicePlayRequest,
+                                onVoicePlayRequestConsumed = onVoicePlayRequestConsumed,
                                 onPlay = { pl ->
                                     captureExploreScrollPosition()
                                     AppContainer.launchBackgroundIo {

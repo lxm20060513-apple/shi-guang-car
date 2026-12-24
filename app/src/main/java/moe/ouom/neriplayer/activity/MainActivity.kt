@@ -158,7 +158,9 @@ import moe.ouom.neriplayer.core.startup.navigation.StartDestinationSnapshotProvi
 import moe.ouom.neriplayer.core.startup.theme.StartupThemeSnapshotProvider
 import moe.ouom.neriplayer.data.model.navigation.LauncherShortcutRequest
 import moe.ouom.neriplayer.navigation.ACTION_LAUNCHER_SHORTCUT_EXPLORE
+import moe.ouom.neriplayer.navigation.VoicePlayRequest
 import moe.ouom.neriplayer.navigation.launcherShortcutActionFromIntentAction
+import moe.ouom.neriplayer.navigation.parseVoicePlayUri
 import moe.ouom.neriplayer.ui.dialog.MobileDataDownloadInterruptionDialog
 import moe.ouom.neriplayer.ui.dialog.startupDebugBuildWarningPrompt
 import moe.ouom.neriplayer.ui.dialog.startupPreviewThemePrompt
@@ -356,6 +358,13 @@ class MainActivity : ComponentActivity() {
     private val pendingLauncherShortcutRequest =
         MutableStateFlow<LauncherShortcutRequest?>(null)
     private val launcherShortcutRequestFlow = pendingLauncherShortcutRequest.asStateFlow()
+    /**
+     * 拾光音乐：灵动智擎语音点播请求（`timbre://voice?action=play&q=歌名`）。
+     * Activity 持有请求，NeriApp 切到探索页，ExploreScreen 搜到并起播后回清。
+     */
+    private var voicePlayRequestToken = 0L
+    private val pendingVoicePlayRequest = MutableStateFlow<VoicePlayRequest?>(null)
+    private val voicePlayRequestFlow = pendingVoicePlayRequest.asStateFlow()
     /**
      * 拾光音乐：外部“用拾光音乐打开 .js”待导入脚本。
      * 二次确认前只缓存 URI 与文件名，确认后才真正读文件并导入。
@@ -879,6 +888,8 @@ class MainActivity : ComponentActivity() {
                                             launcherShortcutRequestFlow = launcherShortcutRequestFlow,
                                             onLauncherShortcutRequestConsumed =
                                                 ::clearLauncherShortcutRequest,
+                                            voicePlayRequestFlow = voicePlayRequestFlow,
+                                            onVoicePlayRequestConsumed = ::clearVoicePlayRequest,
                                             settingsPageRequestFlow = pendingSettingsPageRequest.asStateFlow(),
                                             onSettingsPageRequestConsumed = {
                                                 pendingSettingsPageRequest.value = null
@@ -1137,10 +1148,31 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
+        if (handleVoicePlayIntent(intent)) return
         if (handleLauncherShortcutIntent(intent)) return
         if (handlePlayFromSearchIntent(intent)) return
         if (handleLxScriptIntent(intent)) return
         handleExternalAudioIntent(intent)
+    }
+
+    /**
+     * 灵动智擎语音点播深链：`timbre://voice?action=play&q=歌名`。
+     *
+     * 和系统 MEDIA_PLAY_FROM_SEARCH 只开探索页不同，这条是自家语音助手专用：
+     * 带着搜索词进探索页，搜到第一首匹配的歌直接起播。
+     */
+    private fun handleVoicePlayIntent(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_VIEW) return false
+        val request = parseVoicePlayUri(intent.data) ?: return false
+        pendingVoicePlayRequest.value = request.copy(token = ++voicePlayRequestToken)
+        setIntent(Intent(this, MainActivity::class.java))
+        return true
+    }
+
+    private fun clearVoicePlayRequest(request: VoicePlayRequest) {
+        if (pendingVoicePlayRequest.value?.token == request.token) {
+            pendingVoicePlayRequest.value = null
+        }
     }
 
     /**

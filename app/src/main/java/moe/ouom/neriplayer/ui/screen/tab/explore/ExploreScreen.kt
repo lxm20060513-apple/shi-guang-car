@@ -136,7 +136,9 @@ import androidx.lifecycle.viewmodel.initializer
 import moe.ouom.neriplayer.ui.util.shouldAllowCollapsingTopAppBar
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
 import moe.ouom.neriplayer.platform.search.api.HotSearchEntry
@@ -175,6 +177,8 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.PlatformBrowseTrackScope
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
 import moe.ouom.neriplayer.ui.component.navigation.ReportBottomDockScroll
 import moe.ouom.neriplayer.ui.component.navigation.firstVisibleItemTopPx
+import moe.ouom.neriplayer.navigation.VoicePlayRequest
+import moe.ouom.neriplayer.navigation.pickVoicePlaySong
 import moe.ouom.neriplayer.ui.viewmodel.tab.SearchSource
 import moe.ouom.neriplayer.ui.viewmodel.tab.shouldLoadExploreSearchMore
 import moe.ouom.neriplayer.platform.search.api.PlatformSearchType
@@ -187,6 +191,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 
 private const val SEARCH_INPUT_DEBOUNCE_MS = 300L
+
+/** 灵动智擎语音点播等搜索结果的上限；超时就当作没搜到。 */
+private const val VOICE_PLAY_SEARCH_TIMEOUT_MS = 9000L
 private val ExplorePrimaryTabShape = RoundedCornerShape(20.dp)
 private val ExploreSearchFieldShape = RoundedCornerShape(16.dp)
 
@@ -385,12 +392,18 @@ fun ExploreScreen(
     onSongPlayPreservingQueue: (SongItem) -> Unit = {},
     onSongPlayNext: (SongItem) -> Unit = {},
     onSongAddToQueueEnd: (SongItem) -> Unit = {},
-    onPlayParts: (VideoBasicInfo, Int, String) -> Unit = { _, _, _ -> }
+    onPlayParts: (VideoBasicInfo, Int, String) -> Unit = { _, _, _ -> },
+    voicePlayRequest: VoicePlayRequest? = null,
+    onVoicePlayRequestConsumed: (VoicePlayRequest) -> Unit = {}
 ) {
     val context = LocalContext.current
     val composeResources = LocalResources.current
     val clipboard = LocalClipboard.current
     if (offlineMode) {
+        // 离线态没有探索页可搜：语音点播请求直接作废，免得一直挂着
+        LaunchedEffect(voicePlayRequest?.token) {
+            voicePlayRequest?.let(onVoicePlayRequestConsumed)
+        }
         ExploreOfflineContent(topAppBarState)
         return
     }
@@ -639,6 +652,63 @@ fun ExploreScreen(
             onSearchQueryChange("")
         }
         previousSearchSource = ui.selectedSearchSource
+    }
+
+    // 灵动智擎语音点播：切到「歌曲」分类 → 搜索 → 自动播放最匹配的一条
+    LaunchedEffect(voicePlayRequest?.token) {
+        val request = voicePlayRequest ?: return@LaunchedEffect
+        val displayQuery = request.query.trim()
+        if (displayQuery.isBlank()) {
+            onVoicePlayRequestConsumed(request)
+            return@LaunchedEffect
+        }
+        if (!request.autoPlay) {
+            onSearchQueryChange(displayQuery)
+            onVoicePlayRequestConsumed(request)
+            return@LaunchedEffect
+        }
+        when (ui.selectedSearchSource) {
+            SearchSource.NETEASE ->
+                if (ui.selectedNeteaseSearchType != NeteaseExploreSearchType.SONG) {
+                    vm.setNeteaseSearchType(NeteaseExploreSearchType.SONG)
+                }
+            SearchSource.BILIBILI ->
+                if (ui.selectedBilibiliSearchType != BilibiliExploreSearchType.SONG) {
+                    vm.setBilibiliSearchType(BilibiliExploreSearchType.SONG)
+                }
+            SearchSource.QQ_MUSIC,
+            SearchSource.KUGOU,
+            SearchSource.KUWO,
+            SearchSource.QISHUI ->
+                if (ui.selectedPlatformSearchType != PlatformSearchType.SONG) {
+                    vm.setPlatformSearchType(PlatformSearchType.SONG)
+                }
+            SearchSource.MIGU,
+            SearchSource.LINK_RECOGNITION -> vm.setSearchSource(SearchSource.NETEASE)
+        }
+        val source = vm.uiState.value.selectedSearchSource
+        val keyword = if (source == SearchSource.LINK_RECOGNITION) {
+            displayQuery
+        } else {
+            resolveExploreSearchKeyword(displayQuery, availableSearchHistory)
+        }
+        onSearchQueryChange(displayQuery)
+        focusManager.clearFocus()
+        vm.search(keyword, displayQuery = displayQuery)
+        queueExploreSearchRecord(displayQuery)
+        val settled = withTimeoutOrNull(VOICE_PLAY_SEARCH_TIMEOUT_MS) {
+            vm.uiState.first { state ->
+                state.selectedSearchSource == source &&
+                    !state.searching &&
+                    state.searchKeyword == keyword &&
+                    (state.searchResults.isNotEmpty() || state.searchError != null)
+            }
+        }
+        val pick = settled?.let { pickVoicePlaySong(displayQuery, it.searchResults) }
+        if (pick != null) {
+            onSongPlayPreservingQueue(pick)
+        }
+        onVoicePlayRequestConsumed(request)
     }
 
     val currentSearchScrollContextKey = remember(

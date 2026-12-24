@@ -459,7 +459,6 @@ private fun SharedPreferences.toCachedPlaybackPreferenceSnapshot(): PlaybackPref
 
 private fun SharedPreferences.stringOr(key: String, fallback: String): String = getString(key, fallback) ?: fallback
 
-    if (contains(key)) getString(key, default) else missing
 
 private fun <T : Any> Preferences.valueOr(key: Preferences.Key<T>, fallback: T): T = this[key] ?: fallback
 

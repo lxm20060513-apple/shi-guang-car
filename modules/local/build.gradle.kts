@@ -18,7 +18,6 @@ dependencies {
     api(project(":database"))
     api(project(":platform"))
     api(project(":sync"))
-    implementation(project(":listentogether"))
     implementation(project(":common"))
     implementation(project(":download:logic"))
     implementation(project(":lyrics"))

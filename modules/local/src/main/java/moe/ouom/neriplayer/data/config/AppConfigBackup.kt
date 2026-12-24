@@ -27,7 +27,6 @@ private val configJson = Json {
 
 internal data class AppConfigBackupSections(
     val settings: Boolean,
-    val listenTogether: Boolean,
     val language: Boolean,
     val neteaseAuth: Boolean,
     val biliAuth: Boolean,
@@ -41,7 +40,6 @@ internal data class AppConfigBackupSections(
 
     fun hasAnySection(): Boolean = listOf(
         settings,
-        listenTogether,
         language,
         neteaseAuth,
         biliAuth,
@@ -131,7 +129,6 @@ object AppConfigBackupCodec {
     private fun JsonObject.detectSections(): AppConfigBackupSections {
         return AppConfigBackupSections(
             settings = "settings" in this,
-            listenTogether = "listenTogether" in this,
             language = "language" in this,
             neteaseAuth = "neteaseAuth" in this,
             biliAuth = "biliAuth" in this,

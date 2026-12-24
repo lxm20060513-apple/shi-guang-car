@@ -96,7 +96,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
-import moe.ouom.neriplayer.data.model.youtube.playback.YouTubePlayableAudio
 import moe.ouom.neriplayer.data.model.youtube.playback.YouTubePlayableStreamType
 import moe.ouom.neriplayer.data.model.download.execution.DownloadCoreCommitPhase
 import moe.ouom.neriplayer.core.download.ManagedDownloadStorage
@@ -1717,17 +1716,6 @@ object AudioDownloadManager {
         avoidDirect = avoidDirect
     )
 
-    internal suspend fun resolveYouTubeMusicDownloadAudio(
-        videoId: String,
-        attempt: YouTubeDownloadResolveAttempt,
-        preferredQuality: String,
-        avoidDirect: Boolean = false
-    ): YouTubePlayableAudio? = AudioDownloadSourceResolver.resolveYouTubeMusicDownloadAudioForManager(
-        videoId = videoId,
-        attempt = attempt,
-        preferredQuality = preferredQuality,
-        avoidDirect = avoidDirect
-    )
 
     // 解析 B 站音频直链
     internal suspend fun resolveBili(

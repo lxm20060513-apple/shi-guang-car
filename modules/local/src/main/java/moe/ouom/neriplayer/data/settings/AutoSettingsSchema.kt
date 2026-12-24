@@ -14,7 +14,6 @@ import moe.ouom.neriplayer.data.model.settings.appearance.NowPlayingButtonStyle
 import moe.ouom.neriplayer.data.model.settings.appearance.NowPlayingActionBarStyle
 import moe.ouom.neriplayer.data.settings.download.DEFAULT_DOWNLOAD_BILI_AUDIO_QUALITY
 import moe.ouom.neriplayer.data.settings.download.DEFAULT_DOWNLOAD_NETEASE_AUDIO_QUALITY
-import moe.ouom.neriplayer.data.settings.download.DEFAULT_DOWNLOAD_YOUTUBE_AUDIO_QUALITY
 import moe.ouom.neriplayer.data.model.bilibili.subtitle.BILI_SUBTITLE_LANGUAGE_AUTO
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_AMLL_TTML_LYRIC_OFFSET_MS
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_BILI_CC_SUBTITLE_LYRIC_OFFSET_MS
@@ -23,12 +22,7 @@ import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_KUGOU_LYRIC_OFFSET
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_LRCLIB_LYRIC_OFFSET_MS
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_LYRIC_SOURCE
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_QQ_MUSIC_LYRIC_OFFSET_MS
-import moe.ouom.neriplayer.data.model.settings.lyrics.FLOATING_LYRICS_ALIGNMENT_CENTER
-import moe.ouom.neriplayer.data.model.settings.lyrics.FLOATING_LYRICS_RENDER_STYLE_SHADOW
 import moe.ouom.neriplayer.data.settings.lyrics.LyricSourcePreferencePolicy
-import moe.ouom.neriplayer.data.model.settings.playback.DEFAULT_MOBILE_DATA_BILI_AUDIO_QUALITY
-import moe.ouom.neriplayer.data.model.settings.playback.DEFAULT_MOBILE_DATA_NETEASE_AUDIO_QUALITY
-import moe.ouom.neriplayer.data.model.settings.playback.DEFAULT_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY
 import moe.ouom.neriplayer.data.settings.playback.DEFAULT_PLAYBACK_SERVICE_IDLE_SHUTDOWN_MINUTES
 import moe.ouom.neriplayer.data.settings.playback.PlaybackServiceIdleShutdownPreference
 import moe.ouom.neriplayer.data.settings.playback.PlaybackSettingsSection
@@ -103,16 +97,15 @@ object AutoSettingsSchema {
         )
         val followSystemDark = Unit
 
-        @AutoSetting(
-            order = 40
-        )
-        val hapticFeedbackEnabled = autoSwitchSetting(
+                @AutoSetting(
             key = "haptic_feedback_enabled",
-            defaultValue = true,
-            titleRes = CoreCommonR.string.settings_haptic,
-            descriptionRes = CoreCommonR.string.settings_haptic_desc,
-            icon = AutoSettingIcon.AdsClick
+            type = SettingValueType.Boolean,
+            defaultBoolean = true,
+            order = 40,
+            access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val hapticFeedbackEnabled = Unit
 
         @AutoSetting(order = 42)
         val exploreSearchHistoryEnabled = autoSwitchSetting(
@@ -123,14 +116,15 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.Keyboard
         )
 
-        @AutoSetting(order = 43)
-        val usbDeviceAttachHandlingEnabled = autoSwitchSetting(
+                @AutoSetting(
             key = "usb_device_attach_handling_enabled",
-            defaultValue = true,
-            titleRes = CoreCommonR.string.settings_usb_device_attach_handling,
-            descriptionRes = CoreCommonR.string.settings_usb_device_attach_handling_desc,
-            icon = AutoSettingIcon.Usb
+            type = SettingValueType.Boolean,
+            defaultBoolean = true,
+            order = 43,
+            access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val usbDeviceAttachHandlingEnabled = Unit
 
         @AutoSetting(
             key = "ui_density_scale",
@@ -162,14 +156,15 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.Bolt
         )
 
-        @AutoSetting(order = 46)
-        val preferHighRefreshRate = autoSwitchSetting(
+                @AutoSetting(
             key = "prefer_high_refresh_rate",
-            defaultValue = true,
-            titleRes = CoreCommonR.string.settings_prefer_high_refresh_rate,
-            descriptionRes = CoreCommonR.string.settings_prefer_high_refresh_rate_desc,
-            icon = AutoSettingIcon.AutoAwesome
+            type = SettingValueType.Boolean,
+            defaultBoolean = true,
+            order = 46,
+            access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val preferHighRefreshRate = Unit
 
         @AutoSetting(
             key = "settings_transition_style",
@@ -238,16 +233,16 @@ object AutoSettingsSchema {
             iconRes = CoreCommonR.drawable.ic_i18n
         )
 
-        @AutoSetting(
-            order = 100
-        )
-        val youtubeEnabled = autoSwitchSetting(
+        // 车机版已移除 YouTube Music：保留键做旧数据/备份容错，KeyOnly 不再生成设置入口，默认关
+                @AutoSetting(
             key = "youtube_enabled",
-            defaultValue = true,
-            titleRes = CoreCommonR.string.settings_youtube_enabled,
-            descriptionRes = CoreCommonR.string.settings_youtube_enabled_desc,
-            iconRes = CoreCommonR.drawable.ic_youtube
+            type = SettingValueType.Boolean,
+            defaultBoolean = false,
+            order = 100,
+            access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val youtubeEnabled = Unit
 
         @AutoSetting(order = 110)
         val biliSkipSegmentPromptEnabled = autoSwitchSetting(
@@ -375,18 +370,15 @@ object AutoSettingsSchema {
             iconRes = CoreCommonR.drawable.ic_netease_cloud_music
         )
 
-        @AutoSetting(
+                @AutoSetting(
             key = "youtube_audio_quality",
             type = SettingValueType.String,
             defaultString = "very_high",
             order = 20,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
-        val youtubeAudioQuality = autoSetting(
-            titleRes = CoreCommonR.string.quality_youtube_default,
-            iconRes = CoreCommonR.drawable.ic_youtube
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val youtubeAudioQuality = Unit
 
         @AutoSetting(
             key = "bili_audio_quality",
@@ -401,72 +393,55 @@ object AutoSettingsSchema {
             iconRes = CoreCommonR.drawable.ic_bilibili
         )
 
-        @AutoSetting(
+                @AutoSetting(
             key = "mobile_data_follow_default_audio_quality",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
             order = 40,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
-        val mobileDataFollowDefaultAudioQuality = autoSetting(
-            titleRes = CoreCommonR.string.settings_mobile_data_follow_default_audio_quality,
-            descriptionRes = CoreCommonR.string.settings_mobile_data_follow_default_audio_quality_desc,
-            icon = AutoSettingIcon.Analytics
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val mobileDataFollowDefaultAudioQuality = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "mobile_data_netease_audio_quality",
             type = SettingValueType.String,
-            defaultString = DEFAULT_MOBILE_DATA_NETEASE_AUDIO_QUALITY,
+            defaultString = "standard",
             order = 50,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
-        val mobileDataNeteaseAudioQuality = autoSetting(
-            titleRes = CoreCommonR.string.settings_mobile_data_netease_audio_quality,
-            iconRes = CoreCommonR.drawable.ic_netease_cloud_music
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val mobileDataNeteaseAudioQuality = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "mobile_data_youtube_audio_quality",
             type = SettingValueType.String,
-            defaultString = DEFAULT_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY,
+            defaultString = "low",
             order = 60,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
-        val mobileDataYouTubeAudioQuality = autoSetting(
-            titleRes = CoreCommonR.string.settings_mobile_data_youtube_audio_quality,
-            iconRes = CoreCommonR.drawable.ic_youtube
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val mobileDataYouTubeAudioQuality = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "mobile_data_bili_audio_quality",
             type = SettingValueType.String,
-            defaultString = DEFAULT_MOBILE_DATA_BILI_AUDIO_QUALITY,
+            defaultString = "low",
             order = 70,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
-        val mobileDataBiliAudioQuality = autoSetting(
-            titleRes = CoreCommonR.string.settings_mobile_data_bili_audio_quality,
-            iconRes = CoreCommonR.drawable.ic_bilibili
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val mobileDataBiliAudioQuality = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "mobile_data_downgrade_quality",
             type = SettingValueType.String,
             defaultString = "low",
             order = 80,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
-        val mobileDataDowngradeQuality = autoSetting(
-            titleRes = CoreCommonR.string.settings_mobile_data_downgrade_quality,
-            descriptionRes = CoreCommonR.string.settings_mobile_data_downgrade_quality_desc,
-            icon = AutoSettingIcon.Analytics
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val mobileDataDowngradeQuality = Unit
     }
 
     /*
@@ -694,18 +669,15 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.FormatSize
         )
 
-        @AutoSetting(
+                @AutoSetting(
             key = "nowplaying_keep_screen_on",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
             order = 30,
-            ui = SettingUiType.Switch
+            access = SettingAccessMode.KeyOnly
         )
-        val nowPlayingKeepScreenOn = autoSetting(
-            titleRes = CoreCommonR.string.settings_nowplaying_keep_screen_on,
-            descriptionRes = CoreCommonR.string.settings_nowplaying_keep_screen_on_desc,
-            icon = AutoSettingIcon.Brightness4
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val nowPlayingKeepScreenOn = Unit
 
         @AutoSetting(
             key = "nowplaying_toolbar_dock_enabled",
@@ -1058,14 +1030,15 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.AdsClick
         )
 
-        @AutoSetting(order = 17)
-        val predictiveBackPreviewEnabled = autoSwitchSetting(
+                @AutoSetting(
             key = "predictive_back_preview_enabled",
-            defaultValue = false,
-            titleRes = CoreCommonR.string.settings_predictive_back_preview,
-            descriptionRes = CoreCommonR.string.settings_predictive_back_preview_desc,
-            icon = AutoSettingIcon.ZoomInMap
+            type = SettingValueType.Boolean,
+            defaultBoolean = false,
+            order = 17,
+            access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val predictiveBackPreviewEnabled = Unit
 
         @AutoSetting(
             key = "liquid_glass_enabled",
@@ -1348,18 +1321,15 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.Subtitles
         )
 
-        @AutoSetting(
+                @AutoSetting(
             key = "lyricon_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = false,
             order = 10,
-            ui = SettingUiType.Switch
+            access = SettingAccessMode.KeyOnly
         )
-        val lyriconEnabled = autoSetting(
-            titleRes = CoreCommonR.string.settings_lyric_api_enabled,
-            descriptionRes = CoreCommonR.string.settings_lyric_api_enabled_desc,
-            iconRes = CoreCommonR.drawable.ic_lyricon
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val lyriconEnabled = Unit
 
         @AutoSetting(
             key = "amll_lyrics_enabled",
@@ -1374,254 +1344,244 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.Subtitles
         )
 
-        @AutoSetting(
+                @AutoSetting(
             key = "live_update_lyric_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = false,
             order = 12,
-            ui = SettingUiType.Switch
+            access = SettingAccessMode.KeyOnly
         )
-        val liveUpdateLyricEnabled = autoSetting(
-            titleRes = CoreCommonR.string.settings_live_update_lyric_enabled,
-            descriptionRes = CoreCommonR.string.settings_live_update_lyric_enabled_desc,
-            icon = AutoSettingIcon.Subtitles
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val liveUpdateLyricEnabled = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "status_bar_lyrics_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = false,
             order = 13,
-            ui = SettingUiType.Switch
+            access = SettingAccessMode.KeyOnly
         )
-        val statusBarLyrics = autoSetting(
-            titleRes = CoreCommonR.string.settings_status_bar_lyrics_title,
-            descriptionRes = CoreCommonR.string.settings_status_bar_lyrics_summary,
-            iconRes = CoreCommonR.drawable.ic_statusbar
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val statusBarLyrics = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = false,
             order = 14,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
-        val floatingLyricsEnabled = autoSetting(
-            titleRes = CoreCommonR.string.settings_floating_lyrics_title,
-            descriptionRes = CoreCommonR.string.settings_floating_lyrics_desc,
-            icon = AutoSettingIcon.Subtitles
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val floatingLyricsEnabled = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_hide_in_app",
             type = SettingValueType.Boolean,
             defaultBoolean = false,
             order = 15,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsHideInApp = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_long_press_drag_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
             order = 16,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsLongPressDragEnabled = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_text_color",
             type = SettingValueType.String,
             defaultString = "FFFFFF",
             order = 16,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsTextColor = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_render_style",
             type = SettingValueType.String,
-            defaultString = FLOATING_LYRICS_RENDER_STYLE_SHADOW,
+            defaultString = "shadow",
             order = 17,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsRenderStyle = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_outline_color",
             type = SettingValueType.String,
             defaultString = "121212",
             order = 17,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsOutlineColor = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_font_size_sp",
             type = SettingValueType.Float,
             defaultFloat = 22f,
             order = 18,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsFontSizeSp = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_outline_width_dp",
             type = SettingValueType.Float,
             defaultFloat = 1.6f,
             order = 19,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsOutlineWidthDp = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_lyric_alpha",
             type = SettingValueType.Float,
             defaultFloat = 1f,
             order = 19,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsLyricAlpha = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_translation_outline_width_dp",
             type = SettingValueType.Float,
             defaultFloat = 1.152f,
             order = 19,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsTranslationOutlineWidthDp = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_translation_alpha",
             type = SettingValueType.Float,
             defaultFloat = 0.72f,
             order = 19,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsTranslationAlpha = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_max_width_dp",
             type = SettingValueType.Float,
             defaultFloat = 280f,
             order = 20,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsMaxWidthDp = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_position_x",
             type = SettingValueType.Float,
             defaultFloat = 0.1f,
             order = 21,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsPositionX = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_position_y",
             type = SettingValueType.Float,
             defaultFloat = 0.7f,
             order = 22,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsPositionY = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_landscape_position_x",
             type = SettingValueType.Float,
             defaultFloat = 0.1f,
             order = 23,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsLandscapePositionX = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_landscape_position_y",
             type = SettingValueType.Float,
             defaultFloat = 0.7f,
             order = 24,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsLandscapePositionY = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_alignment",
             type = SettingValueType.String,
-            defaultString = FLOATING_LYRICS_ALIGNMENT_CENTER,
+            defaultString = "center",
             order = 23,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsAlignment = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_show_translation",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
             order = 24,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsShowTranslation = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_reveal_animation_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
             order = 25,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsRevealAnimationEnabled = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_sentence_count",
             type = SettingValueType.Int,
             defaultInt = 1,
             order = 25,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsSentenceCount = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_long_line_mode",
             type = SettingValueType.String,
             defaultString = "scroll",
             order = 25,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsLongLineMode = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "floating_lyrics_landscape_max_width_dp",
             type = SettingValueType.Float,
             defaultFloat = 280f,
             order = 25,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
         val floatingLyricsLandscapeMaxWidthDp = Unit
 
         @AutoSetting(
@@ -1665,50 +1625,35 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.BluetoothAudio
         )
 
-        @AutoSetting(
+                @AutoSetting(
             key = "dynamic_island_lyrics_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = true,
             order = 28,
-            ui = SettingUiType.Custom
+            access = SettingAccessMode.KeyOnly
         )
-        val dynamicIslandLyricsEnabled = autoSwitchSetting(
-            key = "dynamic_island_lyrics_enabled",
-            defaultValue = true,
-            titleRes = CoreCommonR.string.settings_dynamic_island_lyrics_enabled,
-            descriptionRes = CoreCommonR.string.settings_dynamic_island_lyrics_enabled_desc,
-            icon = AutoSettingIcon.AutoAwesome
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val dynamicIslandLyricsEnabled = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "coloros_lockscreen_lyrics_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = false,
             order = 30,
-            ui = SettingUiType.Custom
+            access = SettingAccessMode.KeyOnly
         )
-        val colorOsLockscreenLyricsEnabled = autoSwitchSetting(
-            key = "coloros_lockscreen_lyrics_enabled",
-            defaultValue = false,
-            titleRes = CoreCommonR.string.settings_coloros_lockscreen_lyrics_enabled,
-            descriptionRes = CoreCommonR.string.settings_coloros_lockscreen_lyrics_desc,
-            icon = AutoSettingIcon.AutoAwesome
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val colorOsLockscreenLyricsEnabled = Unit
 
-        @AutoSetting(
+                @AutoSetting(
             key = "xiaomi_super_island_lyric_enabled",
             type = SettingValueType.Boolean,
             defaultBoolean = false,
             order = 29,
-            ui = SettingUiType.Custom
+            access = SettingAccessMode.KeyOnly
         )
-        val xiaomiSuperIslandLyricEnabled = autoSwitchSetting(
-            key = "xiaomi_super_island_lyric_enabled",
-            defaultValue = false,
-            titleRes = CoreCommonR.string.settings_xiaomi_super_island_lyric_enabled,
-            descriptionRes = CoreCommonR.string.settings_xiaomi_super_island_lyric_enabled_desc,
-            icon = AutoSettingIcon.AutoAwesome
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val xiaomiSuperIslandLyricEnabled = Unit
 
         @AutoSetting(
             key = "cloud_music_lyric_default_offset_ms",
@@ -1859,20 +1804,15 @@ object AutoSettingsSchema {
             iconRes = CoreCommonR.drawable.ic_netease_cloud_music
         )
 
-        @AutoSetting(
+                @AutoSetting(
             key = "download_youtube_audio_quality",
             type = SettingValueType.String,
-            defaultString = DEFAULT_DOWNLOAD_YOUTUBE_AUDIO_QUALITY,
+            defaultString = "high",
             order = 30,
-            ui = SettingUiType.Custom,
             access = SettingAccessMode.KeyOnly
         )
-        val downloadYouTubeAudioQuality = autoStringSetting(
-            key = "download_youtube_audio_quality",
-            defaultValue = DEFAULT_DOWNLOAD_YOUTUBE_AUDIO_QUALITY,
-            titleRes = CoreCommonR.string.settings_download_youtube_audio_quality,
-            iconRes = CoreCommonR.drawable.ic_youtube
-        )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val downloadYouTubeAudioQuality = Unit
 
         @AutoSetting(
             key = "download_bili_audio_quality",
@@ -1966,14 +1906,15 @@ object AutoSettingsSchema {
             icon = AutoSettingIcon.Analytics
         )
 
-        @AutoSetting(order = 10)
-        val mobileDataHighRiskPromptEnabled = autoSwitchSetting(
+                @AutoSetting(
             key = "mobile_data_high_risk_prompt_enabled",
-            defaultValue = true,
-            titleRes = CoreCommonR.string.settings_mobile_data_high_risk_prompt,
-            descriptionRes = CoreCommonR.string.settings_mobile_data_high_risk_prompt_desc,
-            icon = AutoSettingIcon.Error
+            type = SettingValueType.Boolean,
+            defaultBoolean = true,
+            order = 10,
+            access = SettingAccessMode.KeyOnly
         )
+        // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+        val mobileDataHighRiskPromptEnabled = Unit
     }
 
     /*

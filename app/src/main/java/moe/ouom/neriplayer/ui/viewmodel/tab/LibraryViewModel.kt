@@ -23,7 +23,6 @@ package moe.ouom.neriplayer.ui.viewmodel.tab
  * Created: 2025/8/11
  */
 
-import moe.ouom.neriplayer.platform.youtube.api.auth.hasSavedAuthMaterial
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -38,16 +37,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.bilibili.collection.FavFolder
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicLibraryPlaylist
 import moe.ouom.neriplayer.core.di.AppContainer
-import moe.ouom.neriplayer.platform.youtube.auth.buildRefreshObserverFingerprint
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
 import moe.ouom.neriplayer.data.model.playlist.LocalPlaylist
 import moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepository
 import moe.ouom.neriplayer.data.model.playlist.LocalPlaylistDeleteResult
@@ -66,12 +61,9 @@ data class LibraryUiState(
     val neteasePlaylists: List<PlaylistSummary> = emptyList(),
     val neteaseAlbums: List<AlbumSummary> = emptyList(),
     val neteaseError: String? = null,
-    val youtubeMusicPlaylists: List<YouTubeMusicPlaylist> = emptyList(),
-    val youtubeMusicError: String? = null,
     val biliPlaylists: List<BiliPlaylist> = emptyList(),
     val biliError: String? = null,
     val neteaseRefreshing: Boolean = false,
-    val youtubeMusicRefreshing: Boolean = false,
     val biliRefreshing: Boolean = false
 )
 
@@ -84,16 +76,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private val biliCookieRepo = AppContainer.biliCookieRepo
     private val biliClient = AppContainer.biliClient
-    private val youtubeAuthRepo = AppContainer.youtubeAuthRepo
 
 
     private val _uiState = MutableStateFlow(
         LibraryUiState(localPlaylists = localRepo.playlists.value)
     )
     val uiState: StateFlow<LibraryUiState> = _uiState
-    private var lastYouTubeAuthFingerprint: String? = null
-    private var youtubeEnabled = YouTubeFeatureGate.isEnabled()
-    private var lastObservedYouTubeEnabled: Boolean? = null
     private val neteaseRefreshOwner = LibraryNeteaseRefreshOwner(
         scope = viewModelScope,
         state = _uiState,
@@ -114,12 +102,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         state = _uiState,
         currentCookies = biliCookieRepo::getCookiesOnce,
         load = ::loadBilibiliPlaylists
-    )
-    private val youtubeRefreshOwner = LibraryYouTubeRefreshOwner(
-        scope = viewModelScope,
-        state = _uiState,
-        isEnabled = { youtubeEnabled },
-        load = ::loadYouTubeMusicPlaylists
     )
 
     init {
@@ -154,32 +136,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             }
         }
 
-        // YouTube Music
-        viewModelScope.launch {
-            combine(
-                youtubeAuthRepo.authFlow,
-                AppContainer.settingsRepo.youtubeEnabledFlow
-            ) { bundle, enabled ->
-                bundle to enabled
-            }.collect { (bundle, enabled) ->
-                youtubeEnabled = enabled
-                val nextFingerprint = bundle.buildRefreshObserverFingerprint()
-                val authChanged = nextFingerprint != lastYouTubeAuthFingerprint
-                val enabledChanged = enabled != lastObservedYouTubeEnabled
-                if (!authChanged && !enabledChanged) {
-                    return@collect
-                }
-                lastYouTubeAuthFingerprint = nextFingerprint
-                lastObservedYouTubeEnabled = enabled
-                if (!enabled || !bundle.hasYouTubeMusicCookieContext()) {
-                    youtubeRefreshOwner.clear()
-                } else if (authChanged) {
-                    youtubeRefreshOwner.onSessionChanged()
-                } else {
-                    refreshYouTubeMusicPlaylists()
-                }
-            }
-        }
 
         // Bilibili
         viewModelScope.launch {
@@ -283,18 +239,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         neteaseRefreshOwner.refresh()
     }
 
-    fun refreshYouTubeMusicPlaylists() {
-        youtubeRefreshOwner.refresh()
-    }
 
-    private suspend fun loadYouTubeMusicPlaylists(): List<YouTubeMusicPlaylist> {
-        val playlists = withContext(Dispatchers.IO) {
-            AppContainer.youtubeMusicClient.getLibraryPlaylists(
-                resolveMissingTrackCounts = false
-            )
-        }
-        return playlists.map(::mapYouTubeMusicPlaylist)
-    }
 
     fun createLocalPlaylist(name: String) {
         launchPlaylistMutation("createLocalPlaylist") { localRepo.createPlaylist(name) }
@@ -343,22 +288,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle.hasYouTubeMusicCookieContext(): Boolean {
-        return hasSavedAuthMaterial()
-    }
 
-    private fun mapYouTubeMusicPlaylist(
-        playlist: YouTubeMusicLibraryPlaylist
-    ): YouTubeMusicPlaylist {
-        return YouTubeMusicPlaylist(
-            browseId = playlist.browseId,
-            playlistId = playlist.playlistId,
-            title = playlist.title,
-            subtitle = playlist.subtitle,
-            coverUrl = playlist.coverUrl,
-            trackCount = playlist.trackCount ?: 0
-        )
-    }
 }
 
 internal class LibraryNeteaseRefreshOwner(

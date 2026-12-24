@@ -27,7 +27,6 @@ dependencies {
     implementation(project(":playback:logic"))
     implementation(project(":platform"))
     implementation(project(":database"))
-    implementation(project(":listentogether"))
     implementation(project(":model"))
     implementation(project(":local"))
     implementation(project(":sync"))
@@ -46,11 +45,6 @@ dependencies {
     implementation(libs.androidx.appcompat)
 
     // HyperOS Focus notifications and privileged UID network control.
-    implementation(libs.focus.api)
-    implementation(libs.shizuku.api)
-    implementation(libs.shizuku.provider)
-    implementation(libs.hidden.api.bypass)
-    compileOnly(project(":hidden-api"))
 
     // 解码器的 native 库由应用打包, 库模块只使用编译接口
     compileOnly(files(rootProject.file("app/libs/lib-decoder-ffmpeg-media3-1.8.0-ffmpeg-6.0-api28-common-release.aar")))

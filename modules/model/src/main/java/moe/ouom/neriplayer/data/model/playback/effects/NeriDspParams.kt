@@ -68,9 +68,7 @@ object NeriDspParams {
 }
 
 data class AudioEffectsRuntimeContext(
-    val route: AudioOutputRoute,
-    val usbExclusiveNative: Boolean = false,
-    val usbBitPerfect: Boolean = false
+    val route: AudioOutputRoute
 )
 
 /** active=false 时播放链可直接旁路 native，params 仍携带关闭状态用于平滑淡出 */
@@ -83,9 +81,6 @@ class AudioEffectsResolution(
 fun AudioEffectsSettings.resolveDsp(context: AudioEffectsRuntimeContext): AudioEffectsResolution {
     val settings = normalized()
     val profile = settings.profileFor(context.route)
-    if (context.usbExclusiveNative && (!settings.applyInUsbExclusive || context.usbBitPerfect)) {
-        return inactive(AudioEffectsInactiveReason.USB_EXCLUSIVE)
-    }
     // 总开关关闭时必须完全原声输出，外放优化也不例外
     if (!profile.enabled) return inactive(AudioEffectsInactiveReason.DISABLED)
     val soundActive = !profile.sound.isNeutral()

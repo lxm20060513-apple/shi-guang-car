@@ -246,25 +246,6 @@
                     android:scaleType="fitCenter"
                     android:src="@drawable/widget_icon_next" />
             </FrameLayout>
-
-            <FrameLayout
-                android:id="@+id/widget_floating_lyrics_touch"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/widget_control_background"
-                android:clickable="true"
-                android:focusable="true">
-
-                <ImageView
-                    android:id="@+id/widget_floating_lyrics"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/widget_icon_lyrics" />
-            </FrameLayout>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

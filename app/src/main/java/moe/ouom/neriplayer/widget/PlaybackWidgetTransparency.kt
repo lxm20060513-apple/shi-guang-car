@@ -42,7 +42,7 @@ internal fun applyTransparentPlaybackWidgetStyle(
     }
     val controls = buildList {
         addAll(listOf(R.id.widget_previous, R.id.widget_play_pause, R.id.widget_next))
-        if (hasProgress) addAll(listOf(R.id.widget_favorite, R.id.widget_floating_lyrics))
+        if (hasProgress) add(R.id.widget_favorite)
     }
     controls.forEach { views.setInt(it, "setColorFilter", Color.WHITE) }
     if (hasProgress) {

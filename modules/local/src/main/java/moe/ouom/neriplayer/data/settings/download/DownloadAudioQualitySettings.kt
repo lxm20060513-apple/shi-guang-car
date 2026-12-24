@@ -102,9 +102,8 @@ suspend fun resolveDownloadAudioQualitySelection(
             downloadNeteaseQuality = preferences.valueOf(
                 AutoSettingsSchema.download.downloadNeteaseAudioQuality
             ),
-            downloadYouTubeQuality = preferences.valueOf(
-                AutoSettingsSchema.download.downloadYouTubeAudioQuality
-            ),
+            // 车机版已删除 YouTube 下载音质设置，保留默认值做旧下载任务容错
+            downloadYouTubeQuality = DEFAULT_DOWNLOAD_YOUTUBE_AUDIO_QUALITY,
             downloadBiliQuality = preferences.valueOf(
                 AutoSettingsSchema.download.downloadBiliAudioQuality
             )

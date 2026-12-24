@@ -16,7 +16,6 @@ internal class AudioEffectsRuntimeSnapshot(
     val generation: Long,
     val active: Boolean,
     val params: FloatArray,
-    val usbNativeAllowed: Boolean,
     val route: AudioOutputRoute,
     val inactiveReason: AudioEffectsInactiveReason?
 ) {
@@ -41,7 +40,7 @@ internal data class AudioEffectsEngineStats(
 }
 
 internal interface AudioEffectsRuntimePublisher {
-    fun publish(resolution: AudioEffectsResolution, usbNativeAllowed: Boolean, route: AudioOutputRoute)
+    fun publish(resolution: AudioEffectsResolution, route: AudioOutputRoute)
 }
 
 /** 设置侧发布最新参数，播放线程只读快照；按代次判断是否需要重新下发到 native */
@@ -51,7 +50,6 @@ internal object AudioEffectsRuntimeState : AudioEffectsRuntimePublisher {
             generation = 0L,
             active = false,
             params = neutralDspParams(),
-            usbNativeAllowed = false,
             route = AudioOutputRoute.SPEAKER,
             inactiveReason = AudioEffectsInactiveReason.DISABLED
         )
@@ -62,14 +60,13 @@ internal object AudioEffectsRuntimeState : AudioEffectsRuntimePublisher {
 
     fun current(): AudioEffectsRuntimeSnapshot = snapshot.get()
 
-    override fun publish(resolution: AudioEffectsResolution, usbNativeAllowed: Boolean, route: AudioOutputRoute) {
+    override fun publish(resolution: AudioEffectsResolution, route: AudioOutputRoute) {
         while (true) {
             val previous = snapshot.get()
             val next = AudioEffectsRuntimeSnapshot(
                 generation = previous.generation + 1L,
                 active = resolution.active,
                 params = resolution.params,
-                usbNativeAllowed = usbNativeAllowed,
                 route = route,
                 inactiveReason = resolution.inactiveReason
             )

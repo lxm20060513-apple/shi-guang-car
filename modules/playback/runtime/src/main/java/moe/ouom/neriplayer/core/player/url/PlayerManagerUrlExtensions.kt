@@ -35,7 +35,6 @@ import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.data.model.playback.storage.PlayerLocalPlaybackResolution as LocalPlaybackReferenceResolution
 import moe.ouom.neriplayer.core.player.lifecycle.updateAudioOffloadPreferences
 import moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfo
-import moe.ouom.neriplayer.data.model.playback.PlaybackAudioSource
 import moe.ouom.neriplayer.data.model.playback.PlayerEvent
 import moe.ouom.neriplayer.data.model.playback.SongUrlResult
 import moe.ouom.neriplayer.core.player.policy.audio.mergeLocalPlaybackAudioInfoWithRemoteQuality
@@ -60,7 +59,6 @@ import moe.ouom.neriplayer.core.player.playback.startProgressUpdates
 import moe.ouom.neriplayer.core.player.prefetch.consumeGenericUrlPrefetch
 import moe.ouom.neriplayer.core.player.quality.effectiveBiliQuality
 import moe.ouom.neriplayer.core.player.quality.effectiveNeteaseQuality
-import moe.ouom.neriplayer.core.player.quality.effectiveYouTubeQuality
 import moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackResponseParser
 import moe.ouom.neriplayer.core.player.resolver.netease.tryResolveNeteaseAutoBiliSource
 import moe.ouom.neriplayer.core.player.resolver.netease.tryResolveNeteaseMatchedLocalSource
@@ -76,21 +74,13 @@ import moe.ouom.neriplayer.core.player.watchdog.configureActivePlaybackCandidate
 import moe.ouom.neriplayer.core.player.watchdog.currentPlaybackCandidate
 import moe.ouom.neriplayer.core.player.watchdog.resetPlaybackProgressAdvanceBaseline
 import moe.ouom.neriplayer.core.player.watchdog.schedulePlaybackStartupWatchdog
-import moe.ouom.neriplayer.data.model.bilibili.playback.BiliAudioStreamInfo
 import moe.ouom.neriplayer.data.model.bilibili.skip.BiliVideoSkipTarget
-import moe.ouom.neriplayer.platform.youtube.api.transport.extractYouTubeMusicVideoId
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.data.model.ltw.track.ListenTogetherChannels
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.common.logging.playbackLogReference
 import moe.ouom.neriplayer.data.local.media.LocalSongSupport
 import moe.ouom.neriplayer.data.local.media.source.ResolvedLocalMediaSource
 import moe.ouom.neriplayer.data.model.stableKey
-import moe.ouom.neriplayer.data.ltw.mapping.MAX_LISTEN_TOGETHER_STREAM_URL_CANDIDATES
-import moe.ouom.neriplayer.core.player.ltw.toListenTogetherTrackOrNull
-import moe.ouom.neriplayer.data.ltw.mapping.trustedListenTogetherStreamUrls
-import moe.ouom.neriplayer.data.ltw.playback.shouldPreferListenTogetherSourceBeforeNeteaseFallback
-import moe.ouom.neriplayer.data.ltw.playback.shouldSuppressListenTogetherResolverError
 import moe.ouom.neriplayer.common.coroutines.runCatchingNonCancellation
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
@@ -117,16 +107,6 @@ internal suspend fun PlayerManager.resolveSongUrl(
         song, forceRefresh, _currentMediaUrl.value,
         playbackRequestTokenOverride ?: playbackRequestToken, debugStackHint()
     )
-    val initialListenTogetherFallback = listenTogetherFallbackResult(song)
-    val suppressListenTogetherResolverErrors = shouldSuppressListenTogetherResolverError(
-        listenerAudioLinkSharingActive = isListenTogetherAudioLinkFallbackEnabled(),
-        controllerLinkConfirmedUnavailable =
-            isListenTogetherAuthoritativeStreamConfirmedUnavailable(song)
-    )
-    val shouldDeferNeteaseAlternateSources =
-        shouldPreferListenTogetherSourceBeforeNeteaseFallback(
-            listenerAudioLinkSharingActive = isListenTogetherAudioLinkFallbackEnabled()
-        )
     if (isLocalSong(song)) {
         val sourceContext = localMediaSourceContext(song)
         val rawLocalReference = sourceContext?.reference
@@ -185,17 +165,10 @@ internal suspend fun PlayerManager.resolveSongUrl(
             "NERI-PlayerManager",
             "resolveSongUrl: hit local playback cache for song=${song.name}"
         )
-        return mergeListenTogetherFallbackResult(
-            localResult = localResult,
-            listenTogetherFallback = initialListenTogetherFallback,
-            preferredQualityKey = listenTogetherPreferredQualityKey(song)
-        )
+        return localResult
     }
     if (
-        !serverSong && shouldUseDirectStreamShortcut(
-            forceRefresh = forceRefresh,
-            hasListenTogetherFallback = initialListenTogetherFallback != null
-        ) && isDirectStreamUrl(song.streamUrl)
+        !serverSong && !forceRefresh && isDirectStreamUrl(song.streamUrl)
     ) {
         prepareBiliPlaybackSkipsForResolvedPlayback(song, playbackRequestTokenOverride)
         return SongUrlResult.Success(song.streamUrl.orEmpty())
@@ -275,33 +248,19 @@ internal suspend fun PlayerManager.resolveSongUrl(
             representationIdentity = cachedDescriptor.representationIdentity,
             cacheKeyOverride = cacheKey
         )
-        return mergeListenTogetherFallbackResult(
-            localResult = cachedResult,
-            listenTogetherFallback = initialListenTogetherFallback,
-            preferredQualityKey = listenTogetherPreferredQualityKey(song)
-        )
+        return cachedResult
     }
     if (!forceRefresh && allowGenericPrefetchCache && !isYouTubeTrack) {
         consumeGenericUrlPrefetch(cacheKey, song)?.let { prefetchedResult ->
             prepareBiliPlaybackSkipsForResolvedPlayback(song)
-            return mergeListenTogetherFallbackResult(
-                localResult = prefetchedResult,
-                listenTogetherFallback = initialListenTogetherFallback,
-                preferredQualityKey = listenTogetherPreferredQualityKey(song)
-            )
+            return prefetchedResult
         }
     }
     if (serverSong) {
         if (!hasUsableServerProfile(song, sideEffects)) return SongUrlResult.Failure
         return resolveServerSongUrl(song, forceRefresh, sideEffects)
     }
-    val resolverSideEffects = if (
-        initialListenTogetherFallback != null || suppressListenTogetherResolverErrors
-    ) {
-        RefreshResolverSideEffects(RefreshSideEffectGate { false })
-    } else {
-        sideEffects
-    }
+    val resolverSideEffects = sideEffects
     // 除 YouTube 外一律先试 LX 音源脚本。
     //
     // 网易云 / 酷狗 / 酷我 / QQ音乐 / 咪咕这些平台的官方取流通道要么要登录、
@@ -334,11 +293,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
                 "NERI-PlayerManager",
                 "${raced.source.label} source selected (race): song=${song.name}, channel=${song.channelId}"
             )
-            return mergeListenTogetherFallbackResult(
-                localResult = raced.result,
-                listenTogetherFallback = initialListenTogetherFallback,
-                preferredQualityKey = listenTogetherPreferredQualityKey(song)
-            )
+            return raced.result
         }
     }
     // 走 LX 音源脚本的平台（酷狗/QQ/酷我/网易/咪咕/汽水）：脚本每次重试都会把
@@ -353,10 +308,7 @@ internal suspend fun PlayerManager.resolveSongUrl(
                 "resolveSongUrl: retry=$retryAttempt/$SONG_URL_RESOLUTION_RETRY_COUNT, song=${song.name}, source=${song.album}"
             )
         }
-        val suppressError = hasCachedData ||
-            !isFinalAttempt ||
-            initialListenTogetherFallback != null ||
-            suppressListenTogetherResolverErrors
+        val suppressError = hasCachedData || !isFinalAttempt
         when {
             isYouTubeTrack -> getYouTubeMusicAudioUrl(
                 song = song,
@@ -376,32 +328,13 @@ internal suspend fun PlayerManager.resolveSongUrl(
                 song = song,
                 suppressError = suppressError,
                 sideEffects = resolverSideEffects,
-                allowLocalFallback = !shouldDeferNeteaseAlternateSources,
-                allowAutoBiliFallback = !shouldDeferNeteaseAlternateSources
+                allowLocalFallback = true,
+                allowAutoBiliFallback = true
             )
         }
     }
 
-    val listenTogetherFallback = listenTogetherFallbackResult(song)
-    val resolvedResult = mergeListenTogetherFallbackResult(
-        localResult = result,
-        listenTogetherFallback = listenTogetherFallback,
-        preferredQualityKey = listenTogetherPreferredQualityKey(song)
-    )
-    if (listenTogetherFallback != null) {
-        val localCandidateCount = (result as? SongUrlResult.Success)
-            ?.playbackCandidates()
-            ?.size
-            ?: 0
-        val fallbackCandidateCount = listenTogetherFallback.playbackCandidates().size
-        val action = if (result is SongUrlResult.Success) "append" else "use"
-        NPLogger.w(
-            "NERI-PlayerManager",
-            "resolveSongUrl: $action isolated listen-together fallback candidates: " +
-                "song=${song.name}, localCandidates=$localCandidateCount, " +
-                "fallbackCandidates=$fallbackCandidateCount"
-        )
-    }
+    val resolvedResult = result
 
     return if (resolvedResult is SongUrlResult.Failure && hasCachedData) {
         NPLogger.d("NERI-PlayerManager", "远端解析失败但缓存完整，回退到离线缓存地址: $cacheKey")
@@ -429,7 +362,6 @@ private fun PlayerManager.prepareBiliPlaybackSkipsForResolvedPlayback(
 ) {
     if (
         !isBiliTrack(song) ||
-        isListenTogetherActive() ||
         _currentSongFlow.value?.sameIdentityAs(song) != true
     ) {
         return
@@ -444,208 +376,6 @@ private fun PlayerManager.prepareBiliPlaybackSkipsForResolvedPlayback(
         song = song,
         requestToken = requestToken,
         scope = ioScope
-    )
-}
-
-internal data class ShareableListenTogetherStreamResolution(
-    val streamUrls: List<String>,
-    val isPreviewOnly: Boolean
-)
-
-internal suspend fun PlayerManager.resolveShareableListenTogetherStreamUrls(
-    song: SongItem
-): ShareableListenTogetherStreamResolution {
-    val track = song.toListenTogetherTrackOrNull()
-        ?: return ShareableListenTogetherStreamResolution(emptyList(), isPreviewOnly = false)
-    val resolution = when {
-        isYouTubeMusicTrack(song) -> resolveYouTubeListenTogetherShareableStreams(song)
-        isBiliTrack(song) -> resolveBiliListenTogetherShareableStreams(song)
-        // 平台搜索频道（QQ/酷狗/酷我等）的 id 在网易云没有意义，解析只会拿到空结果或错误地址；
-        // 这里直接返回空，由控制端回退到房主当前正在播放的流（LX / 账号直连已解析好的地址）
-        track.channelId.lowercase() in ListenTogetherChannels.PLATFORM_SEARCH_CHANNELS ->
-            ShareableListenTogetherStreamResolution(emptyList(), isPreviewOnly = false)
-        else -> resolveNeteaseListenTogetherShareableStreams(song)
-    }
-    val trustedUrls = trustedListenTogetherStreamUrls(
-        channelId = track.channelId,
-        streamUrls = resolution.streamUrls,
-        maxCount = MAX_LISTEN_TOGETHER_STREAM_URL_CANDIDATES
-    )
-    return ShareableListenTogetherStreamResolution(
-        streamUrls = trustedUrls,
-        isPreviewOnly = resolution.isPreviewOnly && trustedUrls.isEmpty()
-    )
-}
-
-private suspend fun PlayerManager.resolveNeteaseListenTogetherShareableStreams(
-    song: SongItem
-): ShareableListenTogetherStreamResolution = withContext(Dispatchers.IO) {
-    if (isLocalSong(song)) {
-        return@withContext ShareableListenTogetherStreamResolution(
-            streamUrls = emptyList(),
-            isPreviewOnly = false
-        )
-    }
-    val streamUrls = linkedSetOf<String>()
-    val resolvedQualityKeys = linkedSetOf<String>()
-    var previewOnly = false
-    val qualityGroups = buildListenTogetherNeteaseQualityGroups(effectiveNeteaseQuality())
-    for (qualityGroup in qualityGroups) {
-        if (streamUrls.size >= MAX_LISTEN_TOGETHER_STREAM_URL_CANDIDATES) break
-        for (requestedQuality in qualityGroup) {
-            val response = runCatching {
-                neteaseClient.getSongDownloadUrl(song.id, level = requestedQuality)
-            }.getOrNull() ?: continue
-            when (val parsed = NeteasePlaybackResponseParser.parsePlayback(response, song.durationMs)) {
-                is NeteasePlaybackResponseParser.PlaybackResult.Success -> {
-                    if (parsed.notice == NeteasePlaybackResponseParser.Notice.PREVIEW_CLIP) {
-                        previewOnly = true
-                        continue
-                    }
-                    val resolved = buildNeteaseSuccessResult(
-                        parsed = parsed,
-                        resolvedQualityKey = requestedQuality,
-                        fallbackDurationMs = song.durationMs,
-                        getLocalizedString = { getLocalizedString(it) }
-                    )
-                    if (isDirectStreamUrl(resolved.url)) {
-                        val actualQualityKey = resolved.audioInfo?.qualityKey
-                            ?.trim()
-                            ?.lowercase()
-                            ?.ifBlank { requestedQuality }
-                            ?: requestedQuality
-                        if (tryRegisterNeteaseListenTogetherQualityCandidate(
-                                resolvedQualityKeys = resolvedQualityKeys,
-                                actualQualityKey = actualQualityKey
-                            )
-                        ) {
-                            streamUrls += decorateListenTogetherStreamUrl(
-                                streamUrl = resolved.url,
-                                source = PlaybackAudioSource.NETEASE,
-                                qualityKey = actualQualityKey
-                            )
-                            break
-                        }
-                    }
-                }
-                NeteasePlaybackResponseParser.PlaybackResult.RequiresLogin,
-                is NeteasePlaybackResponseParser.PlaybackResult.Failure -> Unit
-            }
-        }
-    }
-    ShareableListenTogetherStreamResolution(
-        streamUrls = streamUrls.toList(),
-        isPreviewOnly = previewOnly
-    )
-}
-
-private suspend fun PlayerManager.resolveBiliListenTogetherShareableStreams(
-    song: SongItem
-): ShareableListenTogetherStreamResolution = withContext(Dispatchers.IO) {
-    val resolvedSong = resolveBiliSong(song, biliClient)
-        ?: return@withContext ShareableListenTogetherStreamResolution(emptyList(), false)
-    if (resolvedSong.cid == 0L) {
-        return@withContext ShareableListenTogetherStreamResolution(emptyList(), false)
-    }
-    val availableStreams = runCatching {
-        biliRepo.getAudioWithDecision(
-            bvid = resolvedSong.videoInfo.bvid,
-            cid = resolvedSong.cid,
-            preferredKeyOverride = effectiveBiliQuality()
-        ).first
-    }.getOrElse { emptyList() }
-    val streamUrls = buildBiliListenTogetherStreamUrls(
-        selectedStreams = selectBiliListenTogetherShareableStreams(
-            availableStreams = availableStreams,
-            preferredQualityKey = effectiveBiliQuality()
-        )
-    )
-    ShareableListenTogetherStreamResolution(
-        streamUrls = streamUrls,
-        isPreviewOnly = false
-    )
-}
-
-internal fun selectBiliListenTogetherShareableStreams(
-    availableStreams: List<BiliAudioStreamInfo>,
-    preferredQualityKey: String = "high"
-): List<BiliAudioStreamInfo> {
-    val streamsByQuality = availableStreams
-        .filter { it.url.isNotBlank() }
-        .groupBy(::inferBiliQualityKey)
-        .mapValues { (_, streams) -> streams.sortedByDescending { it.bitrateKbps } }
-    val selected = buildListenTogetherBiliQualityOrder(
-        preferredQualityKey = preferredQualityKey,
-        availableQualityKeys = streamsByQuality.keys
-    ).mapNotNull { quality -> streamsByQuality[quality]?.firstOrNull() }
-    return selected
-        .distinctBy { it.url }
-        .take(MAX_LISTEN_TOGETHER_BILI_STREAM_URL_CANDIDATES)
-}
-
-internal fun buildBiliListenTogetherStreamUrls(
-    selectedStreams: List<BiliAudioStreamInfo>,
-    maxCount: Int = MAX_LISTEN_TOGETHER_BILI_STREAM_URL_CANDIDATES
-): List<String> {
-    if (maxCount <= 0) return emptyList()
-    return buildList {
-        selectedStreams.forEach { stream ->
-            val qualityKey = inferBiliQualityKey(stream)
-            val streamUrl = stream.url.trim()
-            if (
-                streamUrl.startsWith("https://", ignoreCase = true) ||
-                streamUrl.startsWith("http://", ignoreCase = true)
-            ) {
-                add(
-                    decorateListenTogetherStreamUrl(
-                        streamUrl = streamUrl,
-                        source = PlaybackAudioSource.BILIBILI,
-                        qualityKey = qualityKey
-                    )
-                )
-            }
-        }
-    }.distinct().take(maxCount)
-}
-
-private suspend fun PlayerManager.resolveYouTubeListenTogetherShareableStreams(
-    song: SongItem
-): ShareableListenTogetherStreamResolution {
-    val streamUrls = linkedSetOf<String>()
-    val resolvedQualityKeys = linkedSetOf<String>()
-    val preferredQualityKey = effectiveYouTubeQuality()
-    for (requestedQuality in buildListenTogetherYouTubeQualityOrder(preferredQualityKey)) {
-        if (streamUrls.size >= MAX_LISTEN_TOGETHER_YOUTUBE_STREAM_URL_CANDIDATES) break
-        val result = getYouTubeMusicAudioUrl(
-            song = song,
-            suppressError = true,
-            forceRefresh = false,
-            youtubeRecoveryStrategy = YouTubePlaybackRecoveryStrategy(
-                preferredQualityOverride = requestedQuality,
-                requireDirect = false,
-                preferM4a = false
-            ),
-            sideEffects = RefreshResolverSideEffects(RefreshSideEffectGate { false })
-        ) as? SongUrlResult.Success ?: continue
-        val streamUrl = result.url.takeIf(::isDirectStreamUrl) ?: continue
-        val actualQualityKey = result.audioInfo?.qualityKey
-            ?.trim()
-            ?.lowercase()
-            ?.ifBlank { requestedQuality }
-            ?: requestedQuality
-        if (!resolvedQualityKeys.add(actualQualityKey)) continue
-        streamUrls += decorateListenTogetherStreamUrl(
-            streamUrl = streamUrl,
-            source = PlaybackAudioSource.YOUTUBE_MUSIC,
-            qualityKey = actualQualityKey
-        )
-    }
-    if (streamUrls.isEmpty()) {
-        return ShareableListenTogetherStreamResolution(emptyList(), false)
-    }
-    return ShareableListenTogetherStreamResolution(
-        streamUrls = streamUrls.toList(),
-        isPreviewOnly = false
     )
 }
 
@@ -1266,11 +996,7 @@ private suspend fun PlayerManager.applyResolvedMediaItem(
         url = selectedUrl,
         headers = result.headers
     )
-    val selectedAudioInfo = resolvePlaybackAudioInfoForListenTogetherStreamCandidate(
-        candidate = selectedCandidate,
-        resolvedAudioInfo = audioInfo,
-        existingAudioInfo = _currentPlaybackAudioInfo.value
-    )
+    val selectedAudioInfo = selectedCandidate?.audioInfo ?: audioInfo
     val selectedMimeType = selectedCandidate?.mimeType ?: mimeType
     val selectedExpectedContentLength =
         selectedCandidate?.expectedContentLength ?: expectedContentLength
@@ -1885,7 +1611,7 @@ private suspend fun PlayerManager.getBiliAudioUrl(
             return@withContext SongUrlResult.Failure
         }
 
-        if (!isListenTogetherActive() && _currentSongFlow.value?.sameIdentityAs(song) == true) {
+        if (_currentSongFlow.value?.sameIdentityAs(song) == true) {
             val requestToken = playbackRequestTokenOverride ?: playbackRequestToken
             BiliSponsorBlockPlaybackController.onBiliTrackResolved(
                 song = song,
@@ -1957,96 +1683,21 @@ private suspend fun PlayerManager.getBiliAudioUrl(
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 private suspend fun PlayerManager.getYouTubeMusicAudioUrl(
     song: SongItem,
     suppressError: Boolean = false,
     forceRefresh: Boolean = false,
     youtubeRecoveryStrategy: YouTubePlaybackRecoveryStrategy? = null,
     sideEffects: RefreshResolverSideEffects = RefreshResolverSideEffects()
-): SongUrlResult = withContext(Dispatchers.IO) {
-    val videoId = extractYouTubeMusicVideoId(song.mediaUri)
-    if (videoId.isNullOrBlank()) {
-        if (!suppressError) {
-            sideEffects.emitError {
-                postPlayerEvent(PlayerEvent.ShowError(getLocalizedString(CoreCommonR.string.error_no_play_url)))
-            }
+): SongUrlResult {
+    // 车机版已移除 YouTube Music 取流：旧歌单/队列中的 YouTube 歌曲直接失败提示，
+    // 由上层跳过/报错，不崩溃；完整离线缓存命中的歌曲在更早的分支已返回，不受影响。
+    NPLogger.w("NERI-PlayerManager", "YouTube Music removed in car build, cannot resolve: song=${song.name}")
+    if (!suppressError) {
+        sideEffects.emitError {
+            postPlayerEvent(PlayerEvent.ShowError(getLocalizedString(CoreCommonR.string.error_no_play_url)))
         }
-        return@withContext SongUrlResult.Failure
     }
-
-    val resolveStartedAtMs = System.currentTimeMillis()
-    try {
-        val preferredQuality = youtubeRecoveryStrategy?.preferredQualityOverride
-            ?: effectiveYouTubeQuality()
-        val requireDirect = youtubeRecoveryStrategy?.requireDirect ?: false
-        // 首播保留用户选择; 出错恢复时才切到更稳的 m4a 直链
-        val preferM4a = youtubeRecoveryStrategy?.preferM4a ?: false
-        val resolvedPlayableAudio = youtubeMusicPlaybackRepository.getBestPlayableAudio(
-            videoId = videoId,
-            preferredQualityOverride = preferredQuality,
-            forceRefresh = forceRefresh,
-            requireDirect = requireDirect,
-            preferM4a = preferM4a,
-            shareInFlight = youtubeRecoveryStrategy == null,
-            allowUnverifiedDirectFallback =
-                youtubeRecoveryStrategy?.allowUnverifiedDirectFallback ?: true
-        )?.takeIf { it.url.isNotBlank() }
-        if (resolvedPlayableAudio != null) {
-            sideEffects.updateDuration {
-                maybeUpdateSongDuration(song, resolvedPlayableAudio.durationMs)
-            }
-            NPLogger.d(
-                "NERI-PlayerManager",
-                "Resolved YouTube Music stream: videoId=$videoId, quality=$preferredQuality, recovery=${youtubeRecoveryStrategy != null}, preferM4a=$preferM4a, type=${resolvedPlayableAudio.streamType}, mime=${resolvedPlayableAudio.mimeType}, contentLength=${resolvedPlayableAudio.contentLength}, elapsedMs=${System.currentTimeMillis() - resolveStartedAtMs}"
-            )
-            SongUrlResult.Success(
-                url = resolvedPlayableAudio.url,
-                durationMs = resolvedPlayableAudio.durationMs.takeIf { it > 0L },
-                mimeType = resolvedPlayableAudio.mimeType,
-                expectedContentLength = resolvedPlayableAudio.contentLength,
-                audioInfo = buildYouTubePlaybackAudioInfo(resolvedPlayableAudio) {
-                    getLocalizedString(it)
-                },
-                representationIdentity = buildYouTubeRepresentationIdentity(resolvedPlayableAudio),
-                cacheKeyOverride = youtubeRecoveryStrategy?.let { strategy ->
-                    computeYouTubeCacheKey(
-                        videoId = videoId,
-                        preferredQuality = strategy.preferredQualityOverride,
-                        preferM4a = strategy.preferM4a
-                    )
-                }
-            )
-        } else {
-            NPLogger.w(
-                "NERI-PlayerManager",
-                "Resolve YouTube Music stream returned empty: videoId=$videoId, elapsedMs=${System.currentTimeMillis() - resolveStartedAtMs}"
-            )
-            if (!suppressError) {
-                sideEffects.emitError {
-                    postPlayerEvent(PlayerEvent.ShowError(getLocalizedString(CoreCommonR.string.error_no_play_url)))
-                }
-            }
-            SongUrlResult.Failure
-        }
-    } catch (e: Exception) {
-        if (e is CancellationException) throw e
-        NPLogger.e(
-            "NERI-PlayerManager",
-            "Failed to get YouTube Music play url: videoId=$videoId, elapsedMs=${System.currentTimeMillis() - resolveStartedAtMs}",
-            e
-        )
-        if (!suppressError && isPlaybackNetworkUsable(application)) {
-            sideEffects.emitError {
-                postPlayerEvent(
-                    PlayerEvent.ShowError(
-                        getLocalizedString(
-                            CoreCommonR.string.player_playback_url_error_detail,
-                            e.message.orEmpty()
-                        )
-                    )
-                )
-            }
-        }
-        SongUrlResult.Failure
-    }
+    return SongUrlResult.Failure
 }

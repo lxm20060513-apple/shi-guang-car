@@ -12,4 +12,3 @@
 :platform
 :local
 :sync
-:listentogether

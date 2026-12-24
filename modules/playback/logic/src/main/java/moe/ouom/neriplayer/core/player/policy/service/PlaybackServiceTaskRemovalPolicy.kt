@@ -32,9 +32,8 @@ fun shouldStopPlaybackOnTaskRemoved(
 
 fun resolveTaskRemovedTransportActive(
     playerTransportActive: Boolean,
-    listenTogetherRemotePlaying: Boolean,
 ): Boolean {
-    return playerTransportActive || listenTogetherRemotePlaying
+    return playerTransportActive
 }
 
 data class TaskRemovedPlaybackAction(
@@ -57,12 +56,10 @@ data class TaskRemovedPlaybackCallbacks(
 fun resolveTaskRemovedPlaybackAction(
     hasPlaybackSurfaceContent: Boolean,
     playerTransportActive: Boolean,
-    listenTogetherRemotePlaying: Boolean,
     hasItems: Boolean,
 ): TaskRemovedPlaybackAction {
     val transportActive = resolveTaskRemovedTransportActive(
         playerTransportActive = playerTransportActive,
-        listenTogetherRemotePlaying = listenTogetherRemotePlaying,
     )
     val stopPlaybackImmediately = shouldStopPlaybackOnTaskRemoved(
         hasPlaybackSurfaceContent = hasPlaybackSurfaceContent,

@@ -28,17 +28,6 @@ import moe.ouom.neriplayer.data.settings.appearance.ThemeDefaults
 import moe.ouom.neriplayer.data.settings.appearance.UiDensityScalePreference
 import moe.ouom.neriplayer.platform.youtube.settings.YouTubePlaybackSourcePreferencePolicy
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsBackupKeys
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsAlignment
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsAlpha
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsColorHex
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsFontSizeSp
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsMaxWidthDp
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsOutlineWidthDp
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsPosition
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsRenderStyle
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsSentenceCount
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsLongLineMode
-import moe.ouom.neriplayer.data.model.settings.lyrics.normalizeFloatingLyricsLandscapeWidthDp
 import moe.ouom.neriplayer.lyrics.offset.normalizeLyricDefaultOffsetMs
 import moe.ouom.neriplayer.data.settings.lyrics.normalizeLyricFontScale
 import java.util.Locale
@@ -117,8 +106,6 @@ internal class ConfigSettingsSanitizer(private val context: Context) {
                 return@forEach
             }
             val normalized = when (name) {
-                SettingsKeys.FLOATING_LYRICS_SENTENCE_COUNT.name ->
-                    normalizeFloatingLyricsSentenceCount(value)
                 SettingsKeys.PLAYBACK_LOUDNESS_GAIN_MB.name ->
                     normalizePlaybackLoudnessGainMb(value)
                 SettingsKeys.DOWNLOAD_PARALLELISM.name ->
@@ -167,7 +154,6 @@ internal class ConfigSettingsSanitizer(private val context: Context) {
         sanitizeQualityStrings(strings, onAdjusted)
         sanitizePlaybackStrings(strings, onAdjusted)
         sanitizeThemeStrings(strings, onAdjusted)
-        sanitizeFloatingLyricsStrings(strings, onAdjusted)
         sanitizeBackgroundImageUri(strings, warnings, onAdjusted)
         sanitizeDownloadDirectory(strings, warnings, onAdjusted)
         return strings
@@ -236,27 +222,6 @@ internal class ConfigSettingsSanitizer(private val context: Context) {
         }
         sanitizeStringValue(strings, SettingsKeys.THEME_COLOR_SPEC.name, onAdjusted) {
             ThemeDefaults.normalizeColorSpec(it)
-        }
-    }
-
-    private fun sanitizeFloatingLyricsStrings(
-        strings: MutableMap<String, String>,
-        onAdjusted: () -> Unit
-    ) {
-        sanitizeStringValue(strings, SettingsKeys.FLOATING_LYRICS_TEXT_COLOR.name, onAdjusted) {
-            normalizeFloatingLyricsColorHex(it)
-        }
-        sanitizeStringValue(strings, SettingsKeys.FLOATING_LYRICS_OUTLINE_COLOR.name, onAdjusted) {
-            normalizeFloatingLyricsColorHex(it)
-        }
-        sanitizeStringValue(strings, SettingsKeys.FLOATING_LYRICS_RENDER_STYLE.name, onAdjusted) {
-            normalizeFloatingLyricsRenderStyle(it)
-        }
-        sanitizeStringValue(strings, SettingsKeys.FLOATING_LYRICS_ALIGNMENT.name, onAdjusted) {
-            normalizeFloatingLyricsAlignment(it)
-        }
-        sanitizeStringValue(strings, SettingsKeys.FLOATING_LYRICS_LONG_LINE_MODE.name, onAdjusted) {
-            normalizeFloatingLyricsLongLineMode(it)
         }
     }
 
@@ -420,19 +385,6 @@ private val FLOAT_SETTING_NORMALIZERS: Map<String, (Float) -> Float> = buildMap 
         SettingsKeys.LYRICS_PAGE_LYRIC_FONT_SCALE,
         SettingsKeys.LYRICS_PAGE_TRANSLATION_FONT_SCALE
     ).forEach { key -> put(key.name) { normalizeLyricFontScale(it) } }
-    listOf(
-        SettingsKeys.FLOATING_LYRICS_POSITION_X,
-        SettingsKeys.FLOATING_LYRICS_POSITION_Y,
-        SettingsKeys.FLOATING_LYRICS_LANDSCAPE_POSITION_X,
-        SettingsKeys.FLOATING_LYRICS_LANDSCAPE_POSITION_Y
-    ).forEach { key -> put(key.name) { normalizeFloatingLyricsPosition(it) } }
-    put(SettingsKeys.FLOATING_LYRICS_FONT_SIZE_SP.name) { normalizeFloatingLyricsFontSizeSp(it) }
-    put(SettingsKeys.FLOATING_LYRICS_OUTLINE_WIDTH_DP.name) { normalizeFloatingLyricsOutlineWidthDp(it) }
-    put(SettingsKeys.FLOATING_LYRICS_LYRIC_ALPHA.name) { normalizeFloatingLyricsAlpha(it, fallback = 1f) }
-    put(SettingsKeys.FLOATING_LYRICS_TRANSLATION_OUTLINE_WIDTH_DP.name) { normalizeFloatingLyricsOutlineWidthDp(it) }
-    put(SettingsKeys.FLOATING_LYRICS_TRANSLATION_ALPHA.name) { normalizeFloatingLyricsAlpha(it) }
-    put(SettingsKeys.FLOATING_LYRICS_MAX_WIDTH_DP.name) { normalizeFloatingLyricsMaxWidthDp(it) }
-    put(SettingsKeys.FLOATING_LYRICS_LANDSCAPE_MAX_WIDTH_DP.name) { normalizeFloatingLyricsLandscapeWidthDp(it) }
     put(SettingsKeys.BACKGROUND_IMAGE_BLUR.name) { it.coerceIn(BACKGROUND_IMAGE_BLUR_RANGE) }
     put(SettingsKeys.BACKGROUND_IMAGE_ALPHA.name) { it.coerceIn(BACKGROUND_IMAGE_ALPHA_RANGE) }
     put(SettingsKeys.NOWPLAYING_COVER_BLUR_AMOUNT.name) { it.coerceIn(NOW_PLAYING_COVER_BLUR_AMOUNT_RANGE) }

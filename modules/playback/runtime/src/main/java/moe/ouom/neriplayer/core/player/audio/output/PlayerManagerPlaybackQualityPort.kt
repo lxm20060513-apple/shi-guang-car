@@ -24,7 +24,6 @@ internal object PlayerManagerPlaybackQualityPort : PlaybackQualityPort {
         val writers: Map<PlaybackAudioSource, suspend (String) -> Unit> = mapOf(
             PlaybackAudioSource.NETEASE to repository::setAudioQuality,
             PlaybackAudioSource.BILIBILI to repository::setBiliAudioQuality,
-            PlaybackAudioSource.YOUTUBE_MUSIC to repository::setYouTubeAudioQuality,
             // LX 自定义源也要能持久化音质偏好，否则播放页点音质会因缺 key 崩溃
             PlaybackAudioSource.LX to repository::setLxSourceQuality
         )

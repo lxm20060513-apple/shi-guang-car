@@ -5,15 +5,11 @@ fun shouldSchedulePlaybackServiceIdleShutdown(
     hasPlaybackSurfaceContent: Boolean,
     transportActive: Boolean,
     transportBuffering: Boolean,
-    listenTogetherSessionActive: Boolean,
-    usbSessionActiveOrTransitioning: Boolean,
     sleepTimerActive: Boolean,
 ): Boolean {
     return playerInitialized &&
         hasPlaybackSurfaceContent &&
         !transportActive &&
         !transportBuffering &&
-        !listenTogetherSessionActive &&
-        !usbSessionActiveOrTransitioning &&
         !sleepTimerActive
 }

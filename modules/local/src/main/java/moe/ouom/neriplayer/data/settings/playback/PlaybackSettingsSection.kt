@@ -1,19 +1,5 @@
 package moe.ouom.neriplayer.data.settings.playback
 
-import moe.ouom.neriplayer.platform.youtube.settings.DEFAULT_YOUTUBE_PLAYBACK_SOURCE
-import moe.ouom.neriplayer.platform.youtube.settings.YouTubePlaybackSourcePreferencePolicy
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BACKGROUND_BUFFER_MS
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BIT_DEPTH_COMPATIBILITY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BIT_DEPTH_MODE
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BIT_PERFECT
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BUFFER_PROFILE
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_CHANNEL_COMPATIBILITY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_DEVICE_KEY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_FOREGROUND_BUFFER_MS
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_SAMPLE_RATE_COMPATIBILITY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_SAMPLE_RATE_MODE
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_UNSUPPORTED_FORMAT_POLICY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_VOLUME_RISK_THRESHOLD_DBFS
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.playback.DEFAULT_PLAYBACK_LOUDNESS_GAIN_MB
 import moe.ouom.neriplayer.data.model.playback.DEFAULT_PLAYBACK_PITCH
@@ -26,7 +12,6 @@ import moe.ouom.neriplayer.ksp.annotations.SettingAccessMode
 import moe.ouom.neriplayer.ksp.annotations.SettingUiType
 import moe.ouom.neriplayer.ksp.annotations.SettingValueType
 import moe.ouom.neriplayer.ksp.annotations.autoSetting
-import moe.ouom.neriplayer.ksp.annotations.autoStringSetting
 import moe.ouom.neriplayer.ksp.annotations.autoSwitchSetting
 
 abstract class PlaybackSettingsSection protected constructor() {
@@ -290,21 +275,15 @@ abstract class PlaybackSettingsSection protected constructor() {
         descriptionRes = CoreCommonR.string.settings_netease_local_source_fallback_desc
     )
 
-    @AutoSetting(
+        @AutoSetting(
         key = "youtube_playback_source",
         type = SettingValueType.String,
-        defaultString = DEFAULT_YOUTUBE_PLAYBACK_SOURCE,
+        defaultString = "automatic",
         order = 137,
-        ui = SettingUiType.Custom,
-        normalizer = YouTubePlaybackSourcePreferencePolicy::class
+        access = SettingAccessMode.KeyOnly
     )
-    val youtubePlaybackSource = autoStringSetting(
-        key = "youtube_playback_source",
-        defaultValue = DEFAULT_YOUTUBE_PLAYBACK_SOURCE,
-        titleRes = CoreCommonR.string.settings_youtube_playback_source,
-        descriptionRes = CoreCommonR.string.settings_youtube_playback_source_desc,
-        iconRes = CoreCommonR.drawable.ic_youtube
-    )
+    // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+    val youtubePlaybackSource = Unit
 
     @AutoSetting(order = 138)
     val biliSponsorBlockEnabled = autoSwitchSetting(
@@ -341,23 +320,20 @@ abstract class PlaybackSettingsSection protected constructor() {
         descriptionRes = CoreCommonR.string.settings_stop_on_bluetooth_disconnect_desc
     )
 
-    @AutoSetting(
+        @AutoSetting(
         key = "usb_exclusive_playback",
         type = SettingValueType.Boolean,
         defaultBoolean = false,
         order = 160,
-        ui = SettingUiType.Custom,
         access = SettingAccessMode.KeyOnly
     )
-    val usbExclusivePlayback = autoSetting(
-        titleRes = CoreCommonR.string.settings_usb_exclusive_playback,
-        descriptionRes = CoreCommonR.string.settings_usb_exclusive_playback_desc
-    )
+    // 车机版已删除该手机专属设置实现，保留键做旧数据/备份容错
+    val usbExclusivePlayback = Unit
 
     @AutoSetting(
         key = "usb_exclusive_device_key",
         type = SettingValueType.String,
-        defaultString = DEFAULT_USB_EXCLUSIVE_DEVICE_KEY,
+        defaultString = "auto",
         order = 161,
         access = SettingAccessMode.KeyOnly
     )
@@ -366,7 +342,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_sample_rate_mode",
         type = SettingValueType.String,
-        defaultString = DEFAULT_USB_EXCLUSIVE_SAMPLE_RATE_MODE,
+        defaultString = "follow_source",
         order = 162,
         access = SettingAccessMode.KeyOnly
     )
@@ -375,7 +351,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_bit_depth_mode",
         type = SettingValueType.String,
-        defaultString = DEFAULT_USB_EXCLUSIVE_BIT_DEPTH_MODE,
+        defaultString = "auto",
         order = 163,
         access = SettingAccessMode.KeyOnly
     )
@@ -384,7 +360,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_bit_perfect",
         type = SettingValueType.Boolean,
-        defaultBoolean = DEFAULT_USB_EXCLUSIVE_BIT_PERFECT,
+        defaultBoolean = false,
         order = 172,
         access = SettingAccessMode.KeyOnly
     )
@@ -393,7 +369,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_buffer_profile",
         type = SettingValueType.String,
-        defaultString = DEFAULT_USB_EXCLUSIVE_BUFFER_PROFILE,
+        defaultString = "stable",
         order = 164,
         access = SettingAccessMode.KeyOnly
     )
@@ -402,7 +378,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_unsupported_format_policy",
         type = SettingValueType.String,
-        defaultString = DEFAULT_USB_EXCLUSIVE_UNSUPPORTED_FORMAT_POLICY,
+        defaultString = "closest_supported",
         order = 165,
         access = SettingAccessMode.KeyOnly
     )
@@ -411,7 +387,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_sample_rate_compatibility",
         type = SettingValueType.Boolean,
-        defaultBoolean = DEFAULT_USB_EXCLUSIVE_SAMPLE_RATE_COMPATIBILITY,
+        defaultBoolean = true,
         order = 166,
         access = SettingAccessMode.KeyOnly
     )
@@ -420,7 +396,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_bit_depth_compatibility",
         type = SettingValueType.Boolean,
-        defaultBoolean = DEFAULT_USB_EXCLUSIVE_BIT_DEPTH_COMPATIBILITY,
+        defaultBoolean = true,
         order = 167,
         access = SettingAccessMode.KeyOnly
     )
@@ -429,7 +405,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_channel_compatibility",
         type = SettingValueType.Boolean,
-        defaultBoolean = DEFAULT_USB_EXCLUSIVE_CHANNEL_COMPATIBILITY,
+        defaultBoolean = true,
         order = 168,
         access = SettingAccessMode.KeyOnly
     )
@@ -438,7 +414,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_foreground_buffer_ms",
         type = SettingValueType.Int,
-        defaultInt = DEFAULT_USB_EXCLUSIVE_FOREGROUND_BUFFER_MS,
+        defaultInt = 250,
         order = 169,
         access = SettingAccessMode.KeyOnly
     )
@@ -447,7 +423,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_background_buffer_ms",
         type = SettingValueType.Int,
-        defaultInt = DEFAULT_USB_EXCLUSIVE_BACKGROUND_BUFFER_MS,
+        defaultInt = 1500,
         order = 170,
         access = SettingAccessMode.KeyOnly
     )
@@ -456,7 +432,7 @@ abstract class PlaybackSettingsSection protected constructor() {
     @AutoSetting(
         key = "usb_exclusive_volume_risk_threshold_dbfs",
         type = SettingValueType.Int,
-        defaultInt = DEFAULT_USB_EXCLUSIVE_VOLUME_RISK_THRESHOLD_DBFS,
+        defaultInt = -6,
         order = 171,
         access = SettingAccessMode.KeyOnly
     )

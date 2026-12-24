@@ -1,7 +1,5 @@
 package moe.ouom.neriplayer.data.auth.web
 
-import moe.ouom.neriplayer.platform.youtube.api.auth.isUsable
-import moe.ouom.neriplayer.platform.youtube.api.auth.normalized
 
 import moe.ouom.neriplayer.data.model.bilibili.auth.BiliAuthBundle
 import moe.ouom.neriplayer.platform.bilibili.auth.evaluateBiliAuthHealth
@@ -9,9 +7,6 @@ import moe.ouom.neriplayer.data.model.auth.SavedCookieAuthState
 import moe.ouom.neriplayer.data.model.netease.auth.NeteaseAuthBundle
 import moe.ouom.neriplayer.platform.netease.auth.evaluateNeteaseAuthHealth
 import moe.ouom.neriplayer.platform.netease.auth.validateAndSanitizeNeteaseCookies
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthState
-import moe.ouom.neriplayer.platform.youtube.api.auth.evaluateYouTubeAuthHealth
 
 private const val SYNTHETIC_SAVED_AT = 1L
 private const val SYNTHETIC_CHECKED_AT = 2L
@@ -57,24 +52,3 @@ fun shouldAutoCompleteNeteaseWebLogin(
     return normalizedInitial != normalizedCurrent
 }
 
-fun shouldAutoCompleteYouTubeWebLogin(
-    currentAuth: YouTubeAuthBundle,
-    pageConfirmedSession: Boolean
-): Boolean {
-    val normalizedCurrent = currentAuth.normalized(
-        savedAt = currentAuth.savedAt.takeIf { it > 0L } ?: SYNTHETIC_SAVED_AT
-    )
-    if (!normalizedCurrent.isUsable()) {
-        return false
-    }
-
-    val currentHealth = evaluateYouTubeAuthHealth(
-        bundle = normalizedCurrent,
-        now = SYNTHETIC_CHECKED_AT
-    )
-    if (currentHealth.state == YouTubeAuthState.Missing || currentHealth.activeCookieKeys.isEmpty()) {
-        return false
-    }
-
-    return pageConfirmedSession
-}

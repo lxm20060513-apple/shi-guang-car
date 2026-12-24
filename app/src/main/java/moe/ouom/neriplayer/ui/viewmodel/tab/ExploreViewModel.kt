@@ -50,10 +50,6 @@ import moe.ouom.neriplayer.data.model.bilibili.video.VideoPage
 import moe.ouom.neriplayer.platform.bilibili.api.client.BiliClient
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.buildBiliPartSong
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.buildBiliSongAlbum
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicSearchFilter
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicSearchResult
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicSearchResultType
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.PlayerManager.biliClient
@@ -71,10 +67,6 @@ import moe.ouom.neriplayer.platform.search.api.PlatformSearchProvider
 import moe.ouom.neriplayer.platform.search.api.PlatformSearchResult
 import moe.ouom.neriplayer.platform.search.api.PlatformSearchType
 import moe.ouom.neriplayer.platform.search.api.stablePlatformSongId
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
-import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeMusicMediaUri
-import moe.ouom.neriplayer.platform.youtube.api.transport.stableYouTubeMusicId
-import moe.ouom.neriplayer.platform.youtube.api.transport.youtubeMusicThumbnailUrl
 import moe.ouom.neriplayer.common.search.SearchTextMatcher
 import moe.ouom.neriplayer.util.search.searchValues
 import org.json.JSONObject
@@ -118,7 +110,7 @@ private data class PlatformBrowseCacheEntry(
  * 不支持的能力不渲染入口，避免用户点进去才看到「暂不支持」的死路：
  * - 咪咕只有浏览（歌单/排行榜），没有搜索接口；
  * - 热搜榜只有网易云 / QQ音乐 / 酷狗有数据；
- * - B站 / YouTube Music 只有搜索，没有可浏览的歌单广场。
+ * - B站只有搜索，没有可浏览的歌单广场。
  */
 internal enum class ExploreCapability { SEARCH, BROWSE, HOT_SEARCH }
 
@@ -133,8 +125,7 @@ internal fun exploreSourceCapabilities(source: SearchSource): Set<ExploreCapabil
     SearchSource.QISHUI,
     SearchSource.KUWO -> setOf(ExploreCapability.SEARCH, ExploreCapability.BROWSE)
     SearchSource.MIGU -> setOf(ExploreCapability.BROWSE)
-    SearchSource.BILIBILI,
-    SearchSource.YOUTUBE_MUSIC -> setOf(ExploreCapability.SEARCH)
+    SearchSource.BILIBILI -> setOf(ExploreCapability.SEARCH)
     // 链接识别是独立的粘贴入口，输入框要保留，但不属于常规搜索
     SearchSource.LINK_RECOGNITION -> setOf(ExploreCapability.SEARCH)
 }
@@ -165,7 +156,6 @@ internal fun dedupePlatformBrowseCards(cards: List<PlatformBrowseCard>): List<Pl
     cards.distinctBy { "${it.provider.code}|${it.id}" }
 
 private const val PLATFORM_SEARCH_PAGE_SIZE = 20
-private const val YOUTUBE_MUSIC_SEARCH_LIMIT = 30
 private const val BILI_RESOURCE_TYPE_COLLECTION = 21
 
 /**
@@ -202,7 +192,6 @@ val TAG_TO_API_CATEGORY = mapOf(
 
 /** 定义搜索源 */
 enum class SearchSource {
-    YOUTUBE_MUSIC,
     NETEASE,
     QQ_MUSIC,
     KUGOU,
@@ -234,13 +223,6 @@ enum class BilibiliExploreSearchType {
     CREATOR
 }
 
-enum class YouTubeExploreSearchType(
-    val filter: YouTubeMusicSearchFilter?
-) {
-    SONG(YouTubeMusicSearchFilter.Song),
-    VIDEO(YouTubeMusicSearchFilter.Video),
-    CREATOR(null)
-}
 
 data class NeteaseSearchArtistResult(
     val artist: NeteaseArtistSummary,
@@ -279,9 +261,6 @@ sealed class ExploreSearchResult {
         override val stableKey: String = "$sourceTag|playlist|${playlist.id}"
     }
 
-    data class YouTubePlaylist(val playlist: YouTubeMusicPlaylist) : ExploreSearchResult() {
-        override val stableKey: String = "youtubeMusic|playlist|${playlist.playlistId.ifBlank { playlist.browseId }}"
-    }
 
     data class BilibiliPlaylist(val playlist: BiliPlaylist) : ExploreSearchResult() {
         override val stableKey: String =
@@ -308,9 +287,6 @@ sealed class ExploreSearchResult {
         override val stableKey: String = "$sourceTag|artist|${result.artist.id}"
     }
 
-    data class YouTubeCreator(val creator: YouTubeMusicCreatorSummary) : ExploreSearchResult() {
-        override val stableKey: String = "youtubeMusic|creator|${creator.browseId}"
-    }
 
     data class Notice(
         val title: String,
@@ -339,11 +315,7 @@ data class ExploreUiState(
     val selectedNeteaseSearchType: NeteaseExploreSearchType = NeteaseExploreSearchType.SONG,
     val selectedBilibiliSearchType: BilibiliExploreSearchType = BilibiliExploreSearchType.SONG,
     val selectedPlatformSearchType: PlatformSearchType = PlatformSearchType.SONG,
-    val selectedYouTubeMusicSearchType: YouTubeExploreSearchType = YouTubeExploreSearchType.SONG,
     val isNeteaseLoggedIn: Boolean = false,
-    val ytMusicPlaylists: List<YouTubeMusicPlaylist> = emptyList(),
-    val ytMusicPlaylistsLoading: Boolean = false,
-    val ytMusicPlaylistsError: UiText? = null,
     val hotSearchEntries: List<HotSearchEntry> = emptyList(),
     val hotSearchLoading: Boolean = false,
     /** 平台浏览页（默认页）的歌单 / 榜单卡片 */
@@ -416,30 +388,6 @@ internal fun ExploreUiState.withNeteaseSearchError(error: UiText): ExploreUiStat
     searchPage = 0
 )
 
-internal fun ExploreUiState.withYouTubeDisabled(): ExploreUiState {
-    val searchState = if (selectedSearchSource == SearchSource.YOUTUBE_MUSIC) {
-        copy(
-            selectedSearchSource = SearchSource.NETEASE,
-            searching = false,
-            searchResults = emptyList(),
-            searchItems = emptyList(),
-            searchHasMore = false,
-            searchLoadingMore = false,
-            searchLoadMoreError = null,
-            searchPage = 0,
-            searchKeyword = "",
-            searchDisplayQuery = "",
-            searchError = null
-        )
-    } else {
-        this
-    }
-    return searchState.copy(
-        ytMusicPlaylists = emptyList(),
-        ytMusicPlaylistsLoading = false,
-        ytMusicPlaylistsError = null
-    )
-}
 
 internal fun rankExploreSongSearchResults(
     query: String,
@@ -559,10 +507,7 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
     private var searchJob: Job? = null
     private var searchMoreJob: Job? = null
     private var hotSearchJob: Job? = null
-    private var ytMusicPlaylistsJob: Job? = null
-    private var ytMusicPlaylistsPending = false
     private var searchRequestVersion = 0L
-    private var youtubeEnabled = YouTubeFeatureGate.isEnabled()
 
     private val _uiState = MutableStateFlow(ExploreUiState())
     val uiState: StateFlow<ExploreUiState> = _uiState
@@ -582,20 +527,11 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
                 loadHighQuality()
             }
         }
-        viewModelScope.launch {
-            AppContainer.settingsRepo.youtubeEnabledFlow.collect { enabled ->
-                youtubeEnabled = enabled
-                if (!enabled) {
-                    disableYouTubeSource()
-                }
-            }
-        }
         loadHotSearch()
     }
 
     /** 设置当前搜索源 */
     fun setSearchSource(source: SearchSource) {
-        if (source == SearchSource.YOUTUBE_MUSIC && !youtubeEnabled) return
         if (source == _uiState.value.selectedSearchSource) return
         NPLogger.d(TAG, "setSearchSource: ${_uiState.value.selectedSearchSource} -> $source")
         searchJob?.cancel()
@@ -773,29 +709,6 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
         else -> emptyList()
     }
 
-    fun setYouTubeMusicSearchType(type: YouTubeExploreSearchType) {
-        if (type == _uiState.value.selectedYouTubeMusicSearchType) return
-        NPLogger.d(
-            TAG,
-            "setYouTubeMusicSearchType: ${_uiState.value.selectedYouTubeMusicSearchType} -> $type"
-        )
-        searchJob?.cancel()
-        searchMoreJob?.cancel()
-        invalidateSearchRequest()
-        _uiState.value = _uiState.value.copy(
-            selectedYouTubeMusicSearchType = type,
-            searching = false,
-            searchError = null,
-            searchResults = emptyList(),
-            searchItems = emptyList(),
-            searchHasMore = false,
-            searchLoadingMore = false,
-            searchLoadMoreError = null,
-            searchPage = 0,
-            searchKeyword = "",
-            searchDisplayQuery = ""
-        )
-    }
 
     /** 统一搜索入口 */
     fun search(keyword: String, displayQuery: String = keyword) {
@@ -837,7 +750,6 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
             SearchSource.KUWO -> searchPlatformSource(apiKeyword, matchQuery, requestVersion)
             SearchSource.MIGU -> searchUnsupportedSource(apiKeyword, requestVersion)
             SearchSource.BILIBILI -> searchBilibili(apiKeyword, matchQuery, requestVersion)
-            SearchSource.YOUTUBE_MUSIC -> searchYouTubeMusic(apiKeyword, matchQuery, requestVersion)
             SearchSource.LINK_RECOGNITION -> searchRecognizedLink(apiKeyword, requestVersion)
         }
     }
@@ -890,7 +802,6 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
                         page = nextPage,
                         type = state.selectedBilibiliSearchType
                     )
-                    SearchSource.YOUTUBE_MUSIC,
                     SearchSource.LINK_RECOGNITION,
                     SearchSource.MIGU -> return@launch
                 }
@@ -1669,11 +1580,22 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
             is ExploreLinkTarget.BiliShortLink -> resolveExploreLinkTarget(
                 resolveBiliShortLink(target.url)
             )
-            is ExploreLinkTarget.YouTubeVideo -> ExploreSearchResult.Song(
-                fetchLinkedYouTubeVideo(target)
+            // 车机版已移除 YouTube，链接识别只给出不支持提示
+            is ExploreLinkTarget.YouTubeVideo -> ExploreSearchResult.Notice(
+                title = app.getString(CoreCommonR.string.explore_link_unsupported_title),
+                message = app.getString(
+                    CoreCommonR.string.explore_link_unsupported_message,
+                    "YouTube",
+                    "video"
+                )
             )
-            is ExploreLinkTarget.YouTubePlaylist -> ExploreSearchResult.YouTubePlaylist(
-                fetchLinkedYouTubePlaylist(target.playlistId)
+            is ExploreLinkTarget.YouTubePlaylist -> ExploreSearchResult.Notice(
+                title = app.getString(CoreCommonR.string.explore_link_unsupported_title),
+                message = app.getString(
+                    CoreCommonR.string.explore_link_unsupported_message,
+                    "YouTube",
+                    "playlist"
+                )
             )
             // 五大音乐平台歌单链接由媒体库「歌单导入」处理；探索页已无该入口，
             // 这里防御性给出提示，避免 enumerate 不全导致运行时崩溃。
@@ -1860,82 +1782,7 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
         )
     }
 
-    private suspend fun fetchLinkedYouTubeVideo(target: ExploreLinkTarget.YouTubeVideo): SongItem {
-        val matched = runCatching {
-            AppContainer.youtubeMusicClient.search(target.videoId, limit = 5)
-                .firstOrNull { it.videoId == target.videoId }
-        }.getOrNull()
-        if (matched != null) {
-            val matchedSong = matched.toSongItem(app)
-            return matchedSong.copy(
-                coverUrl = matchedSong.coverUrl ?: youtubeMusicThumbnailUrl(matched.videoId),
-                originalCoverUrl = matchedSong.originalCoverUrl
-                    ?: youtubeMusicThumbnailUrl(matched.videoId),
-                mediaUri = buildYouTubeMusicMediaUri(
-                    videoId = matched.videoId,
-                    playlistId = target.playlistId
-                ),
-                playlistContextId = target.playlistId
-            )
-        }
 
-        val metadata = runCatching {
-            AppContainer.youtubeMusicClient.getVideoMetadata(target.videoId)
-        }.getOrNull()
-        val displayAlbum = app.getString(CoreCommonR.string.youtube_search_type_video)
-        val displayName = metadata?.title.orEmpty().ifBlank {
-            app.getString(CoreCommonR.string.explore_link_youtube_video_fallback, target.videoId)
-        }
-        val displayArtist = metadata?.authorName.orEmpty().ifBlank { "YouTube" }
-        val coverUrl = metadata?.thumbnailUrl.orEmpty().ifBlank {
-            youtubeMusicThumbnailUrl(target.videoId)
-        }
-        return SongItem(
-            id = stableYouTubeMusicId(target.videoId),
-            name = displayName,
-            artist = displayArtist,
-            album = displayAlbum,
-            albumId = stableYouTubeMusicId("${target.videoId}|$displayAlbum"),
-            durationMs = 0L,
-            coverUrl = coverUrl,
-            mediaUri = buildYouTubeMusicMediaUri(
-                videoId = target.videoId,
-                playlistId = target.playlistId
-            ),
-            originalName = displayName,
-            originalArtist = displayArtist,
-            originalCoverUrl = coverUrl,
-            channelId = "youtubeMusic",
-            audioId = target.videoId,
-            playlistContextId = target.playlistId
-        )
-    }
-
-    private suspend fun fetchLinkedYouTubePlaylist(playlistId: String): YouTubeMusicPlaylist {
-        val browseId = if (playlistId.startsWith("VL")) playlistId else "VL$playlistId"
-        return runCatching {
-            val detail = AppContainer.youtubeMusicClient.getPlaylistDetailPreview(browseId)
-            YouTubeMusicPlaylist(
-                browseId = detail.browseId.ifBlank { browseId },
-                playlistId = detail.playlistId.ifBlank { playlistId.removePrefix("VL") },
-                title = detail.title.ifBlank {
-                    app.getString(CoreCommonR.string.explore_link_youtube_playlist_fallback, playlistId)
-                },
-                subtitle = detail.subtitle,
-                coverUrl = detail.coverUrl,
-                trackCount = detail.trackCount ?: detail.tracks.size
-            )
-        }.getOrElse {
-            YouTubeMusicPlaylist(
-                browseId = browseId,
-                playlistId = playlistId.removePrefix("VL"),
-                title = app.getString(CoreCommonR.string.explore_link_youtube_playlist_fallback, playlistId),
-                subtitle = "",
-                coverUrl = "",
-                trackCount = 0
-            )
-        }
-    }
 
     private fun parseLinkedNeteasePlaylist(
         raw: String,
@@ -2164,148 +2011,14 @@ class ExploreViewModel(application: Application) : AndroidViewModel(application)
         return buildBiliPartSong(page, basicInfo, coverUrl)
     }
 
-    private fun searchYouTubeMusic(keyword: String, matchQuery: String, requestVersion: Long) {
-        if (!youtubeEnabled) return
-        val searchType = _uiState.value.selectedYouTubeMusicSearchType
-        searchJob = viewModelScope.launch {
-            try {
-                val items = when (searchType) {
-                    YouTubeExploreSearchType.SONG,
-                    YouTubeExploreSearchType.VIDEO -> {
-                        val songs = withContext(Dispatchers.IO) {
-                            AppContainer.youtubeMusicClient.search(
-                                query = keyword,
-                                limit = YOUTUBE_MUSIC_SEARCH_LIMIT,
-                                filter = requireNotNull(searchType.filter)
-                            ).map { it.toSongItem(app) }
-                        }.let { rankExploreSongSearchResults(matchQuery, it) }
-                        songs.map(ExploreSearchResult::Song)
-                    }
-                    YouTubeExploreSearchType.CREATOR -> {
-                        withContext(Dispatchers.IO) {
-                            AppContainer.youtubeMusicClient.searchCreators(
-                                query = keyword,
-                                limit = YOUTUBE_MUSIC_SEARCH_LIMIT
-                            )
-                        }.map(ExploreSearchResult::YouTubeCreator)
-                    }
-                }
-                if (!isSearchRequestCurrent(requestVersion, SearchSource.YOUTUBE_MUSIC)) return@launch
-                NPLogger.d(
-                    TAG,
-                    "search YouTube Music success: request=$requestVersion, type=$searchType, keyword=$keyword, count=${items.size}"
-                )
-                updateSearchStateIfCurrent(requestVersion, SearchSource.YOUTUBE_MUSIC) {
-                    it.copy(
-                        searching = false,
-                        searchError = null,
-                        searchLoadMoreError = null,
-                        searchResults = searchSongItems(items),
-                        searchItems = items,
-                        searchPage = 1,
-                        searchHasMore = false
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                NPLogger.e(
-                    TAG,
-                    "search YouTube Music failed: request=$requestVersion, type=$searchType, keyword=$keyword",
-                    e
-                )
-                updateSearchStateIfCurrent(requestVersion, SearchSource.YOUTUBE_MUSIC) {
-                    it.copy(
-                        searching = false,
-                        searchError = feedbackText(
-                            CoreCommonR.string.error_youtube_search,
-                            e.message ?: feedbackText(CoreCommonR.string.github_sync_failed_message)
-                        ),
-                        searchResults = emptyList(),
-                        searchItems = emptyList(),
-                        searchHasMore = false,
-                        searchLoadingMore = false,
-                        searchLoadMoreError = null,
-                        searchPage = 0
-                    )
-                }
-            }
-        }
-    }
 
-    /** 加载 YouTube Music 歌单列表 */
-    fun loadYtMusicPlaylists() {
-        if (!youtubeEnabled) return
-        if (ytMusicPlaylistsJob?.isActive == true) {
-            ytMusicPlaylistsPending = true
-            NPLogger.d(TAG, "loadYtMusicPlaylists coalesced while loading")
-            return
-        }
-        ytMusicPlaylistsPending = false
-        _uiState.value = _uiState.value.copy(ytMusicPlaylistsLoading = true, ytMusicPlaylistsError = null)
-        NPLogger.d(TAG, "loadYtMusicPlaylists start")
-        ytMusicPlaylistsJob = viewModelScope.launch {
-            try {
-                val library = withContext(Dispatchers.IO) {
-                    AppContainer.youtubeMusicClient.getLibraryPlaylists(
-                        resolveMissingTrackCounts = false
-                    )
-                }
-                val playlists = library.map { pl ->
-                    YouTubeMusicPlaylist(
-                        browseId = pl.browseId,
-                        playlistId = pl.playlistId,
-                        title = pl.title,
-                        subtitle = pl.subtitle,
-                        coverUrl = pl.coverUrl,
-                        trackCount = pl.trackCount ?: 0
-                    )
-                }
-                NPLogger.d(TAG, "loadYtMusicPlaylists success: count=${playlists.size}")
-                _uiState.value = _uiState.value.copy(
-                    ytMusicPlaylistsLoading = false,
-                    ytMusicPlaylists = playlists,
-                    ytMusicPlaylistsError = null
-                )
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                NPLogger.e(TAG, "loadYtMusicPlaylists failed", e)
-                _uiState.value = _uiState.value.copy(
-                    ytMusicPlaylistsLoading = false,
-                    ytMusicPlaylistsError = feedbackText(CoreCommonR.string.error_youtube_search,
-                        e.message ?: feedbackText(CoreCommonR.string.github_sync_failed_message))
-                )
-            } finally {
-                val completedJob = coroutineContext[Job]
-                if (ytMusicPlaylistsJob === completedJob) {
-                    ytMusicPlaylistsJob = null
-                    if (ytMusicPlaylistsPending && youtubeEnabled) {
-                        ytMusicPlaylistsPending = false
-                        loadYtMusicPlaylists()
-                    }
-                }
-            }
-        }
-    }
 
-    private fun disableYouTubeSource() {
-        if (_uiState.value.selectedSearchSource == SearchSource.YOUTUBE_MUSIC) {
-            searchJob?.cancel()
-            searchMoreJob?.cancel()
-            invalidateSearchRequest()
-        }
-        ytMusicPlaylistsJob?.cancel()
-        ytMusicPlaylistsJob = null
-        ytMusicPlaylistsPending = false
-        _uiState.value = _uiState.value.withYouTubeDisabled()
-    }
 
     private fun searchErrorMessage(source: SearchSource, error: Exception): UiText {
         val fallback = error.message ?: feedbackText(CoreCommonR.string.github_sync_failed_message)
         return when (source) {
             SearchSource.NETEASE -> feedbackText(CoreCommonR.string.error_netease_search, fallback)
             SearchSource.BILIBILI -> feedbackText(CoreCommonR.string.error_bilibili_search, fallback)
-            SearchSource.YOUTUBE_MUSIC -> feedbackText(CoreCommonR.string.error_youtube_search, fallback)
             SearchSource.LINK_RECOGNITION -> feedbackText(CoreCommonR.string.error_link_recognition, fallback)
             SearchSource.QQ_MUSIC,
             SearchSource.KUGOU,
@@ -2480,27 +2193,3 @@ private fun VideoBasicInfo.collectionOwnerMid(): Long? {
     }
 }
 
-internal fun YouTubeMusicSearchResult.toSongItem(app: Context): SongItem {
-    val displayArtist = artist.ifBlank { "YouTube" }
-    val displayAlbum = album.ifBlank {
-        when (type) {
-            YouTubeMusicSearchResultType.Song -> app.getString(CoreCommonR.string.youtube_search_type_song)
-            YouTubeMusicSearchResultType.Video -> app.getString(CoreCommonR.string.youtube_search_type_video)
-        }
-    }
-    return SongItem(
-        id = stableYouTubeMusicId(videoId),
-        name = title,
-        artist = displayArtist,
-        album = displayAlbum,
-        albumId = stableYouTubeMusicId("$videoId|$displayAlbum"),
-        durationMs = durationMs,
-        coverUrl = coverUrl.ifBlank { youtubeMusicThumbnailUrl(videoId) },
-        mediaUri = buildYouTubeMusicMediaUri(videoId),
-        originalName = title,
-        originalArtist = displayArtist,
-        originalCoverUrl = coverUrl.ifBlank { youtubeMusicThumbnailUrl(videoId) },
-        channelId = "youtubeMusic",
-        audioId = videoId
-    )
-}

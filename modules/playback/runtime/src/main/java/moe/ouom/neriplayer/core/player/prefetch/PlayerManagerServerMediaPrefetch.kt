@@ -112,7 +112,6 @@ internal suspend fun PlayerManager.prefetchServerIntoPlayerCache(url: String, ca
         .setFlags(0)
         .setEventListener(object : CacheDataSource.EventListener {
             override fun onCachedBytesRead(cacheSizeBytes: Long, cachedBytesRead: Long) {
-                PlayerDependencies.repositories.trafficStatsRepo.recordCacheHitBytes(cachedBytesRead)
             }
             override fun onCacheIgnored(reason: Int) = Unit
         }).createDataSource()

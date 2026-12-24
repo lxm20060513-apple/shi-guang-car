@@ -7,8 +7,6 @@ import moe.ouom.neriplayer.data.model.lyrics.amll.AmllTtmlSearchResult
 import moe.ouom.neriplayer.data.model.lyrics.kugou.KugouSongSearchResult
 import moe.ouom.neriplayer.platform.search.api.NativeLyricSearchApi
 import moe.ouom.neriplayer.platform.search.api.SearchApi
-import moe.ouom.neriplayer.platform.youtube.api.client.YouTubeMusicClient
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicSearchResult
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.data.model.lyrics.LyricEntry
 import moe.ouom.neriplayer.lyrics.parser.convertPlainLyricsToEntries
@@ -50,8 +48,7 @@ private val matchSourceOrder = listOf(
     EditableLyricMatchSource.CLOUD_MUSIC,
     EditableLyricMatchSource.QQ_MUSIC,
     EditableLyricMatchSource.LRCLIB,
-    EditableLyricMatchSource.AMLL_TTML,
-    EditableLyricMatchSource.YOUTUBE_MUSIC
+    EditableLyricMatchSource.AMLL_TTML
 )
 
 private val domesticLyricSearchLabels = setOf("kugou", "netease", "qq")
@@ -61,8 +58,7 @@ class EditableLyricsMatcher(
     private val qqMusicSearchApi: SearchApi,
     private val kugouLyricsClient: KugouLyricsRepository,
     private val lrcLibClient: LrcLibLyricsRepository,
-    private val amllTtmlClient: AmllLyricsRepository,
-    private val youtubeMusicClient: YouTubeMusicClient
+    private val amllTtmlClient: AmllLyricsRepository
 ) {
     suspend fun matchLyrics(request: EditableLyricMatchRequest): List<RankedEditableLyricMatch> {
         val normalizedRequest = request.copy(
@@ -181,7 +177,7 @@ class EditableLyricsMatcher(
             EditableLyricMatchSource.QQ_MUSIC -> searchQqMusic(request)
             EditableLyricMatchSource.AMLL_TTML -> searchAmllTtml(request)
             EditableLyricMatchSource.LRCLIB -> searchLrcLib(request)
-            EditableLyricMatchSource.YOUTUBE_MUSIC -> searchYouTubeMusic(request)
+            EditableLyricMatchSource.YOUTUBE_MUSIC -> emptyList() // 车机版已移除 YouTube，旧偏好容错
         }
     }
 
@@ -353,53 +349,6 @@ class EditableLyricsMatcher(
         }
     }
 
-    private suspend fun searchYouTubeMusic(request: EditableLyricMatchRequest): List<EditableLyricMatchCandidate> {
-        return runSourceSearch("youtube") {
-            buildList {
-                collectLyricSearchResults(
-                    label = "youtube",
-                    request = request,
-                    key = { it.videoId }
-                ) { query ->
-                    youtubeMusicClient.search(query, limit = MAX_SOURCE_RESULTS)
-                }
-                    .rankYouTubeForDetailLookup(request)
-                    .forEach { result ->
-                        val lyrics = try {
-                            youtubeMusicClient.getLyrics(result.videoId)?.lyrics
-                                ?.takeIf { it.isNotBlank() }
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (error: Exception) {
-                            NPLogger.d(TAG, "YouTube lyric detail failed: ${error.message}")
-                            null
-                        } ?: return@forEach
-                        val editableLyric = if (looksLikeTimedLyric(lyrics)) {
-                            lyrics
-                        } else {
-                            plainLyricsToEditableLrc(
-                                lyrics,
-                                result.durationMs.takeIf { it > 0L } ?: request.durationMs
-                            )
-                        }
-                        add(
-                            EditableLyricMatchCandidate(
-                                id = result.videoId,
-                                source = EditableLyricMatchSource.YOUTUBE_MUSIC,
-                                title = result.title,
-                                artist = result.artist,
-                                album = result.album.ifBlank { null },
-                                durationMs = result.durationMs,
-                                lyrics = editableLyric,
-                                format = resolveLyricFormat(editableLyric),
-                                sourceScore = sourceScoreForYouTubeResult(result),
-                                coverUrl = result.coverUrl.takeIf { it.isNotBlank() }
-                            )
-                        )
-                    }
-            }
-        }
-    }
 
     private suspend fun runSourceSearch(
         label: String,
@@ -456,9 +405,6 @@ class EditableLyricsMatcher(
         return seconds.takeIf { it > 0L }?.times(1_000L) ?: 0L
     }
 
-    private fun sourceScoreForYouTubeResult(result: YouTubeMusicSearchResult): Int {
-        return if (result.durationMs > 0L) 3 else 0
-    }
 
     private fun sanitizeEditableLyricMatchCandidate(
         candidate: EditableLyricMatchCandidate
@@ -529,15 +475,6 @@ private fun List<KugouSongSearchResult>.rankKugouForDetailLookup(
         .toList()
 }
 
-private fun List<YouTubeMusicSearchResult>.rankYouTubeForDetailLookup(
-    request: EditableLyricMatchRequest
-): List<YouTubeMusicSearchResult> {
-    return sortedWith(
-        compareByDescending<YouTubeMusicSearchResult> { scoreLyricMatchTitle(request.trackName, it.title) }
-            .thenByDescending { scoreLyricMatchArtist(request.artistName, it.artist) }
-            .thenByDescending { scoreLyricMatchDuration(request.durationMs, it.durationMs) }
-    ).take(2)
-}
 
 private fun resolveLyricFormat(rawLyric: String): EditableLyricFormat {
     return when {

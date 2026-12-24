@@ -1,7 +1,5 @@
 package moe.ouom.neriplayer.data.config
 
-import moe.ouom.neriplayer.platform.youtube.api.auth.normalized
-import moe.ouom.neriplayer.platform.youtube.api.auth.hasSavedAuthMaterial
 import moe.ouom.neriplayer.data.model.config.AppConfigBackup
 import moe.ouom.neriplayer.data.model.config.AppConfigImportResult
 import moe.ouom.neriplayer.data.model.config.AppConfigImportWarning
@@ -25,12 +23,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.data.model.transfer.TransferFailureKind
 import moe.ouom.neriplayer.data.model.transfer.TransferStateException
-import moe.ouom.neriplayer.data.listentogether.ListenTogetherPreferences
 import moe.ouom.neriplayer.platform.bilibili.auth.BiliCookieRepository
 import moe.ouom.neriplayer.platform.netease.auth.NeteaseCookieRepository
-import moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthRepository
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
-import moe.ouom.neriplayer.data.model.youtube.auth.YOUTUBE_MUSIC_ORIGIN
 import moe.ouom.neriplayer.data.settings.SettingsKeys
 import moe.ouom.neriplayer.data.model.settings.appearance.ThemePreferenceSnapshot
 import moe.ouom.neriplayer.data.model.settings.appearance.UiStyle
@@ -53,20 +47,13 @@ import moe.ouom.neriplayer.common.logging.NPLogger
 
 class ConfigFileManager(
     private val context: Context,
-    listenTogetherPreferences: ListenTogetherPreferences? = null,
     neteaseCookieRepo: NeteaseCookieRepository? = null,
     biliCookieRepo: BiliCookieRepository? = null,
-    youTubeAuthRepo: YouTubeAuthRepository? = null,
     upgradeRepository: SyncProtocolUpgradeRepository? = null,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val withYouTubeAuthChange: suspend (() -> Unit) -> Unit = { updateAuth -> updateAuth() }
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
-    private val listenTogetherRepository by lazy {
-        listenTogetherPreferences ?: ListenTogetherPreferences(context)
-    }
     private val neteaseRepository by lazy { neteaseCookieRepo ?: NeteaseCookieRepository(context) }
     private val biliRepository by lazy { biliCookieRepo ?: BiliCookieRepository(context) }
-    private val youTubeRepository by lazy { youTubeAuthRepo ?: YouTubeAuthRepository(context) }
     private val syncUpgradeRepository by lazy { upgradeRepository ?: SyncProtocolUpgradeRepository(context) }
 
     companion object {
@@ -95,7 +82,6 @@ class ConfigFileManager(
             val base = AppConfigBackup(
                 exportedAt = System.currentTimeMillis(),
                 settings = settingsPrefs.toTypedPreferenceSnapshot(),
-                listenTogether = listenTogetherRepository.snapshot(),
                 language = LanguageConfigSnapshot(
                     code = LanguageManager.getCurrentLanguage(context).code
                 ),
@@ -117,7 +103,8 @@ class ConfigFileManager(
                         savedAt = getAuthHealthOnce().savedAt
                     )
                 },
-                youTubeAuth = youTubeRepository.getAuthOnce().toConfigSnapshot(),
+                // 车机版已移除 YouTube，导出空快照；旧备份的该段导入时忽略
+                youTubeAuth = YouTubeAuthConfigSnapshot(),
                 gitHubSync = gitHubStorage.snapshot(),
                 webDavSync = WebDavStorage(context).snapshot()
             )
@@ -218,14 +205,6 @@ class ConfigFileManager(
             requiresConfirmation = requiresConfirmation ||
                 (payload.biliAuth.hasData() && biliRepository.requiresCompatibilityStorageWarning)
         }
-        if (sections.youTubeAuth) {
-            if (!youTubeRepository.isAuthStoragePersistent) {
-                throw TransferStateException(TransferFailureKind.AUTH_STORAGE_UNAVAILABLE, "Authentication storage unavailable")
-            }
-            requiresConfirmation = requiresConfirmation ||
-                (payload.youTubeAuth.toAuthBundle().hasSavedAuthMaterial() &&
-                    youTubeRepository.requiresCompatibilityStorageWarning)
-        }
         return requiresConfirmation
     }
 
@@ -239,9 +218,6 @@ class ConfigFileManager(
         }
         val warnings = ConfigImportWarnings(context)
         val sanitizedSettings = restoreSettingsSection(payload, sections, warnings)
-        if (sections.listenTogether) {
-            listenTogetherRepository.restore(payload.listenTogether)
-        }
         val languageChanged = restoreLanguageSection(payload, sections)
         val restoredAuthCount = restoreAuth(payload, sections, warnings, allowCompatibilityStorage)
         restoreSyncSections(payload, sections)
@@ -249,7 +225,6 @@ class ConfigFileManager(
         return Result.success(
             AppConfigImportResult(
                 restoredSettingsCount = sanitizedSettings.entryCount(),
-                restoredListenTogetherCount = payload.listenTogetherEntryCount(sections),
                 restoredAuthCount = restoredAuthCount,
                 restoredSyncCount = payload.syncSectionCount(sections),
                 warnings = warnings,
@@ -337,8 +312,8 @@ class ConfigFileManager(
         allowCompatibilityStorage: Boolean
     ): Int = listOf(
         sections.neteaseAuth && restoreNeteaseAuth(payload.neteaseAuth, warnings),
-        sections.biliAuth && restoreBiliAuth(payload.biliAuth),
-        sections.youTubeAuth && restoreYouTubeAuth(payload.youTubeAuth, allowCompatibilityStorage)
+        sections.biliAuth && restoreBiliAuth(payload.biliAuth)
+        // sections.youTubeAuth：车机版已移除 YouTube，旧备份该段忽略不恢复
     ).count { it }
 
     private fun restoreNeteaseAuth(snapshot: SavedCookieConfigSnapshot, warnings: MutableList<String>): Boolean {
@@ -365,17 +340,6 @@ class ConfigFileManager(
         return true
     }
 
-    private suspend fun restoreYouTubeAuth(
-        snapshot: YouTubeAuthConfigSnapshot,
-        allowCompatibilityStorage: Boolean
-    ): Boolean {
-        val hasData = snapshot.hasData()
-        withYouTubeAuthChange {
-            if (hasData) youTubeRepository.saveAuth(snapshot.toAuthBundle(), allowCompatibilityStorage)
-            else youTubeRepository.clear()
-        }
-        return hasData
-    }
 
     private fun reconcileSyncWorkers(
         gitHubStorage: SecureTokenStorage,
@@ -441,9 +405,6 @@ internal fun Preferences.toThemePreferenceSnapshot() = ThemePreferenceSnapshot(
 private val AppConfigBackupSections.touchesSyncTargets: Boolean
     get() = gitHubSync || webDavSync
 
-private fun AppConfigBackup.listenTogetherEntryCount(sections: AppConfigBackupSections): Int =
-    if (sections.listenTogether) listenTogether.entryCount() else 0
-
 private fun importedSavedAt(savedAt: Long): Long = savedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
 
 private fun AppConfigBackup.syncSectionCount(sections: AppConfigBackupSections): Int {
@@ -463,30 +424,7 @@ private fun LanguageConfigSnapshot.toLanguageOrNull(): LanguageManager.Language?
     }
 }
 
-private fun YouTubeAuthBundle.toConfigSnapshot(): YouTubeAuthConfigSnapshot {
-    val normalized = normalized(savedAt = savedAt)
-    return YouTubeAuthConfigSnapshot(
-        cookieHeader = normalized.cookieHeader,
-        cookies = normalized.cookies,
-        authorization = normalized.authorization,
-        xGoogAuthUser = normalized.xGoogAuthUser,
-        origin = normalized.origin,
-        userAgent = normalized.userAgent,
-        savedAt = normalized.savedAt
-    )
-}
 
-private fun YouTubeAuthConfigSnapshot.toAuthBundle(): YouTubeAuthBundle {
-    return YouTubeAuthBundle(
-        cookieHeader = cookieHeader,
-        cookies = cookies,
-        authorization = authorization,
-        xGoogAuthUser = xGoogAuthUser,
-        origin = origin.ifBlank { YOUTUBE_MUSIC_ORIGIN },
-        userAgent = userAgent,
-        savedAt = savedAt
-    ).normalized(savedAt = savedAt.takeIf { it > 0L } ?: System.currentTimeMillis())
-}
 
 private fun <K, V> List<Pair<K, V>>.toMap(destination: LinkedHashMap<K, V>): LinkedHashMap<K, V> {
     forEach { (key, value) -> destination[key] = value }

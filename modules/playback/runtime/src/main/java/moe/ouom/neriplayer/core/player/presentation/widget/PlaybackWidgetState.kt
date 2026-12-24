@@ -20,7 +20,6 @@ data class PlaybackWidgetState(
     val isPlaying: Boolean,
     val isFavorite: Boolean,
     val canToggleFavorite: Boolean,
-    val isFloatingLyricsEnabled: Boolean,
     val artworkReady: Boolean,
     val contentId: String = "",
     val coverId: String = "",
@@ -41,7 +40,6 @@ data class PlaybackWidgetState(
                 isPlaying = false,
                 isFavorite = false,
                 canToggleFavorite = false,
-                isFloatingLyricsEnabled = false,
                 artworkReady = false,
             )
         }
@@ -58,7 +56,6 @@ fun buildPlaybackWidgetState(
     isPlaying: Boolean,
     isFavorite: Boolean,
     canToggleFavorite: Boolean,
-    isFloatingLyricsEnabled: Boolean,
     artworkReady: Boolean,
     contentId: String = "",
     coverId: String = "",
@@ -85,7 +82,6 @@ fun buildPlaybackWidgetState(
         isPlaying = isPlaying,
         isFavorite = isFavorite,
         canToggleFavorite = canToggleFavorite,
-        isFloatingLyricsEnabled = isFloatingLyricsEnabled,
         artworkReady = artworkReady,
         contentId = contentId,
         coverId = coverId,

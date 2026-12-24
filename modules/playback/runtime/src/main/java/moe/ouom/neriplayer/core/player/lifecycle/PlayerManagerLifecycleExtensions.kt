@@ -14,11 +14,9 @@ import moe.ouom.neriplayer.data.ltw.validation.format
 import moe.ouom.neriplayer.core.player.audio.effects.AudioOutputRouteMonitor
 
 import moe.ouom.neriplayer.core.player.engine.datasource.ServerMediaLoadErrorPolicy
-import moe.ouom.neriplayer.core.player.lyrics.floating.FloatingLyricsContent
 import moe.ouom.neriplayer.data.identity.stableKey
 import android.app.Application
 import coil.Coil
-import android.os.SystemClock
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -42,14 +40,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.player.host.PlayerDependencies
 import moe.ouom.neriplayer.core.player.host.biliCookieRepo
 import moe.ouom.neriplayer.core.player.host.settingsRepo
 import moe.ouom.neriplayer.common.logging.NPLogger
-import moe.ouom.neriplayer.lyrics.lyricon.LyriconManager
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.player.PlayerLyricsPreferences
 import moe.ouom.neriplayer.core.player.currentPositionMsOr
@@ -63,15 +59,11 @@ import moe.ouom.neriplayer.core.player.audio.reactive.AudioReactive
 import moe.ouom.neriplayer.core.player.audio.processing.PlaybackVolumeNormalizationState
 import moe.ouom.neriplayer.core.player.engine.ReactiveRenderersFactory
 import moe.ouom.neriplayer.core.player.engine.datasource.ConditionalHttpDataSourceFactory
-import moe.ouom.neriplayer.core.player.lyrics.FloatingLyricsOverlayManager
-import moe.ouom.neriplayer.core.player.lyrics.attachLiveLyricSurfaces
 import moe.ouom.neriplayer.core.player.lyrics.clearExternalBluetoothLyricLine
-import moe.ouom.neriplayer.core.player.lyrics.releaseLiveLyricSurfaces
 import moe.ouom.neriplayer.core.player.lyrics.syncExternalBluetoothLyrics
 import moe.ouom.neriplayer.core.player.lyrics.syncExternalTranslatedLyrics
 import moe.ouom.neriplayer.core.player.lyrics.updateExternalBluetoothLyricLine
 import moe.ouom.neriplayer.core.player.network.PlaybackNetworkResumeOwner
-import moe.ouom.neriplayer.core.player.service.notification.FlymeStatusBarLyricSupport
 import moe.ouom.neriplayer.data.model.playback.PlaybackAudioSource
 import moe.ouom.neriplayer.data.model.playback.PlayerEvent
 import moe.ouom.neriplayer.core.player.persistence.RestoredPlayerStatePreload
@@ -86,20 +78,15 @@ import moe.ouom.neriplayer.core.player.persistence.stats.AppPlaybackStatsPending
 import moe.ouom.neriplayer.core.player.runtime.stats.PlaybackStatsOwner
 import moe.ouom.neriplayer.core.player.playback.playbackFailureRecoveryOwner
 import moe.ouom.neriplayer.core.player.playback.clearAudioRouteMuteSuppression
-import moe.ouom.neriplayer.core.player.playback.playImpl
 import moe.ouom.neriplayer.core.player.playback.startProgressUpdates
-import moe.ouom.neriplayer.core.player.playback.suppressPlaybackForAudioRouteLoss
 import moe.ouom.neriplayer.core.player.playlist.PlayerFavoritesController
-import moe.ouom.neriplayer.data.model.playback.PlaybackCommandSource
 import moe.ouom.neriplayer.core.player.policy.command.shouldClearResumePlaybackRequestOnPlayWhenReadyPause
-import moe.ouom.neriplayer.core.player.policy.command.shouldResumeSilentlyForListenTogetherNoisyPause
 import moe.ouom.neriplayer.core.player.policy.offload.pcmAudioRequirements
 import moe.ouom.neriplayer.core.player.policy.offload.shouldUpdateAudioOffloadForReactiveChange
 import moe.ouom.neriplayer.core.player.policy.pending.shouldAcceptPlayerCallback
 import moe.ouom.neriplayer.core.player.policy.pending.shouldExposePlayerCallbackState
 import moe.ouom.neriplayer.core.player.audio.wake.PlaybackTransitionWakeLock
 import moe.ouom.neriplayer.core.player.prefetch.prefetchNextGenericTrackUrl
-import moe.ouom.neriplayer.core.player.resolver.youtube.YouTubeSeekRefreshPolicy
 import moe.ouom.neriplayer.core.player.url.currentPlaybackCacheKeyForRecovery
 import moe.ouom.neriplayer.core.player.url.shouldAdvanceAfterStuckTrackEnd
 import moe.ouom.neriplayer.core.player.url.shouldAttemptUrlRefresh
@@ -108,21 +95,6 @@ import moe.ouom.neriplayer.core.player.url.shouldInvalidateCacheForPlaybackRecov
 import moe.ouom.neriplayer.core.player.url.shouldRecoverMissingLocalPlayback
 import moe.ouom.neriplayer.core.player.url.shouldTreatPlaybackFailureAsTrackEnd
 import moe.ouom.neriplayer.core.player.url.youtubePlaybackRecoveryStrategyForError
-import moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathTracker
-import moe.ouom.neriplayer.core.player.usb.recovery.PlayerManagerUsbExclusiveLivenessPort
-import moe.ouom.neriplayer.core.player.usb.recovery.PlayerManagerUsbInterruptedPlaybackPort
-import moe.ouom.neriplayer.core.player.usb.recovery.UsbExclusiveLivenessOwner
-import moe.ouom.neriplayer.core.player.usb.recovery.UsbInterruptedPlaybackOwner
-import moe.ouom.neriplayer.core.player.usb.route.PlayerManagerUsbSinkRoutePort
-import moe.ouom.neriplayer.core.player.usb.route.UsbSinkRouteOwner
-import moe.ouom.neriplayer.core.player.usb.route.UsbRouteTransitionOwner
-import moe.ouom.neriplayer.core.player.usb.route.PlayerManagerUsbSystemAudioRoutePort
-import moe.ouom.neriplayer.core.player.usb.route.UsbSystemAudioRouteOwner
-import moe.ouom.neriplayer.core.player.usb.route.PlayerManagerUsbPlaybackRoutePort
-import moe.ouom.neriplayer.core.player.usb.route.UsbPlaybackRouteOwner
-import moe.ouom.neriplayer.core.player.usb.route.AndroidUsbPlaybackNativeRoutePort
-import moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionController
-import moe.ouom.neriplayer.core.player.usb.system.UsbExclusiveSystemSoundGuard
 import moe.ouom.neriplayer.core.player.watchdog.cancelPlaybackStartupWatchdog
 import moe.ouom.neriplayer.core.player.watchdog.clearActivePlaybackCandidates
 import moe.ouom.neriplayer.core.player.watchdog.resetPlaybackRuntimeWatchdog
@@ -133,9 +105,7 @@ import moe.ouom.neriplayer.data.settings.lyrics.LyricSourcePreferencePolicy
 import moe.ouom.neriplayer.data.settings.AutoSettingsSchema
 import moe.ouom.neriplayer.data.settings.storage.CacheSizePolicy
 import moe.ouom.neriplayer.data.model.settings.playback.PlaybackPreferenceSnapshot
-import moe.ouom.neriplayer.data.model.settings.usb.UsbExclusivePreferences
 import moe.ouom.neriplayer.data.settings.playback.readPlaybackPreferenceSnapshotSync
-import moe.ouom.neriplayer.data.settings.usb.toUsbExclusivePreferences
 import java.io.File
 
 private const val MEDIA_CACHE_DIRECTORY_NAME = "media_cache"
@@ -336,7 +306,6 @@ private fun PlayerManager.prepareInitializationSession(app: Application, effecti
     )
     application = app
     _localPlaylistsReadyFlow.value = false
-    FloatingLyricsOverlayManager.initialize(app)
     currentCacheSize = effectiveMaxCacheSize
 
     statePersistenceCoordinator.reopen()
@@ -360,53 +329,6 @@ private fun PlayerManager.prepareInitializationSession(app: Application, effecti
         ioScope, AppPlaybackStatsWritePort, PlaybackStatsTracker(AppQueueSongIdentity::stableKey, readClearedAt = AppPlaybackStatsWritePort::clearedAt),
         AppPlaybackStatsPendingWrites.queue
     )
-    val appWasInForeground = usbExclusiveLivenessOwner.appInForeground
-    usbExclusiveLivenessOwner.cancelJobs()
-    usbExclusiveLivenessOwner = UsbExclusiveLivenessOwner(
-        mainScope,
-        PlayerManagerUsbExclusiveLivenessPort,
-        initialForeground = appWasInForeground
-    )
-    val interruptedIntent = usbInterruptedPlaybackOwner.intent
-    usbInterruptedPlaybackOwner.cancelReattach()
-    usbInterruptedPlaybackOwner = UsbInterruptedPlaybackOwner(
-        mainScope,
-        PlayerManagerUsbInterruptedPlaybackPort,
-        initialIntent = interruptedIntent
-    )
-    val pendingUsbPreference = usbSinkRouteOwner.pendingPreferenceReconfiguration
-    val lastUsbSinkReconfigurationAtMs = usbSinkRouteOwner.lastReconfiguredAtMs
-    usbSinkRouteOwner.cancel()
-    usbSinkRouteOwner = UsbSinkRouteOwner(
-        mainScope,
-        PlayerManagerUsbSinkRoutePort,
-        SystemClock::elapsedRealtime,
-        initialPendingPreferenceReconfiguration = pendingUsbPreference,
-        initialLastReconfiguredAtMs = lastUsbSinkReconfigurationAtMs
-    )
-    val routeGeneration = usbRouteTransitionOwner.generation
-    val recoveryAttempts = usbRouteTransitionOwner.recoveryAttempts
-    usbRouteTransitionOwner.cancelRouteJobs()
-    usbRouteTransitionOwner = UsbRouteTransitionOwner(
-        mainScope,
-        onToggleTimeout = { reason -> markUsbExclusivePlaybackPreparing(false, reason) },
-        initialGeneration = routeGeneration,
-        initialRecoveryAttempts = recoveryAttempts
-    )
-    usbSystemAudioRouteOwner = UsbSystemAudioRouteOwner(
-        usbRouteTransitionOwner,
-        usbSinkRouteOwner,
-        PlayerManagerUsbSystemAudioRoutePort,
-        SystemClock::elapsedRealtime
-    )
-    usbPlaybackRouteOwner = UsbPlaybackRouteOwner(
-        mainScope,
-        usbRouteTransitionOwner,
-        usbSinkRouteOwner,
-        usbSystemAudioRouteOwner,
-        PlayerManagerUsbPlaybackRoutePort,
-        AndroidUsbPlaybackNativeRoutePort
-    )
     audioDeviceRouteOwner.release()
     audioDeviceRouteOwner = AudioDeviceRouteOwner(mainScope, PlayerManagerAudioDeviceRoutePort)
 }
@@ -418,16 +340,7 @@ private fun PlayerManager.applyInitialPlaybackPreferences(
     val initialPlaybackPreferences =
         startupPlaybackPreferences ?: readPlaybackPreferenceSnapshotSync(app)
     preferredQuality = initialPlaybackPreferences.audioQuality
-    youtubePreferredQuality = initialPlaybackPreferences.youtubeAudioQuality
     biliPreferredQuality = initialPlaybackPreferences.biliAudioQuality
-    mobileDataFollowDefaultAudioQuality =
-        initialPlaybackPreferences.mobileDataFollowDefaultAudioQuality
-    mobileDataNeteaseAudioQuality =
-        initialPlaybackPreferences.mobileDataNeteaseAudioQuality
-    mobileDataYouTubeAudioQuality =
-        initialPlaybackPreferences.mobileDataYouTubeAudioQuality
-    mobileDataBiliAudioQuality =
-        initialPlaybackPreferences.mobileDataBiliAudioQuality
     keepLastPlaybackProgressEnabled =
         initialPlaybackPreferences.keepLastPlaybackProgress
     rememberLongFormPlaybackProgressEnabled =
@@ -455,10 +368,6 @@ private fun PlayerManager.applyInitialPlaybackPreferences(
         initialPlaybackPreferences.playbackCrossfadeOutDurationMs
     stopOnBluetoothDisconnectEnabled =
         initialPlaybackPreferences.stopOnBluetoothDisconnect
-    usbExclusivePlaybackEnabled =
-        initialPlaybackPreferences.usbExclusivePlayback
-    usbExclusivePreferences = initialPlaybackPreferences.toUsbExclusivePreferences()
-    UsbExclusiveAudioPathTracker.updateRequested(usbExclusivePlaybackEnabled)
     allowMixedPlaybackEnabled =
         initialPlaybackPreferences.allowMixedPlayback
     cloudMusicLyricDefaultOffsetMs =
@@ -473,15 +382,11 @@ private fun PlayerManager.applyInitialPlaybackPreferences(
         initialPlaybackPreferences.amllTtmlLyricDefaultOffsetMs
     externalBluetoothLyricsEnabled = false
     externalBluetoothTranslationEnabled = false
-    dynamicIslandLyricsEnabled = false
     amllLyricsEnabled = initialPlaybackPreferences.amllLyricsEnabled
     preferWordTimedLyrics = initialPlaybackPreferences.preferWordTimedLyrics
     defaultLyricSource = LyricSourcePreferencePolicy.fromStorage(
         initialPlaybackPreferences.defaultLyricSource
     )
-    lyriconEnabled = initialPlaybackPreferences.lyriconEnabled
-    LyriconManager.setEnabled(lyriconEnabled)
-    initializeLyriconIfEnabled(app)
     playbackSoundOwner.restoreInitialPreferences(
         initialPlaybackPreferences.toPlaybackSoundConfig(),
         initialPlaybackPreferences.playbackHighResolutionOutputEnabled
@@ -489,16 +394,8 @@ private fun PlayerManager.applyInitialPlaybackPreferences(
     audioEffectsOwner.restore(initialPlaybackPreferences.toAudioEffectsSettings())
     NPLogger.d(
         "NERI-PlayerManager",
-        "initialize(): prefs quality=$preferredQuality, youtubeQuality=$youtubePreferredQuality, biliQuality=$biliPreferredQuality, mobileDataFollowDefault=$mobileDataFollowDefaultAudioQuality, mobileDataQuality=$mobileDataNeteaseAudioQuality/$mobileDataYouTubeAudioQuality/$mobileDataBiliAudioQuality, keepProgress=$keepLastPlaybackProgressEnabled, rememberLongFormProgress=$rememberLongFormPlaybackProgressEnabled, keepMode=$keepPlaybackModeStateEnabled, neteaseAutoSourceSwitch=$neteaseAutoSourceSwitchEnabled, neteaseLocalSourceFallback=$neteaseLocalSourceFallbackEnabled, fadeIn=$playbackFadeInEnabled/${playbackFadeInDurationMs}ms, crossfade=$playbackCrossfadeNextEnabled/${playbackCrossfadeInDurationMs}ms, highResolutionOutput=$playbackHighResolutionOutputEnabled, stopOnBluetoothDisconnect=$stopOnBluetoothDisconnectEnabled, usbExclusivePlayback=$usbExclusivePlaybackEnabled, allowMixedPlayback=$allowMixedPlaybackEnabled"
+        "initialize(): prefs quality=$preferredQuality, biliQuality=$biliPreferredQuality, keepProgress=$keepLastPlaybackProgressEnabled, rememberLongFormProgress=$rememberLongFormPlaybackProgressEnabled, keepMode=$keepPlaybackModeStateEnabled, neteaseAutoSourceSwitch=$neteaseAutoSourceSwitchEnabled, neteaseLocalSourceFallback=$neteaseLocalSourceFallbackEnabled, fadeIn=$playbackFadeInEnabled/${playbackFadeInDurationMs}ms, crossfade=$playbackCrossfadeNextEnabled/${playbackCrossfadeInDurationMs}ms, highResolutionOutput=$playbackHighResolutionOutputEnabled, stopOnBluetoothDisconnect=$stopOnBluetoothDisconnectEnabled, allowMixedPlayback=$allowMixedPlaybackEnabled"
     )
-}
-
-private fun PlayerManager.initializeLyriconIfEnabled(app: Application) {
-    if (lyriconEnabled) initializeLyriconWhenNeeded(app)
-}
-
-private fun initializeLyriconWhenNeeded(app: Application) {
-    if (!LyriconManager.isInitialized()) LyriconManager.initialize(app)
 }
 
 private fun PlayerManager.initializePlaybackEngine(app: Application, effectiveMaxCacheSize: Long) {
@@ -506,9 +403,7 @@ private fun PlayerManager.initializePlaybackEngine(app: Application, effectiveMa
     val upstreamFactory: HttpDataSource.Factory = OkHttpDataSource.Factory(okHttpClient)
     val conditionalFactory = ConditionalHttpDataSourceFactory(
         upstreamFactory,
-        biliCookieRepo,
-        PlayerDependencies.repositories.youtubeAuthRepo,
-        trafficStatsRepository = PlayerDependencies.repositories.trafficStatsRepo
+        biliCookieRepo
     )
     conditionalHttpFactory = conditionalFactory
 
@@ -529,10 +424,8 @@ private fun PlayerManager.initializePlaybackEngine(app: Application, effectiveMa
         extractorsFactory
     ).setLoadErrorHandlingPolicy(ServerMediaLoadErrorPolicy())
 
-    // USB 独占优先保留解码器的原生整数 PCM, 别在进入 native USB 前强行改成 float
     val enableFloatOutput = shouldEnableFloatPlaybackOutput(
-        playbackHighResolutionOutputEnabled,
-        usbExclusivePlaybackEnabled
+        playbackHighResolutionOutputEnabled
     )
     val renderersFactory = ReactiveRenderersFactory(app)
         .setEnableAudioFloatOutput(enableFloatOutput)
@@ -625,7 +518,6 @@ private fun PlayerManager.initializePlaybackEngine(app: Application, effectiveMa
     audioOutputRouteMonitor?.stop()
     audioOutputRouteMonitor = AudioOutputRouteMonitor(app, audioEffectsOwner::onRouteChanged).also { it.start() }
     applyAudioFocusPolicy()
-    applyUsbExclusivePlaybackPolicy()
     _playWhenReadyFlow.value = player.playWhenReady
     _playerPlaybackStateFlow.value = player.playbackState
 
@@ -750,10 +642,7 @@ private fun PlayerManager.initializePlaybackEngine(app: Application, effectiveMa
                 }
                 val shouldBypassRefreshCooldown = (
                     pendingSeekPositionOrNull() != null &&
-                        YouTubeSeekRefreshPolicy.shouldRefreshUrlBeforeSeek(
-                            currentSong,
-                            currentUrl
-                        )
+false /* 车机版已移除 YouTube，seek 前不刷新 YouTube URL */
                     ) || cacheKeyToInvalidateBeforeResolve != null ||
                     isLocalFileMissingRecovery
                 val resumePositionMs = pendingSeekPositionOrNull()
@@ -927,7 +816,6 @@ private fun PlayerManager.initializePlaybackEngine(app: Application, effectiveMa
             }
             logPlaybackStateTransition("is_playing_changed:$isPlaying")
             _isPlayingFlow.value = isPlaying
-            LyriconManager.setPlaybackState(isPlaying)
             syncPlaybackStatsEnginePlayingState(isPlaying)
             if (isPlaying) {
                 startProgressUpdates()
@@ -981,26 +869,6 @@ private fun PlayerManager.initializePlaybackEngine(app: Application, effectiveMa
                     "NERI-PlayerManager",
                     "playWhenReady=false, reason=${playWhenReadyChangeReasonName(reason)}, state=${playbackStateName(player.playbackState)}, mediaId=${player.currentMediaItem?.mediaId}, stack=[${debugStackHint()}]"
                 )
-                if (shouldResumeSilentlyForListenTogetherNoisyPause(
-                        playWhenReady = playWhenReady,
-                        playWhenReadyChangeReason = reason,
-                        muteListenTogetherListenerForAudioRouteLoss =
-                            shouldMuteListenTogetherListenerForAudioRouteLoss()
-                    )
-                ) {
-                    NPLogger.d(
-                        "NERI-PlayerManager",
-                        "restore Listen Together listener playWhenReady after noisy route by muting locally"
-                    )
-                    suppressPlaybackForAudioRouteLoss(
-                        reason = "listen_together_exoplayer_becoming_noisy"
-                    )
-                    playImpl(
-                        commandSource = PlaybackCommandSource.LOCAL_SAFETY,
-                        allowFadeIn = false
-                    )
-                    return
-                }
                 if (
                     shouldClearResumePlaybackRequestOnPlayWhenReadyPause(
                         playWhenReady = playWhenReady,
@@ -1087,8 +955,8 @@ internal fun shouldUsePlaybackMediaCache(maxCacheSize: Long): Boolean {
     return maxCacheSize == CacheSizePolicy.UNLIMITED_CACHE_SIZE_BYTES
 }
 
-internal fun shouldEnableFloatPlaybackOutput(highResolutionOutput: Boolean, usbExclusive: Boolean): Boolean =
-    highResolutionOutput && !usbExclusive
+internal fun shouldEnableFloatPlaybackOutput(highResolutionOutput: Boolean): Boolean =
+    highResolutionOutput
 
 private fun PlayerManager.createCachedPlaybackDataSourceFactory(
     app: Application,
@@ -1114,7 +982,6 @@ private fun PlayerManager.createCachedPlaybackDataSourceFactory(
         )
         .setEventListener(object : CacheDataSource.EventListener {
             override fun onCachedBytesRead(cacheSizeBytes: Long, cachedBytesRead: Long) {
-                PlayerDependencies.repositories.trafficStatsRepo.recordCacheHitBytes(cachedBytesRead)
             }
 
             override fun onCacheIgnored(reason: Int) {
@@ -1130,7 +997,6 @@ private fun PlayerManager.createCachedPlaybackDataSourceFactory(
 }
 
 private fun PlayerManager.observePlaybackSettings() {
-    attachLiveLyricSurfaces()
     observeBiliSubtitleLyricsSettings()
     ioScope.launch {
         settingsRepo.audioQualityFlow.collect { q ->
@@ -1145,18 +1011,6 @@ private fun PlayerManager.observePlaybackSettings() {
         }
     }
     ioScope.launch {
-        settingsRepo.youtubeAudioQualityFlow.collect { q ->
-            val previousQuality = youtubePreferredQuality
-            youtubePreferredQuality = q
-            if (previousQuality != q) {
-                scheduleQualityRefresh(
-                    source = PlaybackAudioSource.YOUTUBE_MUSIC,
-                    reason = "youtube_quality_changed"
-                )
-            }
-        }
-    }
-    ioScope.launch {
         settingsRepo.biliAudioQualityFlow.collect { q ->
             val previousQuality = biliPreferredQuality
             biliPreferredQuality = q
@@ -1165,80 +1019,6 @@ private fun PlayerManager.observePlaybackSettings() {
                     source = PlaybackAudioSource.BILIBILI,
                     reason = "bili_quality_changed"
                 )
-            }
-        }
-    }
-    ioScope.launch {
-        settingsRepo.mobileDataFollowDefaultAudioQualityFlow.collect { enabled ->
-            val previousValue = mobileDataFollowDefaultAudioQuality
-            mobileDataFollowDefaultAudioQuality = enabled
-            if (previousValue != enabled) {
-                scheduleQualityRefresh(
-                    source = PlaybackAudioSource.NETEASE,
-                    reason = "mobile_data_follow_default_quality_changed"
-                )
-                scheduleQualityRefresh(
-                    source = PlaybackAudioSource.YOUTUBE_MUSIC,
-                    reason = "mobile_data_follow_default_quality_changed"
-                )
-                scheduleQualityRefresh(
-                    source = PlaybackAudioSource.BILIBILI,
-                    reason = "mobile_data_follow_default_quality_changed"
-                )
-            }
-        }
-    }
-    ioScope.launch {
-        settingsRepo.mobileDataNeteaseAudioQualityFlow.collect { q ->
-            val previousQuality = mobileDataNeteaseAudioQuality
-            mobileDataNeteaseAudioQuality = q
-            if (previousQuality != q) {
-                scheduleQualityRefresh(
-                    source = PlaybackAudioSource.NETEASE,
-                    reason = "mobile_data_netease_quality_changed"
-                )
-            }
-        }
-    }
-    ioScope.launch {
-        settingsRepo.mobileDataYouTubeAudioQualityFlow.collect { q ->
-            val previousQuality = mobileDataYouTubeAudioQuality
-            mobileDataYouTubeAudioQuality = q
-            if (previousQuality != q) {
-                scheduleQualityRefresh(
-                    source = PlaybackAudioSource.YOUTUBE_MUSIC,
-                    reason = "mobile_data_youtube_quality_changed"
-                )
-            }
-        }
-    }
-    ioScope.launch {
-        settingsRepo.mobileDataBiliAudioQualityFlow.collect { q ->
-            val previousQuality = mobileDataBiliAudioQuality
-            mobileDataBiliAudioQuality = q
-            if (previousQuality != q) {
-                scheduleQualityRefresh(
-                    source = PlaybackAudioSource.BILIBILI,
-                    reason = "mobile_data_bili_quality_changed"
-                )
-            }
-        }
-    }
-    ioScope.launch {
-        settingsRepo.lyriconEnabledFlow.collect { enabled ->
-            lyriconEnabled = enabled
-            LyriconManager.setEnabled(enabled)
-            if (enabled) {
-                if (!LyriconManager.isInitialized()) {
-                    LyriconManager.initialize(application)
-                }
-                syncLyriconSong(_currentSongFlow.value)
-                LyriconManager.setPlaybackState(_isPlayingFlow.value)
-                if (_isPlayingFlow.value) {
-                    LyriconManager.setPosition(_playbackPositionMs.value)
-                }
-            } else {
-                cancelLyriconUpdate()
             }
         }
     }
@@ -1279,17 +1059,8 @@ private fun PlayerManager.observePlaybackSettings() {
                     "默认歌词源设置更新: ${source.storageValue}"
                 )
                 evictLyricCachesForSourcePreferenceChange()
-                syncLyriconSong(_currentSongFlow.value)
                 syncExternalBluetoothLyrics(_currentSongFlow.value)
             }
-        }
-    }
-    ioScope.launch {
-        settingsRepo.statusBarLyricsEnabledFlow.collect { enabled ->
-            // 设备不支持时状态栏歌词整体失效：用户可能从备份里恢复出 enabled=true，
-            // 若不在这里收口，歌词链路仍会加载并空转。
-            statusBarLyricsEnable = enabled && FlymeStatusBarLyricSupport.isSupported
-            syncExternalBluetoothLyrics(_currentSongFlow.value)
         }
     }
     ioScope.launch {
@@ -1305,88 +1076,40 @@ private fun PlayerManager.observePlaybackSettings() {
         }
     }
     ioScope.launch {
-        settingsRepo.dynamicIslandLyricsEnabledFlow.collect { enabled ->
-            dynamicIslandLyricsEnabled = enabled
-            syncExternalBluetoothLyrics(_currentSongFlow.value)
-        }
-    }
-    ioScope.launch {
         settingsRepo
             .settingFlow(AutoSettingsSchema.general.biliSkipSegmentPromptEnabled)
             .collect { enabled ->
                 biliSkipSegmentPromptEnabled = enabled
             }
     }
-    FloatingLyricsOverlayManager.setPositionChangeListener { positionX, positionY, isLandscape ->
-        ioScope.launch {
-            settingsRepo.setFloatingLyricsPosition(positionX, positionY, isLandscape)
-        }
-    }
-    ioScope.launch {
-        settingsRepo.floatingLyricsPreferencesFlow.collect { preferences ->
-            val normalized = preferences.normalized()
-            val floatingLyricsEnabledChanged = floatingLyricsEnabled != normalized.enabled
-            val showTranslationChanged = floatingLyricsShowTranslation != normalized.showTranslation
-            floatingLyricsEnabled = normalized.enabled
-            floatingLyricsShowTranslation = normalized.showTranslation
-            FloatingLyricsOverlayManager.updatePreferences(normalized)
-            when {
-                floatingLyricsEnabledChanged -> syncExternalBluetoothLyrics(_currentSongFlow.value)
-                showTranslationChanged -> syncExternalTranslatedLyrics(_currentSongFlow.value)
-            }
-        }
-    }
-    mainScope.launch {
-        _isPlayingFlow.collect { isPlaying ->
-            FloatingLyricsOverlayManager.updatePlaybackState(isPlaying)
-        }
-    }
-    mainScope.launch {
-        combine(
-            floatingLyricsContentSource.content,
-            currentSongFlow
-        ) { content, currentSong ->
-            content.takeIf { currentSong != null && it.songKey == currentSong.stableKey() }
-                ?: FloatingLyricsContent()
-        }.collect { content ->
-            FloatingLyricsOverlayManager.updateContent(
-                content = content
-            )
-        }
-    }
     ioScope.launch {
         settingsRepo.cloudMusicLyricDefaultOffsetMsFlow.collect { offsetMs ->
             cloudMusicLyricDefaultOffsetMs = offsetMs
             updateExternalBluetoothLyricLine(_playbackPositionMs.value)
-            updateLyriconLyricOffset()
         }
     }
     ioScope.launch {
         settingsRepo.qqMusicLyricDefaultOffsetMsFlow.collect { offsetMs ->
             qqMusicLyricDefaultOffsetMs = offsetMs
             updateExternalBluetoothLyricLine(_playbackPositionMs.value)
-            updateLyriconLyricOffset()
         }
     }
     ioScope.launch {
         settingsRepo.kugouLyricDefaultOffsetMsFlow.collect { offsetMs ->
             kugouLyricDefaultOffsetMs = offsetMs
             updateExternalBluetoothLyricLine(_playbackPositionMs.value)
-            updateLyriconLyricOffset()
         }
     }
     ioScope.launch {
         settingsRepo.lrclibLyricDefaultOffsetMsFlow.collect { offsetMs ->
             lrclibLyricDefaultOffsetMs = offsetMs
             updateExternalBluetoothLyricLine(_playbackPositionMs.value)
-            updateLyriconLyricOffset()
         }
     }
     ioScope.launch {
         settingsRepo.amllTtmlLyricDefaultOffsetMsFlow.collect { offsetMs ->
             amllTtmlLyricDefaultOffsetMs = offsetMs
             updateExternalBluetoothLyricLine(_playbackPositionMs.value)
-            updateLyriconLyricOffset()
         }
     }
     ioScope.launch {
@@ -1445,9 +1168,6 @@ private fun PlayerManager.observePlaybackSettings() {
     }
     mainScope.launch {
         settingsRepo.audioEffectsSettingsFlow.collect(audioEffectsOwner::applyStored)
-    }
-    ioScope.launch {
-        settingsRepo.usbExclusiveFloatingKeepAliveFlow.collect { usbExclusiveFloatingKeepAliveEnabled = it }
     }
     ioScope.launch {
         settingsRepo.keepLastPlaybackProgressFlow.collect { enabled ->
@@ -1528,34 +1248,10 @@ private fun PlayerManager.observePlaybackSettings() {
         }
     }
     ioScope.launch {
-        settingsRepo.usbExclusivePlaybackFlow.collect { enabled ->
-            mainScope.launch {
-                handleUsbExclusivePlaybackSettingChanged(enabled)
-            }
-        }
-    }
-    ioScope.launch {
-        settingsRepo.usbExclusivePreferencesFlow.collect { preferences ->
-            mainScope.launch {
-                handleUsbExclusivePreferencesChanged(preferences)
-            }
-        }
-    }
-    ioScope.launch {
         settingsRepo.allowMixedPlaybackFlow.collect { enabled ->
             allowMixedPlaybackEnabled = enabled
             if (enabled) {
-                clearUsbExclusiveInterruptedPlaybackIntent("allow_mixed_playback_enabled")
                 StartupAudioFocusController.release("allow_mixed_playback_enabled")
-                UsbExclusiveSystemSoundGuard.forceRelease(
-                    application,
-                    "allow_mixed_playback_enabled"
-                )
-            } else if (isUsbExclusiveNativePlaybackStable()) {
-                UsbExclusiveSystemSoundGuard.activate(
-                    application,
-                    "allow_mixed_playback_disabled"
-                )
             }
             applyAudioFocusPolicy()
         }
@@ -1649,8 +1345,6 @@ private fun PlayerManager.rollbackInitialization(e: Throwable, effectiveMaxCache
     rollbackInitializationStep("released cache", "release cache") { releaseMediaCache() }
     rollbackInitializationStep("cancelled mainScope", "cancel mainScope") { mainScope.cancel() }
     rollbackInitializationStep("cancelled ioScope", "cancel ioScope") { ioScope.cancel() }
-    rollbackInitializationStep("released lyricon", "release lyricon") { LyriconManager.release() }
-    rollbackInitializationStep("released live lyrics", "release live lyrics") { releaseLiveLyricSurfaces() }
     initialized = false
 }
 
@@ -1761,7 +1455,6 @@ internal fun PlayerManager.ensureInitializedImpl() {
 internal fun PlayerManager.updateAudioOffloadPreferences(reason: String) {
     if (!isPlayerInitialized()) return
     val pcmRequirements = pcmAudioRequirements(
-        usbExclusivePlaybackEnabled = usbExclusivePlaybackEnabled,
         playbackSpeed = playbackSoundConfig.speed,
         playbackPitch = playbackSoundConfig.pitch,
         audioEffectsActive = audioEffectsOwner.isDspActive,
@@ -1770,7 +1463,6 @@ internal fun PlayerManager.updateAudioOffloadPreferences(reason: String) {
         highResolutionOutputEnabled = playbackHighResolutionOutputEnabled,
         audioReactiveActive = AudioReactive.enabled,
         audioSource = _currentPlaybackAudioInfo.value?.source,
-        listenTogetherPlaybackRate = listenTogetherSyncPlaybackRate,
         offloadStallFallbackActive = audioOffloadStallFallbackActive,
     )
     val requiresPcmProcessing = pcmRequirements.isNotEmpty()
@@ -1813,7 +1505,7 @@ internal fun PlayerManager.releaseImpl() {
     try {
         preparePlaybackRelease()
         stopPlaybackForRelease()
-        releaseUsbSessionsAndJobs()
+        releasePlaybackSoundPersistence()
         releaseMediaJobsAndLyrics()
         releasePlayerEngine()
         releasePlaybackScopes()
@@ -1859,9 +1551,8 @@ private fun PlayerManager.stopPlaybackForRelease() {
     flushPlaybackStatsAsync("release", stopTracking = true)
 }
 
-private fun PlayerManager.releaseUsbSessionsAndJobs() {
+private fun PlayerManager.releasePlaybackSoundPersistence() {
     playbackSoundOwner.cancelPersistenceForRelease()
-    usbPlaybackRouteOwner.release()
 }
 
 private fun PlayerManager.releaseMediaJobsAndLyrics(): Unit = synchronized(this) {
@@ -1871,26 +1562,18 @@ private fun PlayerManager.releaseMediaJobsAndLyrics(): Unit = synchronized(this)
     currentGenericUrlPrefetchJob = null
     currentGenericUrlPrefetchKey = null
     genericUrlPrefetchCache.clear()
-    cancelLyriconUpdate()
     cancelJobForRelease(externalBluetoothLyricsLoadJob)
     externalBluetoothLyricsLoadJob = null
     cancelJobForRelease(externalBluetoothTranslationLoadJob)
     externalBluetoothTranslationLoadJob = null
     externalBluetoothLyrics = emptyList()
     externalBluetoothPreferredLyricSource = null
-    floatingTranslatedLyrics = emptyList()
-    floatingTranslationMatchesByIndex = emptyMap()
+    externalTranslatedLyrics = emptyList()
+    externalTranslationMatchesByIndex = emptyMap()
     externalBluetoothLyricsSongKey = null
     externalBluetoothLyricsEnabled = false
     externalBluetoothTranslationEnabled = false
-    dynamicIslandLyricsEnabled = false
-    floatingLyricsEnabled = false
-    floatingLyricsShowTranslation = true
-    statusBarLyricsEnable = false
     clearExternalBluetoothLyricLine()
-    releaseLiveLyricSurfaces()
-    FloatingLyricsOverlayManager.release()
-    LyriconManager.release()
 }
 
 private fun PlayerManager.stopAudioOutputRouteMonitor() {
@@ -1946,7 +1629,5 @@ private fun PlayerManager.finishPlaybackRelease() {
     runCatching { closeConditionalHttpFactory() }
         .onFailure { NPLogger.w("NERI-PlayerManager", "release(): final conditional factory close failed", it) }
     conditionalHttpFactory = null
-    UsbExclusiveSessionController.forceStopAllSessions("player_release_finally")
-    UsbExclusiveSystemSoundGuard.forceRelease(application, "player_release_finally")
     StartupAudioFocusController.forceRelease("player_release_finally")
 }

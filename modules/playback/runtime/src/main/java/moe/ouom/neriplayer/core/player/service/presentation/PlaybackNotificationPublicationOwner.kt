@@ -19,7 +19,6 @@ private data class PendingPlaybackNotification(
 internal class PlaybackNotificationPublicationOwner(
     private val scope: CoroutineScope,
     private val port: PlaybackServicePresentationPort,
-    private val prepareInputs: (PlaybackServiceNotificationRenderInputs) -> PlaybackServiceNotificationRenderInputs,
 ) {
     private var latest: PendingPlaybackNotification? = null
     private var pending: PendingPlaybackNotification? = null
@@ -51,7 +50,7 @@ internal class PlaybackNotificationPublicationOwner(
     private fun send(publication: PendingPlaybackNotification, retry: Int) {
         if (latest !== publication) return
         val published = try {
-            port.publishNotification(prepareInputs(publication.inputs))
+            port.publishNotification(publication.inputs)
             true
         } catch (cancelled: CancellationException) {
             throw cancelled

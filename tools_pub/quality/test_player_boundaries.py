@@ -136,7 +136,7 @@ class PlayerBoundariesTest(unittest.TestCase):
             "policy/audio", "policy/command", "policy/offload", "policy/pending",
             "policy/progress", "policy/service", "policy/skip", "policy/storage", "policy/wake",
             "runtime/refresh", "audio/processing", "audio/reactive",
-            "host", "ltw", "presentation/widget", "policy/usb"
+            "host", "presentation/widget"
         )
         source_root = self.root / "future-sources"
         for family in families:

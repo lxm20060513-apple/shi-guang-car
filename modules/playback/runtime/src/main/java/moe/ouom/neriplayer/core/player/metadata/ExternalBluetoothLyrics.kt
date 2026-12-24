@@ -52,7 +52,7 @@ internal fun msUntilNextExternalLyricLine(
     return lyrics.getOrNull(low)?.let { it.startTimeMs - targetTimeMs }
 }
 
-internal fun findFloatingTranslatedLyricLine(
+internal fun findExternalTranslatedLyricLine(
     lyrics: List<LyricEntry>,
     translations: List<LyricEntry>,
     positionMs: Long,
@@ -94,12 +94,11 @@ internal fun resolveExternalBluetoothLyricPayload(
 
 internal fun shouldUseExternalBluetoothLyrics(
     audioDeviceType: Int?,
-    payload: ExternalBluetoothLyricPayload,
-    forceSendLyrics: Boolean = false
+    payload: ExternalBluetoothLyricPayload
 ): Boolean {
     val hasLyricPayload = !payload.lyric.isNullOrBlank() || !payload.translation.isNullOrBlank()
     return hasLyricPayload &&
-        (forceSendLyrics || (audioDeviceType != null && isBluetoothOutputType(audioDeviceType)))
+        (audioDeviceType != null && isBluetoothOutputType(audioDeviceType))
 }
 
 internal fun resolveExternalBluetoothMetadataText(

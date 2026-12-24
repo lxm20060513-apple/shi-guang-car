@@ -1,12 +1,10 @@
 package moe.ouom.neriplayer.core.player.queue.policy
 
 import moe.ouom.neriplayer.core.player.queue.identity.QueueSongIdentity
-import moe.ouom.neriplayer.data.model.playback.queue.ListenTogetherTrackFinishPlan
 import moe.ouom.neriplayer.data.model.playback.queue.PlaybackFailureAdvanceAction
 import moe.ouom.neriplayer.data.model.playback.queue.PlayerQueueSnapshot
 import moe.ouom.neriplayer.data.model.playback.queue.QueueNavigationStep
 import moe.ouom.neriplayer.data.model.playback.queue.QueueTrackCompletion
-import moe.ouom.neriplayer.data.model.playback.queue.RemotePlaybackModeUpdate
 import moe.ouom.neriplayer.data.model.SongItem
 
 object PlayerQueueNavigationOwner {
@@ -15,26 +13,11 @@ object PlayerQueueNavigationOwner {
 
     internal fun hasShuffleRestoreSnapshot(playlist: List<SongItem>?): Boolean = playlist != null
 
-    fun listenerCannotControlQueue(isController: Boolean): Boolean = !isController
-
     fun forceWrapAfterCompletion(action: QueueTrackCompletion): Boolean =
         action == QueueTrackCompletion.WRAP
 
     fun forceWrapAfterFailure(action: PlaybackFailureAdvanceAction): Boolean =
         action == PlaybackFailureAdvanceAction.WRAP
-
-    fun listenTogetherFinishPlan(
-        queueSize: Int,
-        currentIndex: Int,
-        repeatMode: Int,
-    ): ListenTogetherTrackFinishPlan {
-        val fallbackIndex = currentIndex.coerceIn(0, queueSize - 1)
-        if (repeatMode == QueueRepeatMode.ONE) {
-            return ListenTogetherTrackFinishPlan(true, fallbackIndex)
-        }
-        val next = nextStep(queueSize, currentIndex, repeatMode, force = false)
-        return ListenTogetherTrackFinishPlan(next != null, next?.index ?: fallbackIndex)
-    }
 
     fun trackFinishPosition(song: SongItem?, playerDurationMs: Long, playerPositionMs: Long): Long =
         maxOf(song?.durationMs?.coerceAtLeast(0L) ?: 0L, playerDurationMs, playerPositionMs)
@@ -77,34 +60,6 @@ object PlayerQueueNavigationOwner {
         QueueRepeatMode.OFF -> QueueRepeatMode.ALL
         QueueRepeatMode.ALL -> QueueRepeatMode.ONE
         QueueRepeatMode.ONE -> QueueRepeatMode.OFF
-        else -> QueueRepeatMode.OFF
-    }
-
-    fun remoteModeUpdate(
-        currentRepeatMode: Int,
-        currentShuffleEnabled: Boolean,
-        requestedRepeatMode: Int?,
-        requestedShuffleEnabled: Boolean?,
-    ): RemotePlaybackModeUpdate? {
-        val repeatMode = changedRepeatMode(currentRepeatMode, requestedRepeatMode)
-        val shuffleEnabled = changedShuffleMode(currentShuffleEnabled, requestedShuffleEnabled)
-        return changedRemoteMode(repeatMode, shuffleEnabled)
-    }
-
-    private fun changedRepeatMode(currentMode: Int, requestedMode: Int?): Int? =
-        normalizedRepeatMode(requestedMode)?.takeIf { it != currentMode }
-
-    private fun changedShuffleMode(currentMode: Boolean, requestedMode: Boolean?): Boolean? =
-        requestedMode?.takeIf { it != currentMode }
-
-    private fun changedRemoteMode(repeatMode: Int?, shuffleEnabled: Boolean?): RemotePlaybackModeUpdate? {
-        if (repeatMode == null && shuffleEnabled == null) return null
-        return RemotePlaybackModeUpdate(repeatMode, shuffleEnabled)
-    }
-
-    private fun normalizedRepeatMode(mode: Int?): Int? = when (mode) {
-        null -> null
-        QueueRepeatMode.OFF, QueueRepeatMode.ALL, QueueRepeatMode.ONE -> mode
         else -> QueueRepeatMode.OFF
     }
 
@@ -178,6 +133,5 @@ object PlayerQueueNavigationOwner {
     fun mayRepeatAllShuffle(
         shuffleEnabled: Boolean,
         repeatMode: Int,
-        listenerCannotControlQueue: Boolean,
-    ): Boolean = shuffleEnabled && repeatMode == QueueRepeatMode.ALL && !listenerCannotControlQueue
+    ): Boolean = shuffleEnabled && repeatMode == QueueRepeatMode.ALL
 }

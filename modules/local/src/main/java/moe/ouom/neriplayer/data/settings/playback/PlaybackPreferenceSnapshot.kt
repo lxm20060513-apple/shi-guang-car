@@ -23,9 +23,6 @@ package moe.ouom.neriplayer.data.settings.playback
  * Updated: 2026/4/5
  */
 
-import moe.ouom.neriplayer.data.model.settings.playback.DEFAULT_MOBILE_DATA_BILI_AUDIO_QUALITY
-import moe.ouom.neriplayer.data.model.settings.playback.DEFAULT_MOBILE_DATA_NETEASE_AUDIO_QUALITY
-import moe.ouom.neriplayer.data.model.settings.playback.DEFAULT_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY
 import moe.ouom.neriplayer.data.model.settings.playback.PlaybackPreferenceSnapshot
 import moe.ouom.neriplayer.data.settings.SettingsKeys
 import moe.ouom.neriplayer.data.settings.dataStore
@@ -39,29 +36,6 @@ import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_QQ_MUSIC_LYRIC_OFF
 import moe.ouom.neriplayer.data.settings.lyrics.LyricSourcePreferencePolicy
 import moe.ouom.neriplayer.lyrics.offset.normalizeLyricDefaultOffsetMs
 import moe.ouom.neriplayer.data.settings.storage.CacheSizePolicy
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BACKGROUND_BUFFER_MS
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BIT_DEPTH_COMPATIBILITY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BIT_DEPTH_MODE
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BIT_PERFECT
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_BUFFER_PROFILE
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_CHANNEL_COMPATIBILITY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_FOREGROUND_BUFFER_MS
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_SAMPLE_RATE_COMPATIBILITY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_SAMPLE_RATE_MODE
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_UNSUPPORTED_FORMAT_POLICY
-import moe.ouom.neriplayer.data.model.settings.usb.DEFAULT_USB_EXCLUSIVE_VOLUME_RISK_THRESHOLD_DBFS
-import moe.ouom.neriplayer.data.model.settings.usb.UsbExclusiveBitDepthMode
-import moe.ouom.neriplayer.data.model.settings.usb.UsbExclusiveBufferProfile
-import moe.ouom.neriplayer.data.model.settings.usb.UsbExclusivePreferences
-import moe.ouom.neriplayer.data.model.settings.usb.UsbExclusiveSampleRateMode
-import moe.ouom.neriplayer.data.model.settings.usb.UsbExclusiveUnsupportedFormatPolicy
-import moe.ouom.neriplayer.data.model.settings.usb.normalizeUsbExclusiveBackgroundBufferMs
-import moe.ouom.neriplayer.data.model.settings.usb.normalizeUsbExclusiveDeviceKey
-import moe.ouom.neriplayer.data.model.settings.usb.normalizeUsbExclusiveForegroundBufferMs
-import moe.ouom.neriplayer.data.model.settings.usb.normalizeUsbExclusiveVolumeRiskThresholdDbfs
-import moe.ouom.neriplayer.data.settings.usb.putUsbExclusivePreferences
-import moe.ouom.neriplayer.data.settings.usb.readUsbExclusivePreferences
-import moe.ouom.neriplayer.data.settings.usb.toUsbExclusivePreferences
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.datastore.preferences.core.Preferences
@@ -91,17 +65,7 @@ private const val PLAYBACK_SNAPSHOT_SCHEMA_VERSION = 5
 private const val PLAYBACK_SNAPSHOT_SCHEMA_VERSION_KEY = "schema_version"
 private const val PLAYBACK_SNAPSHOT_READY_KEY = "ready"
 private const val PLAYBACK_AUDIO_QUALITY_KEY = "audio_quality"
-private const val PLAYBACK_YOUTUBE_AUDIO_QUALITY_KEY = "youtube_audio_quality"
 private const val PLAYBACK_BILI_AUDIO_QUALITY_KEY = "bili_audio_quality"
-private const val PLAYBACK_MOBILE_DATA_DOWNGRADE_QUALITY_KEY = "mobile_data_downgrade_quality"
-private const val PLAYBACK_MOBILE_DATA_FOLLOW_DEFAULT_AUDIO_QUALITY_KEY =
-    "mobile_data_follow_default_audio_quality"
-private const val PLAYBACK_MOBILE_DATA_NETEASE_AUDIO_QUALITY_KEY =
-    "mobile_data_netease_audio_quality"
-private const val PLAYBACK_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY_KEY =
-    "mobile_data_youtube_audio_quality"
-private const val PLAYBACK_MOBILE_DATA_BILI_AUDIO_QUALITY_KEY =
-    "mobile_data_bili_audio_quality"
 private const val PLAYBACK_KEEP_PROGRESS_KEY = "keep_last_playback_progress"
 private const val PLAYBACK_REMEMBER_LONG_FORM_PROGRESS_KEY =
     "remember_long_form_playback_progress"
@@ -130,9 +94,6 @@ private const val PLAYBACK_EQUALIZER_PRESET_KEY = "playback_equalizer_preset"
 private const val PLAYBACK_EQUALIZER_LEVELS_KEY = "playback_equalizer_custom_band_levels"
 private const val PLAYBACK_AUDIO_EFFECTS_SETTINGS_KEY = "audio_effects_settings"
 private const val PLAYBACK_STOP_ON_BLUETOOTH_KEY = "stop_on_bluetooth_disconnect"
-private const val PLAYBACK_USB_EXCLUSIVE_KEY = "usb_exclusive_playback"
-private const val PLAYBACK_USB_EXCLUSIVE_DEVICE_KEY = "usb_exclusive_device_key"
-private const val PLAYBACK_USB_EXCLUSIVE_BIT_PERFECT_KEY = "usb_exclusive_bit_perfect"
 private const val PLAYBACK_ALLOW_MIXED_KEY = "allow_mixed_playback"
 private const val PLAYBACK_PREEMPT_AUDIO_FOCUS_KEY = "preempt_audio_focus"
 private const val PLAYBACK_MAX_CACHE_SIZE_BYTES_KEY = "max_cache_size_bytes"
@@ -142,7 +103,6 @@ private const val PLAYBACK_KUGOU_LYRIC_OFFSET_KEY = "kugou_lyric_default_offset_
 private const val PLAYBACK_LRCLIB_LYRIC_OFFSET_KEY = "lrclib_lyric_default_offset_ms"
 private const val PLAYBACK_AMLL_TTML_LYRIC_OFFSET_KEY = "amll_ttml_lyric_default_offset_ms"
 private const val PLAYBACK_BILI_CC_SUBTITLE_LYRIC_OFFSET_KEY = "bili_cc_subtitle_lyric_default_offset_ms"
-private const val PLAYBACK_LYRICON_ENABLED_KEY = "lyricon_enabled"
 private const val PLAYBACK_AMLL_LYRICS_ENABLED_KEY = "amll_lyrics_enabled"
 private const val PLAYBACK_PREFER_WORD_TIMED_LYRICS_KEY = "prefer_word_timed_lyrics"
 private const val PLAYBACK_DEFAULT_LYRIC_SOURCE_KEY = "default_lyric_source"
@@ -233,27 +193,7 @@ private fun persistNormalizedPlaybackPreferenceSnapshot(
             putBoolean(PLAYBACK_SNAPSHOT_READY_KEY, true)
                 .putInt(PLAYBACK_SNAPSHOT_SCHEMA_VERSION_KEY, PLAYBACK_SNAPSHOT_SCHEMA_VERSION)
                 .putString(PLAYBACK_AUDIO_QUALITY_KEY, normalizedSnapshot.audioQuality)
-                .putString(
-                    PLAYBACK_YOUTUBE_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.youtubeAudioQuality
-                )
                 .putString(PLAYBACK_BILI_AUDIO_QUALITY_KEY, normalizedSnapshot.biliAudioQuality)
-                .putBoolean(
-                    PLAYBACK_MOBILE_DATA_FOLLOW_DEFAULT_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataFollowDefaultAudioQuality
-                )
-                .putString(
-                    PLAYBACK_MOBILE_DATA_NETEASE_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataNeteaseAudioQuality
-                )
-                .putString(
-                    PLAYBACK_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataYouTubeAudioQuality
-                )
-                .putString(
-                    PLAYBACK_MOBILE_DATA_BILI_AUDIO_QUALITY_KEY,
-                    normalizedSnapshot.mobileDataBiliAudioQuality
-                )
                 .putBoolean(PLAYBACK_KEEP_PROGRESS_KEY, normalizedSnapshot.keepLastPlaybackProgress)
                 .putBoolean(
                     PLAYBACK_REMEMBER_LONG_FORM_PROGRESS_KEY,
@@ -318,19 +258,6 @@ private fun persistNormalizedPlaybackPreferenceSnapshot(
                     PLAYBACK_STOP_ON_BLUETOOTH_KEY,
                     normalizedSnapshot.stopOnBluetoothDisconnect
                 )
-                .putBoolean(
-                    PLAYBACK_USB_EXCLUSIVE_KEY,
-                    normalizedSnapshot.usbExclusivePlayback
-                )
-                .putString(
-                    PLAYBACK_USB_EXCLUSIVE_DEVICE_KEY,
-                    normalizedSnapshot.usbExclusiveDeviceKey
-                )
-                .putBoolean(
-                    PLAYBACK_USB_EXCLUSIVE_BIT_PERFECT_KEY,
-                    normalizedSnapshot.usbExclusiveBitPerfect
-                )
-                .putUsbExclusivePreferences(normalizedSnapshot.toUsbExclusivePreferences())
                 .putBoolean(PLAYBACK_ALLOW_MIXED_KEY, normalizedSnapshot.allowMixedPlayback)
                 .putBoolean(
                     PLAYBACK_PREEMPT_AUDIO_FOCUS_KEY,
@@ -360,7 +287,6 @@ private fun persistNormalizedPlaybackPreferenceSnapshot(
                     PLAYBACK_BILI_CC_SUBTITLE_LYRIC_OFFSET_KEY,
                     normalizedSnapshot.biliCcSubtitleLyricDefaultOffsetMs
                 )
-                .putBoolean(PLAYBACK_LYRICON_ENABLED_KEY, normalizedSnapshot.lyriconEnabled)
                 .putBoolean(
                     PLAYBACK_AMLL_LYRICS_ENABLED_KEY,
                     normalizedSnapshot.amllLyricsEnabled
@@ -378,33 +304,9 @@ private fun persistNormalizedPlaybackPreferenceSnapshot(
 }
 
 fun Preferences.toPlaybackPreferenceSnapshot(): PlaybackPreferenceSnapshot {
-    val legacyMobileDataQuality = this[SettingsKeys.MOBILE_DATA_DOWNGRADE_QUALITY]
     return PlaybackPreferenceSnapshot(
         audioQuality = valueOr(SettingsKeys.AUDIO_QUALITY, "exhigh"),
-        youtubeAudioQuality = valueOr(SettingsKeys.YOUTUBE_AUDIO_QUALITY, "very_high"),
         biliAudioQuality = valueOr(SettingsKeys.BILI_AUDIO_QUALITY, "high"),
-        mobileDataFollowDefaultAudioQuality = valueOr(
-            SettingsKeys.MOBILE_DATA_FOLLOW_DEFAULT_AUDIO_QUALITY,
-            legacyMobileDataFollowsDefaultQuality(legacyMobileDataQuality)
-        ),
-        mobileDataNeteaseAudioQuality = normalizeMobileDataNeteaseAudioQuality(
-            valueOrNullable(
-                SettingsKeys.MOBILE_DATA_NETEASE_AUDIO_QUALITY,
-                resolveLegacyMobileDataNeteaseAudioQuality(legacyMobileDataQuality)
-            )
-        ),
-        mobileDataYouTubeAudioQuality = normalizeMobileDataYouTubeAudioQuality(
-            valueOrNullable(
-                SettingsKeys.MOBILE_DATA_YOUTUBE_AUDIO_QUALITY,
-                resolveLegacyMobileDataYouTubeAudioQuality(legacyMobileDataQuality)
-            )
-        ),
-        mobileDataBiliAudioQuality = normalizeMobileDataBiliAudioQuality(
-            valueOrNullable(
-                SettingsKeys.MOBILE_DATA_BILI_AUDIO_QUALITY,
-                resolveLegacyMobileDataBiliAudioQuality(legacyMobileDataQuality)
-            )
-        ),
         keepLastPlaybackProgress = valueOr(SettingsKeys.KEEP_LAST_PLAYBACK_PROGRESS, true),
         rememberLongFormPlaybackProgress = valueOr(SettingsKeys.REMEMBER_LONG_FORM_PLAYBACK_PROGRESS, true),
         keepPlaybackModeState = valueOr(SettingsKeys.KEEP_PLAYBACK_MODE_STATE, true),
@@ -432,37 +334,6 @@ fun Preferences.toPlaybackPreferenceSnapshot(): PlaybackPreferenceSnapshot {
         ),
         audioEffectsSettingsJson = valueOr(SettingsKeys.AUDIO_EFFECTS_SETTINGS, ""),
         stopOnBluetoothDisconnect = valueOr(SettingsKeys.STOP_ON_BLUETOOTH_DISCONNECT, true),
-        usbExclusivePlayback = valueOr(SettingsKeys.USB_EXCLUSIVE_PLAYBACK, false),
-        usbExclusiveDeviceKey = normalizeUsbExclusiveDeviceKey(
-            this[SettingsKeys.USB_EXCLUSIVE_DEVICE_KEY]
-        ),
-        usbExclusiveSampleRateMode =
-            valueOr(SettingsKeys.USB_EXCLUSIVE_SAMPLE_RATE_MODE, DEFAULT_USB_EXCLUSIVE_SAMPLE_RATE_MODE),
-        usbExclusiveBitDepthMode =
-            valueOr(SettingsKeys.USB_EXCLUSIVE_BIT_DEPTH_MODE, DEFAULT_USB_EXCLUSIVE_BIT_DEPTH_MODE),
-        usbExclusiveBitPerfect = valueOr(SettingsKeys.USB_EXCLUSIVE_BIT_PERFECT, DEFAULT_USB_EXCLUSIVE_BIT_PERFECT),
-        usbExclusiveBufferProfile =
-            valueOr(SettingsKeys.USB_EXCLUSIVE_BUFFER_PROFILE, DEFAULT_USB_EXCLUSIVE_BUFFER_PROFILE),
-        usbExclusiveUnsupportedFormatPolicy = valueOr(
-            SettingsKeys.USB_EXCLUSIVE_UNSUPPORTED_FORMAT_POLICY,
-            DEFAULT_USB_EXCLUSIVE_UNSUPPORTED_FORMAT_POLICY
-        ),
-        usbExclusiveSampleRateCompatibility = valueOr(
-            SettingsKeys.USB_EXCLUSIVE_SAMPLE_RATE_COMPATIBILITY,
-            DEFAULT_USB_EXCLUSIVE_SAMPLE_RATE_COMPATIBILITY
-        ),
-        usbExclusiveBitDepthCompatibility =
-            valueOr(SettingsKeys.USB_EXCLUSIVE_BIT_DEPTH_COMPATIBILITY, DEFAULT_USB_EXCLUSIVE_BIT_DEPTH_COMPATIBILITY),
-        usbExclusiveChannelCompatibility =
-            valueOr(SettingsKeys.USB_EXCLUSIVE_CHANNEL_COMPATIBILITY, DEFAULT_USB_EXCLUSIVE_CHANNEL_COMPATIBILITY),
-        usbExclusiveForegroundBufferMs =
-            valueOr(SettingsKeys.USB_EXCLUSIVE_FOREGROUND_BUFFER_MS, DEFAULT_USB_EXCLUSIVE_FOREGROUND_BUFFER_MS),
-        usbExclusiveBackgroundBufferMs =
-            valueOr(SettingsKeys.USB_EXCLUSIVE_BACKGROUND_BUFFER_MS, DEFAULT_USB_EXCLUSIVE_BACKGROUND_BUFFER_MS),
-        usbExclusiveVolumeRiskThresholdDbfs = valueOr(
-            SettingsKeys.USB_EXCLUSIVE_VOLUME_RISK_THRESHOLD_DBFS,
-            DEFAULT_USB_EXCLUSIVE_VOLUME_RISK_THRESHOLD_DBFS
-        ),
         allowMixedPlayback = valueOr(SettingsKeys.ALLOW_MIXED_PLAYBACK, false),
         preemptAudioFocus = valueOr(SettingsKeys.PREEMPT_AUDIO_FOCUS, true),
         cloudMusicLyricDefaultOffsetMs =
@@ -479,7 +350,6 @@ fun Preferences.toPlaybackPreferenceSnapshot(): PlaybackPreferenceSnapshot {
                 SettingsKeys.BILI_CC_SUBTITLE_LYRIC_DEFAULT_OFFSET_MS,
                 DEFAULT_BILI_CC_SUBTITLE_LYRIC_OFFSET_MS
             ),
-        lyriconEnabled = valueOr(SettingsKeys.LYRICON_ENABLED, false),
         amllLyricsEnabled = valueOr(SettingsKeys.AMLL_LYRICS_ENABLED, true),
         preferWordTimedLyrics = valueOr(SettingsKeys.PREFER_WORD_TIMED_LYRICS, true),
         defaultLyricSource = valueOr(SettingsKeys.DEFAULT_LYRIC_SOURCE, DEFAULT_LYRIC_SOURCE),
@@ -498,37 +368,9 @@ private fun hasCurrentPlaybackSnapshot(prefs: SharedPreferences): Boolean =
 
 private fun SharedPreferences.toCachedPlaybackPreferenceSnapshot(): PlaybackPreferenceSnapshot {
     val prefs = this
-    val legacyMobileDataQuality = prefs.getString(
-        PLAYBACK_MOBILE_DATA_DOWNGRADE_QUALITY_KEY,
-        null
-    )
-    val usbExclusivePreferences = prefs.readUsbExclusivePreferences()
     return PlaybackPreferenceSnapshot(
         audioQuality = prefs.stringOr(PLAYBACK_AUDIO_QUALITY_KEY, "exhigh"),
-        youtubeAudioQuality = prefs.stringOr(PLAYBACK_YOUTUBE_AUDIO_QUALITY_KEY, "very_high"),
         biliAudioQuality = prefs.stringOr(PLAYBACK_BILI_AUDIO_QUALITY_KEY, "high"),
-        mobileDataFollowDefaultAudioQuality = prefs.cachedMobileDataFollowsDefaultQuality(legacyMobileDataQuality),
-        mobileDataNeteaseAudioQuality = normalizeMobileDataNeteaseAudioQuality(
-            prefs.storedStringOr(
-                PLAYBACK_MOBILE_DATA_NETEASE_AUDIO_QUALITY_KEY,
-                DEFAULT_MOBILE_DATA_NETEASE_AUDIO_QUALITY,
-                resolveLegacyMobileDataNeteaseAudioQuality(legacyMobileDataQuality)
-            )
-        ),
-        mobileDataYouTubeAudioQuality = normalizeMobileDataYouTubeAudioQuality(
-            prefs.storedStringOr(
-                PLAYBACK_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY_KEY,
-                DEFAULT_MOBILE_DATA_YOUTUBE_AUDIO_QUALITY,
-                resolveLegacyMobileDataYouTubeAudioQuality(legacyMobileDataQuality)
-            )
-        ),
-        mobileDataBiliAudioQuality = normalizeMobileDataBiliAudioQuality(
-            prefs.storedStringOr(
-                PLAYBACK_MOBILE_DATA_BILI_AUDIO_QUALITY_KEY,
-                DEFAULT_MOBILE_DATA_BILI_AUDIO_QUALITY,
-                resolveLegacyMobileDataBiliAudioQuality(legacyMobileDataQuality)
-            )
-        ),
         keepLastPlaybackProgress = prefs.getBoolean(PLAYBACK_KEEP_PROGRESS_KEY, true),
         rememberLongFormPlaybackProgress = prefs.getBoolean(
             PLAYBACK_REMEMBER_LONG_FORM_PROGRESS_KEY,
@@ -579,28 +421,6 @@ private fun SharedPreferences.toCachedPlaybackPreferenceSnapshot(): PlaybackPref
         ),
         audioEffectsSettingsJson = prefs.stringOr(PLAYBACK_AUDIO_EFFECTS_SETTINGS_KEY, ""),
         stopOnBluetoothDisconnect = prefs.getBoolean(PLAYBACK_STOP_ON_BLUETOOTH_KEY, true),
-        usbExclusivePlayback = prefs.getBoolean(PLAYBACK_USB_EXCLUSIVE_KEY, false),
-        usbExclusiveDeviceKey = normalizeUsbExclusiveDeviceKey(
-            prefs.getString(
-                PLAYBACK_USB_EXCLUSIVE_DEVICE_KEY,
-                usbExclusivePreferences.selectedDeviceKey
-            )
-        ),
-        usbExclusiveSampleRateMode = usbExclusivePreferences.sampleRateMode.storageValue,
-        usbExclusiveBitDepthMode = usbExclusivePreferences.bitDepthMode.storageValue,
-        usbExclusiveBitPerfect = usbExclusivePreferences.bitPerfect,
-        usbExclusiveBufferProfile = usbExclusivePreferences.bufferProfile.storageValue,
-        usbExclusiveUnsupportedFormatPolicy =
-            usbExclusivePreferences.unsupportedFormatPolicy.storageValue,
-        usbExclusiveSampleRateCompatibility =
-            usbExclusivePreferences.sampleRateCompatibilityEnabled,
-        usbExclusiveBitDepthCompatibility =
-            usbExclusivePreferences.bitDepthCompatibilityEnabled,
-        usbExclusiveChannelCompatibility =
-            usbExclusivePreferences.channelCompatibilityEnabled,
-        usbExclusiveForegroundBufferMs = usbExclusivePreferences.foregroundBufferMs,
-        usbExclusiveBackgroundBufferMs = usbExclusivePreferences.backgroundBufferMs,
-        usbExclusiveVolumeRiskThresholdDbfs = usbExclusivePreferences.volumeRiskThresholdDbfs,
         allowMixedPlayback = prefs.getBoolean(PLAYBACK_ALLOW_MIXED_KEY, false),
         preemptAudioFocus = prefs.getBoolean(PLAYBACK_PREEMPT_AUDIO_FOCUS_KEY, true),
         cloudMusicLyricDefaultOffsetMs = prefs.getLong(
@@ -627,7 +447,6 @@ private fun SharedPreferences.toCachedPlaybackPreferenceSnapshot(): PlaybackPref
             PLAYBACK_BILI_CC_SUBTITLE_LYRIC_OFFSET_KEY,
             DEFAULT_BILI_CC_SUBTITLE_LYRIC_OFFSET_MS
         ),
-        lyriconEnabled = prefs.getBoolean(PLAYBACK_LYRICON_ENABLED_KEY, false),
         amllLyricsEnabled = prefs.getBoolean(PLAYBACK_AMLL_LYRICS_ENABLED_KEY, true),
         preferWordTimedLyrics = prefs.getBoolean(PLAYBACK_PREFER_WORD_TIMED_LYRICS_KEY, true),
         defaultLyricSource = prefs.stringOr(PLAYBACK_DEFAULT_LYRIC_SOURCE_KEY, DEFAULT_LYRIC_SOURCE),
@@ -638,37 +457,18 @@ private fun SharedPreferences.toCachedPlaybackPreferenceSnapshot(): PlaybackPref
     ).sanitized()
 }
 
-private fun legacyMobileDataFollowsDefaultQuality(legacyMobileDataQuality: String?): Boolean =
-    resolveLegacyMobileDataFollowDefaultAudioQuality(legacyMobileDataQuality) ?: true
-
-private fun SharedPreferences.cachedMobileDataFollowsDefaultQuality(legacyMobileDataQuality: String?): Boolean =
-    if (contains(PLAYBACK_MOBILE_DATA_FOLLOW_DEFAULT_AUDIO_QUALITY_KEY)) {
-        getBoolean(PLAYBACK_MOBILE_DATA_FOLLOW_DEFAULT_AUDIO_QUALITY_KEY, true)
-    } else {
-        legacyMobileDataFollowsDefaultQuality(legacyMobileDataQuality)
-    }
-
 private fun SharedPreferences.stringOr(key: String, fallback: String): String = getString(key, fallback) ?: fallback
 
-private fun SharedPreferences.storedStringOr(key: String, default: String, missing: String?): String? =
     if (contains(key)) getString(key, default) else missing
 
 private fun <T : Any> Preferences.valueOr(key: Preferences.Key<T>, fallback: T): T = this[key] ?: fallback
 
-private fun <T : Any> Preferences.valueOrNullable(key: Preferences.Key<T>, fallback: T?): T? = this[key] ?: fallback
 
 fun PlaybackPreferenceSnapshot.sanitized(): PlaybackPreferenceSnapshot {
     return copy(
         audioQuality = audioQuality.trim().ifBlank { "exhigh" },
-        youtubeAudioQuality = youtubeAudioQuality.trim().ifBlank { "very_high" },
         biliAudioQuality = biliAudioQuality.trim().ifBlank { "high" },
         lxSourceQuality = lxSourceQuality.trim().ifBlank { "320k" },
-        mobileDataNeteaseAudioQuality =
-            normalizeMobileDataNeteaseAudioQuality(mobileDataNeteaseAudioQuality),
-        mobileDataYouTubeAudioQuality =
-            normalizeMobileDataYouTubeAudioQuality(mobileDataYouTubeAudioQuality),
-        mobileDataBiliAudioQuality =
-            normalizeMobileDataBiliAudioQuality(mobileDataBiliAudioQuality),
         playbackFadeInDurationMs = playbackFadeInDurationMs.coerceAtLeast(0L),
         playbackFadeOutDurationMs = playbackFadeOutDurationMs.coerceAtLeast(0L),
         playbackCrossfadeInDurationMs = playbackCrossfadeInDurationMs.coerceAtLeast(0L),
@@ -679,29 +479,6 @@ fun PlaybackPreferenceSnapshot.sanitized(): PlaybackPreferenceSnapshot {
         playbackVolumeBalance = normalizePlaybackVolumeBalance(playbackVolumeBalance),
         playbackEqualizerPreset = playbackEqualizerPreset.trim()
             .ifBlank { PlaybackEqualizerPresetId.FLAT },
-        usbExclusiveSampleRateMode = UsbExclusiveSampleRateMode
-            .fromStorageValue(usbExclusiveSampleRateMode)
-            .storageValue,
-        usbExclusiveDeviceKey = normalizeUsbExclusiveDeviceKey(usbExclusiveDeviceKey),
-        usbExclusiveBitDepthMode = UsbExclusiveBitDepthMode
-            .fromStorageValue(usbExclusiveBitDepthMode)
-            .storageValue,
-        usbExclusiveBitPerfect = usbExclusiveBitPerfect,
-        usbExclusiveBufferProfile = UsbExclusiveBufferProfile
-            .fromStorageValue(usbExclusiveBufferProfile)
-            .storageValue,
-        usbExclusiveUnsupportedFormatPolicy = UsbExclusiveUnsupportedFormatPolicy
-            .fromStorageValue(usbExclusiveUnsupportedFormatPolicy)
-            .storageValue,
-        usbExclusiveForegroundBufferMs = normalizeUsbExclusiveForegroundBufferMs(
-            usbExclusiveForegroundBufferMs
-        ),
-        usbExclusiveBackgroundBufferMs = normalizeUsbExclusiveBackgroundBufferMs(
-            usbExclusiveBackgroundBufferMs
-        ),
-        usbExclusiveVolumeRiskThresholdDbfs = normalizeUsbExclusiveVolumeRiskThresholdDbfs(
-            usbExclusiveVolumeRiskThresholdDbfs
-        ),
         cloudMusicLyricDefaultOffsetMs = normalizeLyricDefaultOffsetMs(cloudMusicLyricDefaultOffsetMs),
         qqMusicLyricDefaultOffsetMs = normalizeLyricDefaultOffsetMs(qqMusicLyricDefaultOffsetMs),
         kugouLyricDefaultOffsetMs = normalizeLyricDefaultOffsetMs(kugouLyricDefaultOffsetMs),

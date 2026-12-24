@@ -11,14 +11,12 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import moe.ouom.neriplayer.common.logging.NPLogger
-import moe.ouom.neriplayer.core.player.url.stripListenTogetherStreamQualityMetadata
 import moe.ouom.neriplayer.data.local.media.LocalSongSupport
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.SongSourceTags
 import moe.ouom.neriplayer.data.model.stableKey
 import moe.ouom.neriplayer.platform.youtube.api.transport.extractYouTubeMusicVideoId
 import moe.ouom.neriplayer.platform.youtube.media.isYouTubeMusicSong
-import moe.ouom.neriplayer.data.model.ltw.track.ListenTogetherChannels
 import moe.ouom.neriplayer.platform.search.api.PlatformSearchProvider
 
 internal object PlaybackMediaItemFactory {
@@ -45,7 +43,7 @@ internal object PlaybackMediaItemFactory {
     }
 
     fun isYouTubeSource(song: SongItem): Boolean =
-        song.channelId == ListenTogetherChannels.YOUTUBE_MUSIC || isYouTubeMusicSong(song)
+        song.channelId == "youtubeMusic" || isYouTubeMusicSong(song)
 
     private fun youtubeSongCacheKey(
         song: SongItem,
@@ -58,7 +56,7 @@ internal object PlaybackMediaItemFactory {
     }
 
     fun isBiliSource(song: SongItem): Boolean =
-        song.channelId == ListenTogetherChannels.BILIBILI || song.album.startsWith(BILI_SOURCE_TAG)
+        song.channelId == "bilibili" || song.album.startsWith(BILI_SOURCE_TAG)
 
     /**
      * 来自 QQ音乐/酷狗/汽水 等免登录搜索平台的歌曲。
@@ -115,7 +113,7 @@ internal object PlaybackMediaItemFactory {
         mimeType: String?,
         safeCustomCacheKey: () -> String?
     ): MediaItem {
-        val mediaUrl = stripListenTogetherStreamQualityMetadata(url)
+        val mediaUrl = url
         val mediaUri = mediaUrl.toUri()
         logFlacMediaItem(song, mediaUri, mimeType, cacheKey)
         return MediaItem.Builder()

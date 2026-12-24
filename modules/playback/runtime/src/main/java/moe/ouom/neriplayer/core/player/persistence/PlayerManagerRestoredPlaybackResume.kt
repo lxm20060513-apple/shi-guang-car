@@ -12,8 +12,6 @@ import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.player.host.PlayerDependencies
 import moe.ouom.neriplayer.core.player.playback.playAtIndex
-import moe.ouom.neriplayer.data.ltw.playback.ListenTogetherRestoredPlaybackAction
-import moe.ouom.neriplayer.data.ltw.playback.resolveListenTogetherRestoredPlaybackAction
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.playback.RestoredPlaybackState
 import moe.ouom.neriplayer.data.model.playback.storage.PlayerLocalPlaybackResolution
@@ -40,9 +38,9 @@ internal fun PlayerManager.scheduleRestoredLocalSourceValidation(
     onSourceUnavailable: () -> Unit
 ): Job = scope.launch(Dispatchers.Main.immediate) {
     val candidate = pendingRestoredPlaybackResume() ?: return@launch
-    if (!isLocalSong(candidate.song) || isListenTogetherActive()) return@launch
+    if (!isLocalSong(candidate.song)) return@launch
     val sourceAvailable = probeCurrentRestoredSource(candidate) ?: return@launch
-    if (!sourceAvailable && !isListenTogetherActive()) onSourceUnavailable()
+    if (!sourceAvailable) onSourceUnavailable()
 }
 
 internal suspend fun PlayerManager.resumeRestoredPlaybackIfNeededImpl(
@@ -50,9 +48,7 @@ internal suspend fun PlayerManager.resumeRestoredPlaybackIfNeededImpl(
 ): Long? = withContext(Dispatchers.Main.immediate) {
     ensureInitialized()
     val candidate = pendingRestoredPlaybackResume() ?: return@withContext null
-    if (!canResumeInCurrentListenTogetherRoom(candidate.restored)) return@withContext null
     val sourceAvailable = probeCurrentRestoredSource(candidate) ?: return@withContext null
-    if (!canResumeInCurrentListenTogetherRoom(candidate.restored)) return@withContext null
     if (!sourceAvailable) {
         onSourceUnavailable()
         return@withContext null
@@ -112,24 +108,3 @@ private fun PlayerManager.isCurrentRestoredPlaybackResume(candidate: RestoredPla
     initialized && restoredPlaybackSnapshot() === candidate.restored &&
         playbackRequestToken == candidate.requestToken && currentIndex == candidate.index &&
         currentPlaylist.getOrNull(candidate.index) == candidate.song && _currentSongFlow.value == candidate.song
-
-private fun PlayerManager.canResumeInCurrentListenTogetherRoom(restored: RestoredPlaybackState.ResumePending): Boolean {
-    return when (resolveListenTogetherRestoredPlaybackAction(
-        restoredPlaybackRequested = true,
-        listenTogetherSessionActive = isListenTogetherActive(),
-        currentUserIsController = isCurrentUserControllerInListenTogether()
-    )) {
-        ListenTogetherRestoredPlaybackAction.SKIP -> false
-        ListenTogetherRestoredPlaybackAction.RESUME_LOCAL_PLAYBACK -> true
-        ListenTogetherRestoredPlaybackAction.WAIT_FOR_AUTHORITATIVE_ROOM_STATE -> {
-            if (consumeRestoredPlayback(restored)) {
-                scheduleStatePersist(
-                    positionMs = _playbackPositionMs.value.coerceAtLeast(0L),
-                    shouldResumePlayback = false,
-                    debounceMs = 0L
-                )
-            }
-            false
-        }
-    }
-}

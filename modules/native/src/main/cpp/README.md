@@ -25,15 +25,8 @@ All paths below are relative to `modules/native/src/main/cpp/`.
 
 - `crash/`
 - `dsp/`
-- `usb/control/`
-- `usb/exclusive/`
-- `usb/feedback/`
-- `usb/iso/`
-- `usb/pcm/`
-- `usb/uac1/`
-- `usb/uac2/`
-- `tests/usb/` and `tests/dsp/`, for Timbre-owned host tests and supporting test files
-- `tests/usb/` 和 `tests/dsp/`，仅限 Timbre 自有的 host 测试及其配套测试文件
+- `tests/dsp/`, for Timbre-owned host tests and supporting test files
+- `tests/dsp/`，仅限 Timbre 自有的 host 测试及其配套测试文件
 - `cmake/`, for Timbre-owned shared native build configuration
 - `cmake/`，仅限 Timbre 自有的共享 native 构建配置
 - Timbre-owned portions of the following CMake entry points and build adapters
@@ -41,11 +34,7 @@ All paths below are relative to `modules/native/src/main/cpp/`.
   - `CMakeLists.txt`
   - `crash/CMakeLists.txt`
   - `dsp/CMakeLists.txt`
-  - `usb/CMakeLists.txt`
-  - `usb/exclusive/CMakeLists.txt`
-  - `tests/usb/CMakeLists.txt`
   - `tests/dsp/CMakeLists.txt`
-  - `third_party/libusb/CMakeLists.txt`
 
 This alternative license does not automatically apply to Kotlin, Java,
 Android resources, scripts or tools outside this directory, generated build
@@ -59,18 +48,12 @@ copyright or license notice.
 
 它不适用于带有独立版权或独立许可证声明的第三方源码，例如：
 
-- `third_party/libusb/` keeps following `LGPL-2.1-or-later` as declared in its file headers
-- `third_party/libusb/` 源码继续遵循文件头中声明的 `LGPL-2.1-or-later`
 - Imported test fixtures, traces, corpora, or specifications with their own notices
 - 带有独立声明的外部测试夹具、反馈轨迹、语料或规范资料
 - Any other file with an explicit third-party copyright or license notice
 - 其他明确标注了独立许可证或第三方版权信息的文件
 
-The entry for `third_party/libusb/CMakeLists.txt` covers only Timbre's
-own build adapter. It does not relicense the libusb sources or headers.
 
-`third_party/libusb/CMakeLists.txt` 这一项仅覆盖 Timbre 自有的构建适配，
-不会改变 libusb 源码或头文件的许可证。
 
 If a file contains both Timbre-owned code and third-party code, the
 third-party parts still follow their original licenses. A file-specific

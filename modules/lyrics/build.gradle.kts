@@ -5,7 +5,6 @@ plugins {
 
 android {
     namespace = "moe.ouom.neriplayer.lyrics"
-    defaultConfig.consumerProguardFiles("consumer-rules.pro")
 }
 
 dependencies {
@@ -13,8 +12,6 @@ dependencies {
     implementation(project(":common"))
     implementation(project(":accompanist-lyrics-core"))
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.lyricon.provider)
-    implementation(libs.superlyricapi)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)

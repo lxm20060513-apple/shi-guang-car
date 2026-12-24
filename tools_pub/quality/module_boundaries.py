@@ -86,8 +86,6 @@ LIBRARY_OWNED_FAMILIES = (
     "core/download", "core/player/download",
     "data",
     "core/player/runtime", *PLAYER_POLICY_FAMILIES, *PLAYER_AUDIO_FAMILIES,
-    "data/ltw",
-    "listentogether",
     "core/api", "common", "network", "platform", "lyrics", "core/player/queue", "data/sync/merge",
     *SYNC_DOMAIN_FAMILIES,
     "data/local/database/dao", "data/local/database/entity", "data/local/database/migration",
@@ -107,21 +105,19 @@ ALLOWED_DEPENDENCIES = {
     ":lyrics:karaoke-ui": {":accompanist-lyrics-core"},
     ":platform": {":common", ":database", ":lyrics", MODEL_MODULE, ":network"},
     ":sync": {":platform", ":common", MODEL_MODULE},
-    ":listentogether": {":platform", ":common", MODEL_MODULE},
     ":local": {
         ":platform", ":common", ":database", ":download:logic", ":ksp-annotations",
-        ":listentogether", ":lyrics", MODEL_MODULE, ":network", ":sync",
+        ":lyrics", MODEL_MODULE, ":network", ":sync",
     },
     ":download:runtime": {
         ":platform", ":common", ":database", ":download:logic", ":local", ":lyrics", MODEL_MODULE, ":network",
     },
     ":playback:runtime": {
-        ":platform", ":common", ":database", ":listentogether", ":local", ":lyrics", MODEL_MODULE,
+        ":platform", ":common", ":database", ":local", ":lyrics", MODEL_MODULE,
         ":network", ":native", ":playback:logic", ":sync",
     },
 }
 CONFIGURED_DEPENDENCIES = {
-    (":playback:runtime", "compileOnly"): {":hidden-api"},
     (":local", "ksp"): {":ksp-processor"},
     (":download:runtime", "testImplementation"): {":sync"},
 }
@@ -138,13 +134,10 @@ PACKAGE_OWNERS = {
     "moe.ouom.neriplayer.platform.lyrics.api": ":platform",
     "moe.ouom.neriplayer.platform.search.api": ":platform",
     "moe.ouom.neriplayer.api.sync": ":sync",
-    "moe.ouom.neriplayer.api.ltw": ":listentogether",
     "moe.ouom.neriplayer.common.logging": ":common",
     "moe.ouom.neriplayer.common": ":common",
     "moe.ouom.neriplayer.platform.comments": ":platform",
     "moe.ouom.neriplayer.lyrics.parser": ":lyrics",
-    "moe.ouom.neriplayer.lyrics.lyricon": ":lyrics",
-    "moe.ouom.neriplayer.lyrics.output": ":lyrics",
     "moe.ouom.neriplayer.platform.lyrics": ":platform",
     "moe.ouom.neriplayer.data.sync": ":sync",
     **{f"moe.ouom.neriplayer.data.sync.{family}": ":local"
@@ -161,12 +154,10 @@ PACKAGE_OWNERS = {
        for family in PLAYER_POLICY_FAMILIES},
     **{f"moe.ouom.neriplayer.{family.replace('/', '.')}": ":playback:logic"
        for family in PLAYER_AUDIO_FAMILIES},
-    "moe.ouom.neriplayer.data.ltw": ":listentogether",
-    "moe.ouom.neriplayer.listentogether": ":listentogether",
     "moe.ouom.neriplayer.data.model": MODEL_MODULE,
     **{f"moe.ouom.neriplayer.data.{family}": ":local"
        for family in ("settings", "history", "identity", "backup", "config", "traffic", "search",
-                      "auth", "network", "playlist", "stats", "storage", "listentogether",
+                      "auth", "network", "playlist", "stats", "storage",
                       "local.media", "local.audioimport", "local.playlist", "local.storage")},
     "moe.ouom.neriplayer.platform.netease.auth": ":platform",
     "moe.ouom.neriplayer.platform.bilibili.auth": ":platform",

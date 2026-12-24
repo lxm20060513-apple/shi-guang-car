@@ -28,7 +28,6 @@ internal fun PlayerManager.observeBiliSubtitleLyricsSettings() {
             biliCcSubtitleLyricsEnabled = enabled
             if (changed) {
                 evictLyricCachesForSourcePreferenceChange()
-                syncLyriconSong(_currentSongFlow.value)
             }
         }
     }
@@ -38,7 +37,6 @@ internal fun PlayerManager.observeBiliSubtitleLyricsSettings() {
             biliCcSubtitleLanguage = language
             if (changed) {
                 evictLyricCachesForSourcePreferenceChange()
-                syncLyriconSong(_currentSongFlow.value)
             }
         }
     }
@@ -48,7 +46,6 @@ internal fun PlayerManager.observeBiliSubtitleLyricsSettings() {
             biliCcSubtitleAiOnlyEnabled = enabled
             if (changed) {
                 evictLyricCachesForSourcePreferenceChange()
-                syncLyriconSong(_currentSongFlow.value)
             }
         }
     }
@@ -56,7 +53,6 @@ internal fun PlayerManager.observeBiliSubtitleLyricsSettings() {
         settingsRepo.biliCcSubtitleLyricDefaultOffsetMsFlow.collect { offsetMs ->
             biliCcSubtitleLyricDefaultOffsetMs = offsetMs
             updateExternalBluetoothLyricLine(_playbackPositionMs.value)
-            updateLyriconLyricOffset()
         }
     }
 }

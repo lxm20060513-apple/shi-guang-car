@@ -25,8 +25,6 @@ package moe.ouom.neriplayer.ui.viewmodel.tab
 
 import moe.ouom.neriplayer.ui.i18n.UiText
 import moe.ouom.neriplayer.ui.viewmodel.feedbackText
-import moe.ouom.neriplayer.platform.youtube.api.auth.hasEffectiveAuth
-import moe.ouom.neriplayer.platform.youtube.api.auth.hasSavedAuthMaterial
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
@@ -39,7 +37,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -53,11 +50,8 @@ import moe.ouom.neriplayer.data.model.bilibili.music.BiliMusicHotVideo
 import moe.ouom.neriplayer.data.model.bilibili.music.BiliMusicRankPeriod
 import moe.ouom.neriplayer.data.model.bilibili.music.BiliMusicRankSong
 import moe.ouom.neriplayer.data.model.bilibili.music.BiliMusicRankType
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicHomeShelf
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.ui.viewmodel.tab.bili.BiliMusicHomeRepository
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
-import moe.ouom.neriplayer.platform.youtube.auth.buildRefreshObserverFingerprint
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.platform.netease.neteaseRadarCacheContext
 import moe.ouom.neriplayer.common.logging.NPLogger
@@ -72,7 +66,6 @@ private const val HOME_FULL_SONG_LIMIT = 100
 private const val HOME_FULL_PLAYLIST_LIMIT = 100
 private const val HOME_PRIVATE_FM_MAX_BATCHES = 10
 private const val HOME_MAX_FAILURE_BEFORE_WARNING = 3
-private const val HOME_YT_MUSIC_PLAYLIST_LIMIT = 24
 private const val HOME_INITIAL_LOAD_DEFER_MS = 250L
 private const val HOME_SECTION_LOAD_PARALLELISM = 6
 private const val HOME_SECTION_LOAD_PARALLELISM_PER_GROUP = 2
@@ -103,37 +96,7 @@ internal fun shouldAcceptNeteaseRadarPlaylistLoadResult(
         requestRadarCacheContext == activeRadarCacheContext
 }
 
-internal fun shouldAcceptYouTubeMusicHomeLoadResult(
-    requestGeneration: Long,
-    activeGeneration: Long,
-    requestAuthFingerprint: String,
-    activeAuthFingerprint: String,
-    internationalizationEnabled: Boolean
-): Boolean {
-    return requestGeneration == activeGeneration &&
-        requestAuthFingerprint == activeAuthFingerprint &&
-        internationalizationEnabled
-}
 
-internal fun shouldScheduleYouTubeMusicHomeRefresh(
-    refreshPending: Boolean,
-    offlineMode: Boolean,
-    requestGeneration: Long,
-    activeGeneration: Long,
-    requestAuthFingerprint: String,
-    activeAuthFingerprint: String,
-    internationalizationEnabled: Boolean
-): Boolean {
-    return refreshPending &&
-        !offlineMode &&
-        shouldAcceptYouTubeMusicHomeLoadResult(
-            requestGeneration = requestGeneration,
-            activeGeneration = activeGeneration,
-            requestAuthFingerprint = requestAuthFingerprint,
-            activeAuthFingerprint = activeAuthFingerprint,
-            internationalizationEnabled = internationalizationEnabled
-        )
-}
 
 internal fun shouldHandleInitialNeteaseHomeCookieEmission(
     isFirstEmission: Boolean,
@@ -218,8 +181,6 @@ data class HomeUiState(
     val trendingSongSections: List<HomeNeteaseSongSectionState> = emptyList(),
     val radarSongSections: List<HomeNeteaseSongSectionState> = emptyList(),
     val radarPlaylists: HomeSectionState<PlaylistSummary> = HomeSectionState(),
-    val ytMusicPlaylists: HomeSectionState<YouTubeMusicPlaylist> = HomeSectionState(),
-    val ytMusicHomeShelves: HomeSectionState<YouTubeMusicHomeShelf> = HomeSectionState(),
     val biliMusicRank: HomeBiliMusicRankState = HomeBiliMusicRankState(),
     val biliMusicHot: HomeSectionState<BiliMusicHotVideo> = HomeSectionState(),
     val biliMusicHomeEnabled: Boolean = false,
@@ -233,7 +194,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = AppContainer.neteaseCookieRepo
     private val client = AppContainer.neteaseClient
-    private val youtubeAuthRepo = AppContainer.youtubeAuthRepo
 
     private val initialRecommendCookies = repo.withCurrentCookies { cookies ->
         client.setPersistedCookies(cookies)
@@ -248,11 +208,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private var radarSongsJob: Job? = null
     private val homeSectionLoadCoordinator = HomeSectionLoadCoordinator()
     private var radarPlaylistsJob: Job? = null
-    private var ytMusicHomeJob: Job? = null
-    private var ytMusicHomeRefreshPending = false
-    private var ytMusicHomeLoadGeneration: Long = 0L
     private var homeRecommendationsBootstrapped = false
-    private var lastYouTubeAuthFingerprint: String? = null
     private var lastNeteaseRadarCacheContext = neteaseRadarCacheContext(repo.getCookiesOnce())
     private var radarPlaylistLoadGeneration: Long = 0L
     private var biliMusicRankJob: Job? = null
@@ -366,7 +322,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     init {
-        lastYouTubeAuthFingerprint = buildYouTubeAuthFingerprint(youtubeAuthRepo.getAuthOnce())
 
         viewModelScope.launch {
             combine(
@@ -393,60 +348,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // 观察国际化设置变化, 切换推荐源
-        viewModelScope.launch {
-            combine(
-                AppContainer.settingsRepo.internationalizationEnabledFlow,
-                AppContainer.settingsRepo.youtubeEnabledFlow
-            ) { internationalizationEnabled, youtubeEnabled ->
-                internationalizationEnabled to youtubeEnabled
-            }.collect { (internationalizationEnabled, youtubeEnabled) ->
-                val useYouTubeHome = internationalizationEnabled && youtubeEnabled
-                NPLogger.d(
-                    TAG,
-                    "home source updated: international=$internationalizationEnabled, youtube=$youtubeEnabled"
-                )
-                _uiState.value = _uiState.value.copy(
-                    internationalizationEnabled = useYouTubeHome
-                )
-                if (useYouTubeHome) {
-                    refreshYtMusicHome()
-                } else {
-                    cancelYouTubeHomeJobs()
-                    _uiState.value = _uiState.value.copy(
-                        ytMusicPlaylists = HomeSectionState(),
-                        ytMusicHomeShelves = HomeSectionState()
-                    )
-                }
-            }
-        }
 
-        viewModelScope.launch {
-            AppContainer.youtubeAuthRepo.authFlow.drop(1).collect { bundle ->
-                val nextFingerprint = buildYouTubeAuthFingerprint(bundle)
-                if (nextFingerprint == lastYouTubeAuthFingerprint) {
-                    return@collect
-                }
-                lastYouTubeAuthFingerprint = nextFingerprint
-                NPLogger.d(
-                    TAG,
-                    "youtube auth changed: hasEffectiveAuth=${bundle.hasEffectiveAuth()}, hasCookieContext=${bundle.hasYouTubeMusicCookieContext()}, intl=${_uiState.value.internationalizationEnabled}"
-                )
-                if (!_uiState.value.internationalizationEnabled) {
-                    return@collect
-                }
-                cancelYouTubeHomeJobs()
-                if (!bundle.hasYouTubeMusicCookieContext()) {
-                    NPLogger.d(TAG, "youtube auth cleared, reset home YouTube sections")
-                    _uiState.value = _uiState.value.copy(
-                        ytMusicPlaylists = HomeSectionState(),
-                        ytMusicHomeShelves = HomeSectionState()
-                    )
-                    return@collect
-                }
-                refreshYtMusicHome()
-            }
-        }
 
         // 观察首页模块布局设置
         viewModelScope.launch {
@@ -550,8 +452,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 trendingSongSections = clearSongSectionLoading(state.trendingSongSections),
                 radarSongSections = clearSongSectionLoading(state.radarSongSections),
                 radarPlaylists = state.radarPlaylists.copy(loading = false, error = null),
-                ytMusicPlaylists = state.ytMusicPlaylists.copy(loading = false, error = null),
-                ytMusicHomeShelves = state.ytMusicHomeShelves.copy(loading = false, error = null),
                 biliMusicRank = state.biliMusicRank.copy(loading = false, error = null),
                 biliMusicHot = state.biliMusicHot.copy(loading = false, error = null)
             )
@@ -563,16 +463,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         hotSongsJob?.cancel()
         radarSongsJob?.cancel()
         radarPlaylistsJob?.cancel()
-        cancelYouTubeHomeJobs()
         cancelBiliMusicJobs()
     }
 
-    private fun cancelYouTubeHomeJobs() {
-        ytMusicHomeLoadGeneration += 1L
-        ytMusicHomeJob?.cancel()
-        ytMusicHomeJob = null
-        ytMusicHomeRefreshPending = false
-    }
 
     private fun cancelBiliMusicJobs() {
         biliMusicRankGeneration += 1L
@@ -943,143 +836,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    /** 拉取一次 YouTube Music 首页快照并同时更新歌单和推荐栏 */
-    fun refreshYtMusicHome() {
-        requestYtMusicHomeRefresh(queueIfLoading = true)
-        loadBiliMusicHomeCoalesced()
-    }
 
-    /** 兼容旧调用，复用正在加载的首页快照 */
-    fun refreshYtMusicPlaylists() {
-        requestYtMusicHomeRefresh(queueIfLoading = false)
-    }
 
-    /** 兼容旧调用，复用正在加载的首页快照 */
-    fun refreshYtMusicHomeFeed() {
-        requestYtMusicHomeRefresh(queueIfLoading = false)
-    }
 
-    private fun requestYtMusicHomeRefresh(queueIfLoading: Boolean) {
-        if (offlineMode || !_uiState.value.internationalizationEnabled) return
 
-        if (ytMusicHomeJob?.isActive == true) {
-            if (queueIfLoading) {
-                ytMusicHomeRefreshPending = true
-                NPLogger.d(TAG, "refreshYtMusicHome coalesced while loading")
-            } else {
-                NPLogger.d(TAG, "refreshYtMusicHome reused while loading")
-            }
-            return
-        }
-        ytMusicHomeRefreshPending = false
-        val requestGeneration = ++ytMusicHomeLoadGeneration
-        val requestAuthFingerprint = buildYouTubeAuthFingerprint(youtubeAuthRepo.getAuthOnce())
-        NPLogger.d(TAG, "refreshYtMusicHome start")
-        _uiState.update { state ->
-            state.copy(
-                ytMusicPlaylists = state.ytMusicPlaylists.copy(loading = true, error = null),
-                ytMusicHomeShelves = state.ytMusicHomeShelves.copy(loading = true, error = null)
-            )
-        }
-        ytMusicHomeJob = viewModelScope.launch {
-            try {
-                when (val result = fetchWithRetry("refreshYtMusicHome") {
-                    listOf(
-                        withContext(Dispatchers.IO) {
-                            loadYouTubeMusicHomeSnapshot(
-                                playlistLimit = HOME_YT_MUSIC_PLAYLIST_LIMIT,
-                                loadShelves = {
-                                    AppContainer.youtubeMusicClient.getHomeFeed(
-                                        fillShelfContinuations = false,
-                                        requireLogin = true
-                                    )
-                                }
-                            )
-                        }
-                    )
-                }) {
-                    is RetryLoadResult.Success -> {
-                        if (!isCurrentYouTubeMusicHomeLoad(
-                                requestGeneration = requestGeneration,
-                                requestAuthFingerprint = requestAuthFingerprint
-                            )
-                        ) {
-                            NPLogger.d(TAG, "refreshYtMusicHome discarded stale result")
-                            return@launch
-                        }
-                        val snapshot = result.items.single()
-                        NPLogger.d(
-                            TAG,
-                            "refreshYtMusicHome success: shelves=${snapshot.shelves.size}, playlists=${snapshot.playlists.size}"
-                        )
-                        _uiState.update { state ->
-                            state.copy(
-                                ytMusicPlaylists = HomeSectionState(items = snapshot.playlists),
-                                ytMusicHomeShelves = HomeSectionState(items = snapshot.shelves)
-                            )
-                        }
-                    }
-                    is RetryLoadResult.Failure -> {
-                        if (!isCurrentYouTubeMusicHomeLoad(
-                                requestGeneration = requestGeneration,
-                                requestAuthFingerprint = requestAuthFingerprint
-                            )
-                        ) {
-                            NPLogger.d(TAG, "refreshYtMusicHome discarded stale failure")
-                            return@launch
-                        }
-                        NPLogger.e(TAG, "refreshYtMusicHome failed", result.throwable)
-                        val error = buildHomeErrorText(result.throwable)
-                        _uiState.update { state ->
-                            state.copy(
-                                ytMusicPlaylists = state.ytMusicPlaylists.copy(
-                                    loading = false,
-                                    error = error
-                                ),
-                                ytMusicHomeShelves = state.ytMusicHomeShelves.copy(
-                                    loading = false,
-                                    error = error
-                                )
-                            )
-                        }
-                    }
-                }
-            } finally {
-                val completedJob = coroutineContext[Job]
-                if (ytMusicHomeJob === completedJob) {
-                    ytMusicHomeJob = null
-                    val shouldRefreshPendingLoad = shouldScheduleYouTubeMusicHomeRefresh(
-                        refreshPending = ytMusicHomeRefreshPending,
-                        offlineMode = offlineMode,
-                        requestGeneration = requestGeneration,
-                        activeGeneration = ytMusicHomeLoadGeneration,
-                        requestAuthFingerprint = requestAuthFingerprint,
-                        activeAuthFingerprint = buildYouTubeAuthFingerprint(
-                            youtubeAuthRepo.getAuthOnce()
-                        ),
-                        internationalizationEnabled = _uiState.value.internationalizationEnabled
-                    )
-                    ytMusicHomeRefreshPending = false
-                    if (shouldRefreshPendingLoad) {
-                        refreshYtMusicHome()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun isCurrentYouTubeMusicHomeLoad(
-        requestGeneration: Long,
-        requestAuthFingerprint: String
-    ): Boolean {
-        return shouldAcceptYouTubeMusicHomeLoadResult(
-            requestGeneration = requestGeneration,
-            activeGeneration = ytMusicHomeLoadGeneration,
-            requestAuthFingerprint = requestAuthFingerprint,
-            activeAuthFingerprint = buildYouTubeAuthFingerprint(youtubeAuthRepo.getAuthOnce()),
-            internationalizationEnabled = _uiState.value.internationalizationEnabled
-        )
-    }
 
     private suspend fun parseRecommendOnWorker(
         raw: String,
@@ -1449,13 +1209,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun buildYouTubeAuthFingerprint(bundle: YouTubeAuthBundle): String {
-        return bundle.buildRefreshObserverFingerprint()
-    }
 
-    private fun YouTubeAuthBundle.hasYouTubeMusicCookieContext(): Boolean {
-        return hasSavedAuthMaterial()
-    }
 }
 
 internal sealed interface RetryLoadResult<out T> {

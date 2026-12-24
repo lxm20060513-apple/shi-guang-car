@@ -3,8 +3,7 @@ package moe.ouom.neriplayer.core.player.policy.command
 data class PlaybackStartPlan(
     val useFadeIn: Boolean,
     val fadeDurationMs: Long,
-    val initialVolume: Float,
-    val allowUsbExclusiveFade: Boolean = false
+    val initialVolume: Float
 )
 
 data class ManualResumePlaybackDecision(
@@ -13,20 +12,17 @@ data class ManualResumePlaybackDecision(
 )
 
 const val RESTORED_PLAYBACK_PROTECTION_FADE_DURATION_MS = 1000L
-const val USB_TRACK_TRANSITION_PROTECTION_FADE_DURATION_MS = 20L
 
 fun resolvePlaybackStartPlan(
     shouldFadeIn: Boolean,
-    fadeDurationMs: Long,
-    allowUsbExclusiveFade: Boolean = false
+    fadeDurationMs: Long
 ): PlaybackStartPlan {
     val normalizedDurationMs = fadeDurationMs.coerceAtLeast(0L)
     val useFadeIn = shouldFadeIn && normalizedDurationMs > 0L
     return PlaybackStartPlan(
         useFadeIn = useFadeIn,
         fadeDurationMs = normalizedDurationMs,
-        initialVolume = if (useFadeIn) 0f else 1f,
-        allowUsbExclusiveFade = allowUsbExclusiveFade
+        initialVolume = if (useFadeIn) 0f else 1f
     )
 }
 
@@ -42,7 +38,6 @@ fun resolveManagedPlaybackStartPlan(
     playbackFadeInDurationMs: Long,
     playbackCrossfadeInDurationMs: Long,
     useTrackTransitionFade: Boolean = false,
-    useUsbTransitionProtection: Boolean = false,
     forceStartupProtectionFade: Boolean = false
 ): PlaybackStartPlan {
     val targetDurationMs = resolveManagedFadeDuration(
@@ -50,16 +45,13 @@ fun resolveManagedPlaybackStartPlan(
         playbackFadeInDurationMs,
         playbackCrossfadeInDurationMs,
         useTrackTransitionFade,
-        useUsbTransitionProtection,
         forceStartupProtectionFade
     )
     return resolvePlaybackStartPlan(
-        shouldFadeIn = useUsbTransitionProtection ||
-            useTrackTransitionFade ||
+        shouldFadeIn = useTrackTransitionFade ||
             playbackFadeInEnabled ||
             forceStartupProtectionFade,
-        fadeDurationMs = targetDurationMs,
-        allowUsbExclusiveFade = useUsbTransitionProtection
+        fadeDurationMs = targetDurationMs
     )
 }
 
@@ -68,11 +60,9 @@ private fun resolveManagedFadeDuration(
     playbackFadeInDurationMs: Long,
     playbackCrossfadeInDurationMs: Long,
     useTrackTransitionFade: Boolean,
-    useUsbTransitionProtection: Boolean,
     forceStartupProtectionFade: Boolean
 ): Long {
     return when {
-        useUsbTransitionProtection -> USB_TRACK_TRANSITION_PROTECTION_FADE_DURATION_MS
         useTrackTransitionFade -> playbackCrossfadeInDurationMs
         forceStartupProtectionFade && playbackFadeInEnabled ->
             maxOf(
@@ -81,17 +71,6 @@ private fun resolveManagedFadeDuration(
             )
         forceStartupProtectionFade -> RESTORED_PLAYBACK_PROTECTION_FADE_DURATION_MS
         else -> playbackFadeInDurationMs
-    }
-}
-
-fun resolveEffectivePlaybackStartPlan(
-    plan: PlaybackStartPlan,
-    usbExclusivePlaybackEnabled: Boolean
-): PlaybackStartPlan {
-    return if (usbExclusivePlaybackEnabled && !plan.allowUsbExclusiveFade) {
-        plan.copy(useFadeIn = false, fadeDurationMs = 0L, initialVolume = 1f)
-    } else {
-        plan
     }
 }
 

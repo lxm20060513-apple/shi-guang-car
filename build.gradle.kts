@@ -5,6 +5,18 @@ plugins {
     alias(libs.plugins.ksp) apply false
 }
 
+// Car build: apply file deletions that the connector push cannot express.
+// ci-deletions.txt lists repo-relative paths removed in 1.7.3 (YouTube + phone-only code).
+if (System.getenv("GITHUB_ACTIONS") == "true") {
+    val deletions = rootProject.file("ci-deletions.txt")
+    if (deletions.isFile) {
+        deletions.readLines().filter { it.isNotBlank() }.forEach { rel ->
+            val f = rootProject.file(rel.trim())
+            if (f.exists()) f.delete()
+        }
+    }
+}
+
 /**
  * 解析质量门禁脚本可用的 Python 命令。
  *

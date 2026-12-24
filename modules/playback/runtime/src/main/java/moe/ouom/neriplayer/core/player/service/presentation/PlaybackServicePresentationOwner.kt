@@ -8,12 +8,8 @@ import moe.ouom.neriplayer.core.player.service.artwork.PlaybackArtworkSnapshot
 import moe.ouom.neriplayer.core.player.runtime.service.MediaSessionPlaybackStateThrottler
 import moe.ouom.neriplayer.core.player.runtime.service.buildMediaSessionControlFingerprint
 import moe.ouom.neriplayer.core.player.service.notification.ServiceWidgetInputs
-import moe.ouom.neriplayer.core.player.service.notification.StatusBarLyricNotificationState
 import moe.ouom.neriplayer.core.player.service.notification.favoriteActionIcon
 import moe.ouom.neriplayer.core.player.service.notification.favoriteActionTitle
-import moe.ouom.neriplayer.core.player.service.notification.floatingLyricsActionIcon
-import moe.ouom.neriplayer.core.player.service.notification.floatingLyricsActionTitle
-import moe.ouom.neriplayer.core.player.service.notification.resolveFloatingLyricsExternalTargetEnabled
 import moe.ouom.neriplayer.core.player.service.notification.serviceNotificationSnapshot
 import moe.ouom.neriplayer.core.player.service.notification.serviceNotificationText
 import moe.ouom.neriplayer.core.player.service.notification.servicePlaybackWidgetState
@@ -52,8 +48,6 @@ internal data class PlaybackNotificationSnapshot(
     val requiresInteractiveFavoriteConfirmation: Boolean,
     val largeIconReady: Boolean,
     val coverSource: String?,
-    val statusBarLyricState: StatusBarLyricNotificationState,
-    val floatingLyricsEnabled: Boolean,
 )
 
 internal data class PlaybackMetadataSnapshot(
@@ -71,20 +65,16 @@ internal data class PlaybackMetadataSnapshot(
     val trackNumber: Long = 0L,
     val numTracks: Long = 0L,
     val artworkUri: String? = null,
-    val colorOsLyricInfo: String? = null,
 )
 
 internal fun resolveServicePlaybackState(snapshot: PlaybackServicePlaybackSnapshot): Int = when {
     snapshot.buffering -> PlaybackState.STATE_BUFFERING
     snapshot.enginePlaying -> PlaybackState.STATE_PLAYING
-    !snapshot.playerSongPresent && snapshot.song != null && snapshot.roomPlaying ->
-        PlaybackState.STATE_BUFFERING
     else -> PlaybackState.STATE_PAUSED
 }
 
 internal fun servicePlaybackPositionMs(snapshot: PlaybackServicePlaybackSnapshot): Long =
-    if (!snapshot.playerSongPresent && snapshot.song != null) snapshot.roomPositionMs
-    else snapshot.playerPositionMs
+    snapshot.playerPositionMs
 
 internal fun servicePlaybackSpeed(state: Int, snapshot: PlaybackServicePlaybackSnapshot): Float =
     if (state == PlaybackState.STATE_PLAYING) snapshot.playbackSpeed else 0.0f
@@ -124,7 +114,7 @@ internal class PlaybackServicePresentationOwner(
     private val scope: CoroutineScope,
 ) {
     private val playbackStateThrottler = MediaSessionPlaybackStateThrottler()
-    private val notificationPublication = PlaybackNotificationPublicationOwner(scope, port, ::withShareUrl)
+    private val notificationPublication = PlaybackNotificationPublicationOwner(scope, port)
     private var lastMetadataSnapshot: PlaybackMetadataSnapshot? = null
     // 会话拒收过位图的封面, 同一封面后续只发布 URI, 避免每行歌词都重复失败的 Binder 事务
     private var rejectedArtworkCoverSource: String? = null
@@ -170,9 +160,7 @@ internal class PlaybackServicePresentationOwner(
     fun buildBootstrapNotification(): Notification = port.buildBootstrapNotification()
 
     fun buildNotification(
-        lyricState: StatusBarLyricNotificationState,
-        floatingLyricsEnabled: Boolean,
-    ): Notification = port.buildNotification(withShareUrl(prepareNotification(lyricState, floatingLyricsEnabled).renderInputs))
+    ): Notification = port.buildNotification(prepareNotification().renderInputs)
 
     fun dispatchMediaButtonIntent(intent: Intent?) = port.dispatchMediaButtonIntent(intent)
 
@@ -182,16 +170,6 @@ internal class PlaybackServicePresentationOwner(
 
     fun resetFavoriteSongKeys() {
         favoriteSongKeys = emptySet()
-    }
-
-    fun applyFloatingLyricsExternalAction(currentEnabled: Boolean, legacyHideAction: Boolean) {
-        val target = resolveFloatingLyricsExternalTargetEnabled(currentEnabled, legacyHideAction)
-        scope.launch { persistFloatingLyricsEnabled(target) }
-    }
-
-    private suspend fun persistFloatingLyricsEnabled(enabled: Boolean) {
-        runCatching { source.setFloatingLyricsEnabled(enabled) }
-            .onFailure { NPLogger.e("NERI-APS", "Failed to persist floating lyrics toggle from external surface", it) }
     }
 
     fun refreshFavoriteSongKeys(): Boolean {
@@ -211,24 +189,17 @@ internal class PlaybackServicePresentationOwner(
     fun updateNotification(
         force: Boolean,
         foregroundStarted: Boolean,
-        lyricState: StatusBarLyricNotificationState,
-        floatingLyricsEnabled: Boolean,
     ) {
         if (!foregroundStarted) {
             stopNotificationUpdates()
             return
         }
-        val prepared = prepareNotification(lyricState, floatingLyricsEnabled)
-        updateWidget(force = false, floatingLyricsEnabled = floatingLyricsEnabled)
+        val prepared = prepareNotification()
+        updateWidget(force = false)
         notificationPublication.publish(prepared.snapshot, prepared.renderInputs, force)
     }
 
-    private fun withShareUrl(inputs: PlaybackServiceNotificationRenderInputs): PlaybackServiceNotificationRenderInputs =
-        inputs.copy(shareUrl = inputs.song?.let(source::shareUrl))
-
     private fun prepareNotification(
-        lyricState: StatusBarLyricNotificationState,
-        floatingLyricsEnabled: Boolean,
     ): PreparedServiceNotification {
         val playback = source.playback()
         val song = playback.song
@@ -246,8 +217,6 @@ internal class PlaybackServicePresentationOwner(
             isFavorite = favorite,
             interactiveFavorite = interactiveFavorite,
             artwork = artworkSnapshot,
-            lyricState = lyricState,
-            floatingLyricsEnabled = floatingLyricsEnabled,
         )
         val renderInputs = PlaybackServiceNotificationRenderInputs(
             song = song,
@@ -256,18 +225,15 @@ internal class PlaybackServicePresentationOwner(
             playbackControlPlaying = playbackControlPlaying,
             favorite = favorite,
             interactiveFavorite = interactiveFavorite,
-            floatingLyricsEnabled = floatingLyricsEnabled,
-            lyricState = lyricState,
             artwork = artworkSnapshot.notificationBitmap,
-            shareUrl = null,
         )
         return PreparedServiceNotification(snapshot, renderInputs)
     }
 
-    fun updateWidget(force: Boolean, floatingLyricsEnabled: Boolean) {
+    fun updateWidget(force: Boolean) {
         if (!port.hasInstalledWidgets()) return
         val playback = source.playback()
-        val state = widgetState(playback, floatingLyricsEnabled)
+        val state = widgetState(playback)
         if (!shouldUpdateServicePlaybackWidget(force, lastWidgetState, state)) return
         lastWidgetState = state
         val snapshot = artwork.snapshotFor(playback.song)
@@ -275,11 +241,11 @@ internal class PlaybackServicePresentationOwner(
         port.publishWidget(state, widgetArtwork)
     }
 
-    fun updateWidgetProgress(floatingLyricsEnabled: Boolean) {
+    fun updateWidgetProgress() {
         if (!port.hasInstalledWidgets()) return
-        val state = widgetState(source.playback(), floatingLyricsEnabled)
+        val state = widgetState(source.playback())
         if (playbackWidgetPresentationChanged(lastWidgetState, state)) {
-            updateWidget(force = true, floatingLyricsEnabled = floatingLyricsEnabled)
+            updateWidget(force = true)
             return
         }
         if (!shouldPartiallyUpdatePlaybackWidgetProgress(lastWidgetState, state)) return
@@ -288,38 +254,32 @@ internal class PlaybackServicePresentationOwner(
 
     /**
      * 原生 SystemUI 只在通知重新发布时读取会话元数据, 歌词行变化后需要重发通知才能刷新;
-     * 熄屏时只记下待刷新, 亮屏后补发一次。Flyme 状态栏歌词已按行重建通知, 不重复发布。
+     * 熄屏时只记下待刷新, 亮屏后补发一次。
      */
     fun refreshLyricMetadata(
         screenInteractive: Boolean,
         foregroundStarted: Boolean,
-        lyricState: StatusBarLyricNotificationState,
-        floatingLyricsEnabled: Boolean,
     ) {
-        if (!updateMetadata() || lyricState.enabled) return
+        if (!updateMetadata()) return
         if (!screenInteractive) {
             lyricNotificationRepostPending = true
             return
         }
-        repostNotificationForLyrics(foregroundStarted, lyricState, floatingLyricsEnabled)
+        repostNotificationForLyrics(foregroundStarted)
     }
 
     fun onScreenInteractive(
         foregroundStarted: Boolean,
-        lyricState: StatusBarLyricNotificationState,
-        floatingLyricsEnabled: Boolean,
     ) {
         if (!lyricNotificationRepostPending) return
-        repostNotificationForLyrics(foregroundStarted, lyricState, floatingLyricsEnabled)
+        repostNotificationForLyrics(foregroundStarted)
     }
 
     private fun repostNotificationForLyrics(
         foregroundStarted: Boolean,
-        lyricState: StatusBarLyricNotificationState,
-        floatingLyricsEnabled: Boolean,
     ) {
         lyricNotificationRepostPending = false
-        updateNotification(true, foregroundStarted, lyricState, floatingLyricsEnabled)
+        updateNotification(true, foregroundStarted)
     }
 
     /** @return 是否向媒体会话发布了新的元数据快照 */
@@ -332,16 +292,13 @@ internal class PlaybackServicePresentationOwner(
             song = song,
             payload = metadataInputs.payload,
             audioDeviceType = metadataInputs.audioDeviceType,
-            forceSendLyrics = metadataInputs.forceSendLyrics,
             mode = bluetoothMode,
             normalAlbum = metadataInputs.album,
-            colorOsLyricsEnabled = metadataInputs.colorOsLyricsEnabled,
         )
         val snapshot = serviceMetadataSnapshot(
             song, text, artworkSnapshot, playback.queue.size, playback.queueIndex,
             carArtwork.observe(song, artworkSnapshot),
             serviceMetadataMediaId(song, playback.queue, playback.queueIndex),
-            metadataInputs.colorOsLyricInfo.takeIf { metadataInputs.colorOsLyricsEnabled },
         )
         if (snapshot == lastMetadataSnapshot) return false
         lastMetadataSnapshot = snapshot
@@ -369,7 +326,7 @@ internal class PlaybackServicePresentationOwner(
         NPLogger.w("NERI-APS", message, failure)
     }
 
-    fun updatePlaybackState(force: Boolean, floatingLyricsEnabled: Boolean) {
+    fun updatePlaybackState(force: Boolean) {
         val playback = source.playback()
         val state = resolveServicePlaybackState(playback)
         val positionMs = servicePlaybackPositionMs(playback)
@@ -379,13 +336,12 @@ internal class PlaybackServicePresentationOwner(
         val canToggleFavorite = canToggleFavorite(song)
         val fingerprint = buildMediaSessionControlFingerprint(
             favoriteControlFingerprint = serviceFavoriteControlFingerprint(canToggleFavorite, favorite),
-            floatingLyricsEnabled = floatingLyricsEnabled,
         )
         val nowMs = port.elapsedRealtime()
         val activeQueueId = carQueueItemId(playback.queue, playback.queueIndex)
         if (activeQueueId == lastActiveQueueItemId &&
             !playbackStateThrottler.shouldDispatch(state, positionMs, speed, fingerprint, nowMs, force)) return
-        port.setPlaybackState(buildPlaybackState(state, positionMs, speed, favorite, canToggleFavorite, floatingLyricsEnabled, activeQueueId))
+        port.setPlaybackState(buildPlaybackState(state, positionMs, speed, favorite, canToggleFavorite, activeQueueId))
         lastActiveQueueItemId = activeQueueId
         playbackStateThrottler.recordDispatch(state, positionMs, speed, fingerprint, nowMs)
     }
@@ -414,21 +370,17 @@ internal class PlaybackServicePresentationOwner(
 
     private fun widgetState(
         playback: PlaybackServicePlaybackSnapshot,
-        floatingLyricsEnabled: Boolean,
     ): PlaybackWidgetState {
         val song = playback.song
         return servicePlaybackWidgetState(ServiceWidgetInputs(
             song = song,
             playerSongPresent = playback.playerSongPresent,
             playerPositionMs = playback.playerPositionMs,
-            roomPositionMs = playback.roomPositionMs,
             buffering = playback.buffering,
             enginePlaying = playback.enginePlaying,
             playbackControlPlaying = playback.playbackControlPlaying,
-            roomPlaying = playback.roomPlaying,
             favorite = isFavoriteSong(song),
             canToggleFavorite = canToggleFavorite(song),
-            floatingLyricsEnabled = floatingLyricsEnabled,
             artwork = artwork.snapshotFor(song),
             labels = port.widgetLabels(),
         ))
@@ -440,7 +392,6 @@ internal class PlaybackServicePresentationOwner(
         speed: Float,
         favorite: Boolean,
         canToggleFavorite: Boolean,
-        floatingLyricsEnabled: Boolean,
         activeQueueItemId: Long,
     ): PlaybackState {
         val builder = PlaybackState.Builder()
@@ -448,7 +399,6 @@ internal class PlaybackServicePresentationOwner(
             .setState(state, positionMs, speed)
             .setActiveQueueItemId(activeQueueItemId)
         if (canToggleFavorite) builder.addCustomAction(favoriteCustomAction(favorite))
-        builder.addCustomAction(floatingLyricsCustomAction(floatingLyricsEnabled))
         builder.addCustomAction(CAR_ACTION_TOGGLE_SHUFFLE, port.localizedString(CoreCommonR.string.car_action_shuffle, null), CoreCommonR.drawable.round_shuffle_24)
         builder.addCustomAction(CAR_ACTION_CYCLE_REPEAT, port.localizedString(CoreCommonR.string.car_action_repeat, null), CoreCommonR.drawable.round_repeat_24)
         return builder.build()
@@ -461,10 +411,4 @@ internal class PlaybackServicePresentationOwner(
             favoriteActionIcon(favorite),
         ).build()
 
-    private fun floatingLyricsCustomAction(enabled: Boolean): PlaybackState.CustomAction =
-        PlaybackState.CustomAction.Builder(
-            AudioPlayerService.ACTION_TOGGLE_FLOATING_LYRICS,
-            port.localizedString(floatingLyricsActionTitle(enabled), null),
-            floatingLyricsActionIcon(enabled),
-        ).build()
 }

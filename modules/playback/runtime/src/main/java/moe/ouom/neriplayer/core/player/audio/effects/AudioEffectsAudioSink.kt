@@ -58,13 +58,12 @@ internal object DefaultAudioEffectsSinkRuntime : AudioEffectsSinkRuntime {
 }
 
 /**
- * 在系统输出和 USB 独占之前处理 PCM。处理结果与输入等长、零延迟；
+ * 在系统输出之前处理 PCM。处理结果与输入等长、零延迟；
  * 下游未完全接收前持续提交同一块处理结果，输入缓冲只在全部写出后才标记为已消费
  */
 @UnstableApi
 internal class AudioEffectsAudioSink(
     delegate: AudioSink,
-    private val usbNativeOutputActive: () -> Boolean = { false },
     private val engineFactory: () -> AudioEffectsDspEngine? = NativeAudioEffectsDspEngine::createOrNull,
     private val runtime: AudioEffectsSinkRuntime = DefaultAudioEffectsSinkRuntime
 ) : ForwardingAudioSink(delegate) {
@@ -136,13 +135,7 @@ internal class AudioEffectsAudioSink(
             reportPath(if (snapshot.active) AudioEffectsInactiveReason.UNSUPPORTED_FORMAT else null, snapshot)
             return false
         }
-        val usbBlocked = snapshot.active && !snapshot.usbNativeAllowed && usbNativeOutputActive()
-        reportPath(if (usbBlocked) AudioEffectsInactiveReason.USB_EXCLUSIVE else null, snapshot)
-        if (usbBlocked) {
-            // 比特完美路径不做淡出，直接交给 USB 原始 PCM
-            engineRunning = false
-            return false
-        }
+        reportPath(null, snapshot)
         if (!snapshot.active && !engineRunning) return false
         val dsp = configuredEngine(pcm, snapshot) ?: return false
         syncParams(dsp, snapshot)

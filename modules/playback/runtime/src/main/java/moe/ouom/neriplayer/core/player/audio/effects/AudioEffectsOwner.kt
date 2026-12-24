@@ -17,7 +17,6 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val PERSIST_DEBOUNCE_MS = 250L
 
 internal interface AudioEffectsPort {
-    fun usbBitPerfect(): Boolean
     fun onDspActiveChanged(active: Boolean, reason: String)
     suspend fun persist(settings: AudioEffectsSettings)
 }
@@ -72,15 +71,12 @@ internal class AudioEffectsOwner(
         publish("route")
     }
 
-    fun onUsbPreferencesChanged() = publish("usb")
-
     private fun publish(reason: String) {
         val current = mutableSettings.value
         val route = mutableRoute.value
         val resolution = current.resolveDsp(AudioEffectsRuntimeContext(route = route))
         publisher.publish(
             resolution = resolution,
-            usbNativeAllowed = current.applyInUsbExclusive && !port.usbBitPerfect(),
             route = route
         )
         if (dspActive != resolution.active) {

@@ -39,15 +39,6 @@ fun shouldClearResumePlaybackRequestOnPlayWhenReadyPause(
     }
 }
 
-fun shouldResumeSilentlyForListenTogetherNoisyPause(
-    playWhenReady: Boolean,
-    playWhenReadyChangeReason: Int,
-    muteListenTogetherListenerForAudioRouteLoss: Boolean
-): Boolean {
-    return !playWhenReady &&
-        muteListenTogetherListenerForAudioRouteLoss &&
-        playWhenReadyChangeReason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
-}
 
 fun shouldPausePlaybackWhenToggling(
     resumePlaybackRequested: Boolean,

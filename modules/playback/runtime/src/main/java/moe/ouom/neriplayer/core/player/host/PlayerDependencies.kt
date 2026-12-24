@@ -8,7 +8,6 @@ class PlayerEnvironment(
     val application: Application,
     val repositories: PlayerRepositoryDependencies,
     val downloads: PlayerDownloadAccess,
-    val listenTogether: PlayerListenTogetherAccess,
     val presentation: PlayerPresentationHost,
     val isReady: () -> Boolean,
     val launchBackgroundIo: (suspend CoroutineScope.() -> Unit) -> Job,
@@ -24,7 +23,6 @@ object PlayerDependencies {
     val applicationContext get() = requireEnvironment().application
     val repositories get() = requireEnvironment().repositories
     val downloads get() = requireEnvironment().downloads
-    val listenTogether get() = requireEnvironment().listenTogether
     val presentation get() = requireEnvironment().presentation
     fun isInitialized(): Boolean = registry.isReady()
     fun launchBackgroundIo(block: suspend CoroutineScope.() -> Unit): Job =

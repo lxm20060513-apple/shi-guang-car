@@ -59,20 +59,17 @@ import moe.ouom.neriplayer.platform.bilibili.playback.resolver.biliAvidOrNull
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.biliBvidOrNull
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.biliCidOrNull
 import moe.ouom.neriplayer.data.model.music.MusicPlatform
-import moe.ouom.neriplayer.platform.youtube.api.client.YouTubeMusicClient
 import moe.ouom.neriplayer.core.player.PlayerLyricsPreferences
 import moe.ouom.neriplayer.core.player.host.PlayerDependencies
 import moe.ouom.neriplayer.data.model.settings.lyrics.LyricSourcePreference
 import moe.ouom.neriplayer.data.local.media.LocalMediaSupport
 import moe.ouom.neriplayer.data.local.media.isLocalSong
 import moe.ouom.neriplayer.data.model.stableKey
-import moe.ouom.neriplayer.platform.youtube.api.transport.extractYouTubeMusicVideoId
 import moe.ouom.neriplayer.platform.youtube.media.isYouTubeMusicSong
 import moe.ouom.neriplayer.data.model.lyrics.LyricEntry
 import moe.ouom.neriplayer.lyrics.parser.parseNeteaseLyricsAuto
 import moe.ouom.neriplayer.lyrics.parser.alignSubtitleLyrics
 import moe.ouom.neriplayer.lyrics.parser.isPlaceholderLyricContent
-import moe.ouom.neriplayer.lyrics.parser.isPlaceholderLyricLine
 import moe.ouom.neriplayer.lyrics.parser.parseEmbeddedPhoneticLyrics
 import moe.ouom.neriplayer.lyrics.parser.resolveStoredLyricText
 import moe.ouom.neriplayer.data.model.SongItem
@@ -1261,7 +1258,6 @@ object PlayerLyricsProvider {
         application: Application,
         neteaseClient: NeteaseClient,
         neteaseLyricsCache: LruCache<Long, NeteaseLyricsCacheEntry>,
-        youtubeMusicClient: YouTubeMusicClient,
         lrcLibClient: LrcLibLyricsRepository,
         editableLyricsMatcher: EditableLyricsMatcher,
         amllTtmlClient: AmllLyricsRepository,
@@ -1380,7 +1376,6 @@ object PlayerLyricsProvider {
             if (isYouTubeMusicTrack) {
                 return@withContext getYouTubeMusicLyrics(
                     song = song,
-                    youtubeMusicClient = youtubeMusicClient,
                     lrcLibClient = lrcLibClient,
                     editableLyricsMatcher = editableLyricsMatcher,
                     preferWordTimedLyrics = preferWordTimedLyrics,
@@ -1699,7 +1694,6 @@ object PlayerLyricsProvider {
 
     private suspend fun getYouTubeMusicLyrics(
         song: SongItem,
-        youtubeMusicClient: YouTubeMusicClient,
         lrcLibClient: LrcLibLyricsRepository,
         editableLyricsMatcher: EditableLyricsMatcher,
         preferWordTimedLyrics: Boolean,
@@ -1723,7 +1717,6 @@ object PlayerLyricsProvider {
             }
         }
 
-        val videoId = extractYouTubeMusicVideoId(song.mediaUri)
         return withContext(Dispatchers.IO) {
             try {
                 val externalLyrics = loadDurationMatchedExternalLyrics(
@@ -1817,42 +1810,6 @@ object PlayerLyricsProvider {
                     }
                 }
 
-                if (!videoId.isNullOrBlank()) {
-                    val youtubeLyrics = try {
-                        youtubeMusicClient.getLyrics(videoId)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        NPLogger.d(
-                            "NERI-PlayerManager",
-                            "YouTube Music lyric lookup failed: " + error.message
-                        )
-                        null
-                    }
-                    val lyricsText = youtubeLyrics?.lyrics.orEmpty()
-                    if (lyricsText.isNotBlank()) {
-                        NPLogger.d(
-                            "NERI-PlayerManager",
-                            "Using YouTube Music API lyrics for '" + song.name + "'"
-                        )
-                        val entries = parseMatchedExternalLyricEntries(
-                            rawLyric = lyricsText,
-                            durationMs = song.durationMs,
-                            logPrefix = "YouTube Music 歌词解析失败"
-                        )
-                        if (entries.isNotEmpty()) {
-                            ytMusicLyricsCache.put(
-                                cacheKey,
-                                YouTubeMusicLyricsCacheEntry(
-                                    lyrics = entries,
-                                    translationLookupComplete = true,
-                                    externalMatchCacheKey = null
-                                )
-                            )
-                            return@withContext entries
-                        }
-                    }
-                }
 
                 if (recoveredPlainLyrics != null) {
                     NPLogger.d(

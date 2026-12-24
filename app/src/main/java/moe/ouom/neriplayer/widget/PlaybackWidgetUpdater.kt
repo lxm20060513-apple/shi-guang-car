@@ -44,7 +44,6 @@ internal object PlaybackWidgetUpdater {
     private const val KEY_IS_PLAYING = "is_playing"
     private const val KEY_IS_FAVORITE = "is_favorite"
     private const val KEY_CAN_TOGGLE_FAVORITE = "can_toggle_favorite"
-    private const val KEY_FLOATING_LYRICS_ENABLED = "floating_lyrics_enabled"
     private const val KEY_ARTWORK_READY = "artwork_ready"
     private const val ARTWORK_FILE_NAME = "playback_widget_artwork.png"
     private const val ARTWORK_TEMP_FILE_NAME = "playback_widget_artwork.tmp"
@@ -53,7 +52,6 @@ internal object PlaybackWidgetUpdater {
     private const val REQUEST_PLAY_PAUSE = 6102
     private const val REQUEST_NEXT = 6103
     private const val REQUEST_FAVORITE = 6104
-    private const val REQUEST_FLOATING_LYRICS = 6105
     private var lastArtworkInput: Bitmap? = null
     private var lastWidgetVisuals: PlaybackWidgetVisuals? = null
     private var lastDarkTheme: Boolean? = null
@@ -377,7 +375,6 @@ internal object PlaybackWidgetUpdater {
             views.setTextColor(R.id.widget_elapsed, visuals.textSecondary)
             views.setTextColor(R.id.widget_duration, visuals.textSecondary)
             views.setInt(R.id.widget_favorite, "setColorFilter", visuals.controlTint)
-            views.setInt(R.id.widget_floating_lyrics, "setColorFilter", visuals.controlTint)
         }
         val albumArtwork = if (compact) compactBackdrop?.bitmap else if (includeBitmapPayload) visuals.artwork else null
         if (albumArtwork != null) {
@@ -449,17 +446,6 @@ internal object PlaybackWidgetUpdater {
                     receiver = controlReceiver,
                 ),
             )
-            views.setOnClickPendingIntent(
-                R.id.widget_floating_lyrics_touch,
-                enabledPlaybackPendingIntent(
-                    context = context,
-                    action = AudioPlayerService.ACTION_TOGGLE_FLOATING_LYRICS,
-                    requestCode = REQUEST_FLOATING_LYRICS,
-                    enabled = state.hasSong,
-                    fallback = openAppIntent,
-                    receiver = controlReceiver,
-                ),
-            )
         }
         views.setContentDescription(
             R.id.widget_play_pause_touch,
@@ -477,16 +463,6 @@ internal object PlaybackWidgetUpdater {
                     if (state.isFavorite) CoreCommonR.string.favorite_remove else CoreCommonR.string.favorite_add,
                 ),
             )
-            views.setContentDescription(
-                R.id.widget_floating_lyrics_touch,
-                context.getString(
-                    if (state.isFloatingLyricsEnabled) {
-                        CoreCommonR.string.notification_hide_floating_lyrics
-                    } else {
-                        CoreCommonR.string.notification_show_floating_lyrics
-                    },
-                ),
-            )
         }
         setControlEnabled(views, R.id.widget_previous_touch, state.hasSong)
         setControlEnabled(views, R.id.widget_play_pause_touch, state.hasSong)
@@ -496,15 +472,6 @@ internal object PlaybackWidgetUpdater {
                 views,
                 R.id.widget_favorite_touch,
                 state.hasSong && state.canToggleFavorite,
-            )
-            setControlEnabled(views, R.id.widget_floating_lyrics_touch, state.hasSong)
-            views.setImageViewResource(
-                R.id.widget_floating_lyrics,
-                if (state.isFloatingLyricsEnabled) {
-                    CoreCommonR.drawable.ic_lyrics_off_24
-                } else {
-                    R.drawable.widget_icon_lyrics
-                },
             )
         }
         if (transparent) applyTransparentPlaybackWidgetStyle(context, views, state, compact, hasProgress)
@@ -624,10 +591,6 @@ internal object PlaybackWidgetUpdater {
         )
         views.setViewVisibility(R.id.widget_previous_touch, android.view.View.VISIBLE)
         if (hasProgress) {
-            views.setViewVisibility(
-                R.id.widget_floating_lyrics_touch,
-                if (size.widthDp >= 280) android.view.View.VISIBLE else android.view.View.GONE,
-            )
             views.setTextViewTextSize(R.id.widget_elapsed, TypedValue.COMPLEX_UNIT_SP, 11f)
             views.setTextViewTextSize(R.id.widget_duration, TypedValue.COMPLEX_UNIT_SP, 11f)
             listOf(R.id.widget_elapsed, R.id.widget_duration).forEach { id ->
@@ -682,9 +645,6 @@ internal object PlaybackWidgetUpdater {
             }
             add(R.id.widget_previous)
             add(R.id.widget_next)
-            if (hasProgress) {
-                add(R.id.widget_floating_lyrics)
-            }
         }
         regularControls.forEach { viewId ->
             applyViewSize(
@@ -788,7 +748,6 @@ internal object PlaybackWidgetUpdater {
             putBoolean(KEY_IS_PLAYING, state.isPlaying)
             putBoolean(KEY_IS_FAVORITE, state.isFavorite)
             putBoolean(KEY_CAN_TOGGLE_FAVORITE, state.canToggleFavorite)
-            putBoolean(KEY_FLOATING_LYRICS_ENABLED, state.isFloatingLyricsEnabled)
             putBoolean(KEY_ARTWORK_READY, state.artworkReady)
         }
     }
@@ -816,7 +775,6 @@ internal object PlaybackWidgetUpdater {
             isPlaying = false,
             isFavorite = prefs.getBoolean(KEY_IS_FAVORITE, false),
             canToggleFavorite = prefs.getBoolean(KEY_CAN_TOGGLE_FAVORITE, false),
-            isFloatingLyricsEnabled = prefs.getBoolean(KEY_FLOATING_LYRICS_ENABLED, false),
             artworkReady = prefs.getBoolean(KEY_ARTWORK_READY, false),
         )
     }

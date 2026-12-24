@@ -7,7 +7,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.effects.PlaybackEffectsController
 import moe.ouom.neriplayer.data.model.playback.DEFAULT_PLAYBACK_PITCH
 import moe.ouom.neriplayer.data.model.playback.DEFAULT_PLAYBACK_SPEED
@@ -17,15 +16,10 @@ import moe.ouom.neriplayer.data.model.playback.normalizePlaybackPitch
 import moe.ouom.neriplayer.data.model.playback.normalizePlaybackSpeed
 import moe.ouom.neriplayer.data.model.playback.normalizePlaybackVolumeBalance
 import moe.ouom.neriplayer.core.player.policy.command.resolvePlaybackSoundConfigForEngine
-import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 internal interface PlaybackSoundPort {
-    fun lyriconEnabled(): Boolean
-    fun usbExclusiveEnabled(): Boolean
-    fun updateLyriconSpeed(speed: Float)
     fun updateAudioOffloadPreferences(reason: String)
-    fun reconfigureUsbSinkForHighResolution()
     fun debugStackHint(): String
     suspend fun persistConfig(config: PlaybackSoundConfig)
     suspend fun persistHighResolution(enabled: Boolean)
@@ -56,10 +50,6 @@ internal class PlaybackSoundOwner(
         private set
     var highResolutionEnabled = false
         private set
-    @Volatile
-    var listenTogetherSyncRate = 1f
-        private set
-
     private val mutableState = MutableStateFlow(PlaybackSoundState())
     val state: StateFlow<PlaybackSoundState> = mutableState
     private var pendingConfig: PlaybackSoundConfig? = null
@@ -123,26 +113,11 @@ internal class PlaybackSoundOwner(
         highResolutionEnabled = enabled
         port.updateAudioOffloadPreferences("playback_high_resolution_output")
         if (persist) ioScope.launch { port.persistHighResolution(enabled) }
-        if (port.usbExclusiveEnabled()) port.reconfigureUsbSinkForHighResolution()
-    }
-
-    fun setListenTogetherSyncRate(rate: Float) {
-        val resolved = rate.coerceIn(0.95f, 1.05f)
-        if (abs(listenTogetherSyncRate - resolved) < 0.001f) return
-        NPLogger.d(
-            "NERI-PlayerManager",
-            "setListenTogetherSyncPlaybackRate(): old=$listenTogetherSyncRate, new=$resolved, stack=[${port.debugStackHint()}]"
-        )
-        listenTogetherSyncRate = resolved
-        scheduleApply(config, config)
     }
 
     fun applyConfig(newConfig: PlaybackSoundConfig, persist: Boolean) {
         val previous = config
         config = normalize(newConfig)
-        if (port.lyriconEnabled() && previous.speed != config.speed) {
-            port.updateLyriconSpeed(config.speed)
-        }
         scheduleApply(previous, config)
         if (persist) persistConfig(config)
     }
@@ -153,11 +128,7 @@ internal class PlaybackSoundOwner(
     }
 
     fun scheduleApply(previous: PlaybackSoundConfig, next: PlaybackSoundConfig) {
-        pendingConfig = resolvePlaybackSoundConfigForEngine(
-            baseConfig = next,
-            listenTogetherSyncPlaybackRate = listenTogetherSyncRate,
-            usbExclusivePlaybackEnabled = port.usbExclusiveEnabled()
-        )
+        pendingConfig = resolvePlaybackSoundConfigForEngine(baseConfig = next)
         applyJob?.cancel()
         applyJob = mainScope.launch {
             val latest = pendingConfig ?: return@launch

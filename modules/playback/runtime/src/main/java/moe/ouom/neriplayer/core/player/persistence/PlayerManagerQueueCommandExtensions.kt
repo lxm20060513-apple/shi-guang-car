@@ -42,7 +42,6 @@ private fun PlayerManager.replaceCurrentIfRoomAllowed(
     source: PlaybackCommandSource,
     bypassWarning: Boolean,
 ) {
-    if (shouldBlockLocalRoomControl(source)) return
     replaceCurrentIfSongAllowed(song, source, bypassWarning)
 }
 
@@ -51,7 +50,6 @@ private fun PlayerManager.replaceCurrentIfSongAllowed(
     source: PlaybackCommandSource,
     bypassWarning: Boolean,
 ) {
-    if (shouldBlockLocalSongSwitch(song, source)) return
     replaceCurrentAfterLoudnessGate(song, source, bypassWarning)
 }
 
@@ -60,20 +58,6 @@ private fun PlayerManager.replaceCurrentAfterLoudnessGate(
     source: PlaybackCommandSource,
     bypassWarning: Boolean,
 ) {
-    if (requestUsbExclusiveLoudPlaybackConfirmation(
-            commandSource = source,
-            bypassWarning = bypassWarning,
-            continuePlayback = {
-                replaceCurrentInQueueAndPlayImpl(
-                    song = song,
-                    commandSource = source,
-                    bypassLoudVolumeWarning = true
-                )
-            }
-        )
-    ) {
-        return
-    }
     applyCurrentReplacement(song, source)
 }
 
@@ -108,7 +92,6 @@ internal fun PlayerManager.moveQueueItemImpl(fromIndex: Int, toIndex: Int) {
 }
 
 private fun PlayerManager.moveQueueIfRoomAllowed(fromIndex: Int, toIndex: Int) {
-    if (shouldBlockLocalRoomControl(PlaybackCommandSource.LOCAL)) return
     applyQueueMove(fromIndex, toIndex)
 }
 
@@ -137,7 +120,6 @@ internal fun PlayerManager.removeQueueItemsImpl(indices: Set<Int>) {
 }
 
 private fun PlayerManager.removeQueueIfRoomAllowed(indices: Set<Int>) {
-    if (shouldBlockLocalRoomControl(PlaybackCommandSource.LOCAL)) return
     applyQueueRemoval(indices)
 }
 
@@ -211,7 +193,6 @@ private fun PlayerManager.reorderQueueIfRoomAllowed(
     currentIndexInQueue: Int,
     source: PlaybackCommandSource,
 ): Boolean {
-    if (shouldBlockLocalRoomControl(source)) return false
     return reorderNonemptyQueue(queue, currentIndexInQueue, source)
 }
 
@@ -281,12 +262,10 @@ private fun PlayerManager.addToQueueImpl(song: SongItem, placement: QueueInsertP
 }
 
 private fun PlayerManager.addToQueueIfRoomAllowed(song: SongItem, placement: QueueInsertPlacement) {
-    if (shouldBlockLocalRoomControl(PlaybackCommandSource.LOCAL)) return
     addToQueueIfSongAllowed(song, placement)
 }
 
 private fun PlayerManager.addToQueueIfSongAllowed(song: SongItem, placement: QueueInsertPlacement) {
-    if (shouldBlockLocalSongSwitch(song, PlaybackCommandSource.LOCAL)) return
     addToQueueWithReadyPlayer(song, placement)
 }
 

@@ -1,16 +1,9 @@
 package moe.ouom.neriplayer.core.player.service.presentation
 
 import moe.ouom.neriplayer.core.player.service.AudioPlayerService
-import moe.ouom.neriplayer.core.player.service.notification.FLYME_TICKER_ICON_KEY
-import moe.ouom.neriplayer.core.player.service.notification.FLYME_TICKER_ICON_SWITCH_KEY
-import moe.ouom.neriplayer.core.player.service.notification.FlymeStatusBarLyricSupport
 import moe.ouom.neriplayer.core.player.service.notification.ServiceWidgetLabels
-import moe.ouom.neriplayer.core.player.service.notification.StatusBarLyricNotificationState
-import moe.ouom.neriplayer.core.player.service.notification.resolveFlymeStatusBarLyricTicker
 import moe.ouom.neriplayer.core.player.service.notification.favoriteActionIcon
 import moe.ouom.neriplayer.core.player.service.notification.favoriteActionTitle
-import moe.ouom.neriplayer.core.player.service.notification.floatingLyricsActionIcon
-import moe.ouom.neriplayer.core.player.service.notification.floatingLyricsActionTitle
 import moe.ouom.neriplayer.core.player.service.notification.playbackControlActionChoice
 import moe.ouom.neriplayer.core.player.service.notification.serviceNotificationTitle
 import android.app.Notification
@@ -26,7 +19,6 @@ import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
-import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.annotation.DrawableRes
@@ -39,10 +31,6 @@ import moe.ouom.neriplayer.feature.player.R as PlaybackR
 import moe.ouom.neriplayer.core.player.host.PlayerDependencies
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.data.local.media.displayArtist
-import moe.ouom.neriplayer.data.local.media.displayName
-import moe.ouom.neriplayer.util.media.IsLandHelp
-import moe.ouom.neriplayer.util.media.isShareablePublicHttpUrl
 import moe.ouom.neriplayer.core.player.service.car.artwork.CarArtworkProvider
 import moe.ouom.neriplayer.core.player.presentation.widget.PlaybackWidgetState
 import java.util.UUID
@@ -56,17 +44,8 @@ internal data class PlaybackServiceNotificationRenderInputs(
     val playbackControlPlaying: Boolean,
     val favorite: Boolean,
     val interactiveFavorite: Boolean,
-    val floatingLyricsEnabled: Boolean,
-    val lyricState: StatusBarLyricNotificationState,
     val artwork: Bitmap?,
-    val shareUrl: String?,
 )
-
-internal fun resolveXiaomiIslandShare(song: SongItem?, shareUrl: String?): Pair<SongItem, String>? {
-    val currentSong = song ?: return null
-    val publicUrl = shareUrl?.takeIf(::isShareablePublicHttpUrl) ?: return null
-    return currentSong to publicUrl
-}
 
 internal fun mediaButtonKeyEvent(intent: Intent?): KeyEvent? {
     val mediaButtonIntent = intent ?: return null
@@ -264,7 +243,7 @@ internal class AndroidPlaybackServicePresentationPort(
         addMediaNotificationActions(builder, inputs, contentIntent)
         applyMediaNotificationText(builder, inputs)
         applyMediaNotificationArtwork(builder, inputs.artwork)
-        return finishNotification(builder, inputs).also { notification ->
+        return builder.build().also { notification ->
             notification.extras.putString(MEDIA_NOTIFICATION_PUBLICATION_TOKEN,
                 "$notificationGeneration:${++notificationSequence}")
         }
@@ -276,11 +255,6 @@ internal class AndroidPlaybackServicePresentationPort(
     ) {
         builder.setContentTitle(serviceNotificationTitle(inputs.song))
         builder.setContentText(inputs.text)
-        resolveFlymeStatusBarLyricTicker(
-            inputs.lyricState,
-            FlymeStatusBarLyricSupport.flags,
-            inputs.playbackControlPlaying,
-        )?.let { builder.setTicker(it.text) }
     }
 
     private fun applyMediaNotificationArtwork(builder: Notification.Builder, artwork: Bitmap?) {
@@ -319,7 +293,6 @@ internal class AndroidPlaybackServicePresentationPort(
             localizedContext.getString(CoreCommonR.string.player_next),
             servicePendingIntent(AudioPlayerService.ACTION_NEXT, 4),
         ))
-        builder.addAction(floatingLyricsNotificationAction(inputs.floatingLyricsEnabled))
     }
 
     private fun playbackControlNotificationAction(inputs: PlaybackServiceNotificationRenderInputs): Notification.Action {
@@ -343,57 +316,6 @@ internal class AndroidPlaybackServicePresentationPort(
             localizedContext.getString(favoriteActionTitle(inputs.favorite)),
             intent,
         )
-    }
-
-    private fun floatingLyricsNotificationAction(enabled: Boolean): Notification.Action =
-        mediaNotificationAction(
-            floatingLyricsActionIcon(enabled),
-            localizedContext.getString(floatingLyricsActionTitle(enabled)),
-            servicePendingIntent(AudioPlayerService.ACTION_TOGGLE_FLOATING_LYRICS, 7),
-        )
-
-    private fun finishNotification(
-        builder: Notification.Builder,
-        inputs: PlaybackServiceNotificationRenderInputs,
-    ): Notification {
-        val notification = builder.build()
-        notification.attachXiaomiMusicIslandShareExtras(inputs)
-        applyMediaNotificationLyricFlags(notification, inputs)
-        return notification
-    }
-
-    private fun Notification.attachXiaomiMusicIslandShareExtras(inputs: PlaybackServiceNotificationRenderInputs) {
-        val (song, shareUrl) = resolveXiaomiIslandShare(inputs.song, inputs.shareUrl) ?: return
-        attachXiaomiMusicIslandShareExtras(song, shareUrl)
-    }
-
-    private fun Notification.attachXiaomiMusicIslandShareExtras(song: SongItem, shareUrl: String) {
-        runCatching {
-            val icon = Bundle().apply {
-                putParcelable("miui_media_album_icon", Icon.createWithResource(context, CoreCommonR.drawable.ic_notification_small))
-            }
-            val islandBundle = IsLandHelp.isLandMusicShare(
-                addpic = icon,
-                title = song.displayName(),
-                content = song.displayArtist(),
-                shareContent = shareUrl,
-            )
-            extras.putAll(islandBundle)
-        }.onFailure { NPLogger.w("NERI-APS", "Xiaomi music island share extras failed", it) }
-    }
-
-    private fun applyMediaNotificationLyricFlags(
-        notification: Notification,
-        inputs: PlaybackServiceNotificationRenderInputs,
-    ) {
-        val ticker = resolveFlymeStatusBarLyricTicker(
-            inputs.lyricState,
-            FlymeStatusBarLyricSupport.flags,
-            inputs.playbackControlPlaying,
-        ) ?: return
-        notification.flags = notification.flags.or(ticker.alwaysShowTicker).or(ticker.onlyUpdateTicker)
-        notification.extras.putInt(FLYME_TICKER_ICON_KEY, CoreCommonR.drawable.ic_statusbar_lyric)
-        notification.extras.putBoolean(FLYME_TICKER_ICON_SWITCH_KEY, false)
     }
 
     private fun mediaNotificationAction(

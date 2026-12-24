@@ -26,18 +26,3 @@ suspend fun retrySongUrlResolution(
     return result
 }
 
-suspend fun resolveSongUrlOrWaitForAuthoritativeStream(
-    shouldWaitForAuthoritativeStream: () -> Boolean,
-    resolve: suspend () -> SongUrlResult
-): SongUrlResult {
-    if (shouldWaitForAuthoritativeStream()) {
-        return SongUrlResult.WaitingForAuthoritativeStream
-    }
-
-    val result = resolve()
-    return if (shouldWaitForAuthoritativeStream()) {
-        SongUrlResult.WaitingForAuthoritativeStream
-    } else {
-        result
-    }
-}

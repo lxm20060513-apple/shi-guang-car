@@ -1,10 +1,5 @@
 package moe.ouom.neriplayer.data.model.playback.queue
 
-data class ListenTogetherTrackFinishPlan(
-    val shouldAdvance: Boolean,
-    val nextIndex: Int,
-)
-
 data class QueueNavigationStep(
     val index: Int,
     val reshuffleAtWrap: Boolean = false,
@@ -16,8 +11,3 @@ enum class QueueTrackCompletion {
     WRAP,
     STOP,
 }
-
-data class RemotePlaybackModeUpdate(
-    val repeatMode: Int?,
-    val shuffleEnabled: Boolean?,
-)

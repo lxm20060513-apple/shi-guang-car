@@ -1,0 +1,197 @@
+package moe.ouom.neriplayer.architecture
+
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OwnedMainSourceLineBudgetTest {
+    @Test
+    fun `completed owned source sections stay below 2000 physical lines`() {
+        val projectRoot = LocalManagementLineBudget.findProjectRoot(
+            File(System.getProperty("user.dir") ?: ".")
+        )
+        listOf(
+            "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/AutoSettingsSchema.kt",
+            "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/playback/PlaybackSettingsSection.kt",
+            "modules/platform/src/main/java/moe/ouom/neriplayer/platform/bilibili/api/client/BiliClient.kt",
+            "modules/platform/src/main/java/moe/ouom/neriplayer/platform/bilibili/api/comment/BiliCommentApi.kt",
+            "modules/platform/src/main/java/moe/ouom/neriplayer/platform/bilibili/api/auth/BiliCookieSession.kt",
+            "modules/platform/src/main/java/moe/ouom/neriplayer/platform/bilibili/api/http/BiliRequestSupport.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeScreen.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/home/HomeContinueSection.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/SettingsDownloadDirectoryPreflight.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/navigation/SettingsNavigationSearch.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsThemeControls.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingQueueSheet.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricSettingsSheet.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/onboarding/StartupOnboardingScreen.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/onboarding/StartupOnboardingSharedComponents.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/onboarding/StartupBackupRestoreStep.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ExploreScreen.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ExploreSearchResultRows.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ExploreBrowseContent.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/explore/ExploreGlassPillSurface.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/navigation/MainTabNavigationMotion.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/playback/SettingsPlaybackControlLayout.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsPersonalizationContent.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingPlaybackControls.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingSecondaryActions.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/artwork/PlaybackArtworkOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/artwork/PlaybackArtworkPolicies.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/artwork/PlaybackArtworkSources.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/artwork/PlaybackCoverSourceResolver.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/notification/PlaybackNotificationWidgetPresentation.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServiceMetadataPresentation.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/AudioPlayerService.kt",
+            "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/policy/service/PlaybackServiceTaskRemovalPolicy.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/PlaybackServicePresentationSource.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/service/presentation/AndroidPlaybackServicePresentationPort.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/cover/NowPlayingCover.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/cover/NowPlayingCoverTopBar.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingTrackIdentity.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/cover/NowPlayingCoverActionToolbar.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/cover/NowPlayingCoverControlsPlacement.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/cover/NowPlayingCoverLyrics.kt",
+            "modules/model/src/main/java/moe/ouom/neriplayer/data/model/youtube/music/YouTubeMusicContentModels.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerPersistenceExtensions.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/persistence/PlayerManagerQueueCommandExtensions.kt",
+            "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueEditOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricsEditor.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/playback/visual/AppPlaybackVisualOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/theme/reveal/AppThemeRevealCapture.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/dialog/AppGlobalDialogs.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/banner/AppStatusBanners.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/migration/SettingsDownloadDirectoryMigrationSnapshot.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/migration/SettingsDownloadDirectoryMigrationRecovery.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/SettingsDownloadDirectoryPresentation.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/SettingsDownloadDirectoryController.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryApplyOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryPreparationOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectorySelectionOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryResetOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryGuardOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/operation/SettingsDownloadDirectoryPendingOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/SettingsDownloadDirectorySwitchOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/SettingsDownloadDirectoryLocalState.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/SettingsDownloadDirectoryStateSync.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/download/directory/SettingsDownloadDirectoryActions.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/navigation/SettingsNavigationState.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/playback/SettingsQualityPresentation.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/about/SettingsAboutInteractions.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/backup/SettingsBackupTransferController.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/auth/SettingsAccountAuthController.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/auth/SettingsAccountStatusContent.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/appearance/SettingsBackgroundAppearanceController.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/storage/SettingsStoragePageController.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/home/SettingsHomeStartPresentation.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/SettingsScreen.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditSheet.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditPlaybackPort.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditPolicy.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditDialogs.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditLyricsSources.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditRestoreSources.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditSave.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/edit/NowPlayingSongEditSearchSheet.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/media/LocalPlaybackMediaResolver.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/media/PlaybackMediaItemFactory.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/NowPlayingScreen.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricsLoadPolicy.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricsLoadOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricsLoadSources.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricsFastStage.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricsBackgroundStage.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/nowplaying/lyrics/NowPlayingLyricsResolution.kt",
+            "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/runtime/stats/PlaybackStatsOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/playback/PlaybackStatsWritePort.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/playback/PlayerManagerPlaybackExtensions.kt",
+            "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/queue/policy/PlayerQueueNavigationOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/playback/PlayerManagerQueueNavigationExtensions.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/settings/route/AppSettingsRoute.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/settings/route/AppSettingsRouteOwners.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/settings/route/AppSettingsRouteActions.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/settings/route/AppSettingsHostBindings.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/navigation/AppMainTabRouteSelection.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/debug/AppDebugCrashActionOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/settings/route/AppSettingsRouteState.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/settings/owner/AppLyricOffsetSettingsOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/settings/owner/AppSettingsCacheClearOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/navigation/AppNavigationGraph.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/navigation/AppNavigationScaffold.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/banner/AppManagedProcessingBannerOwner.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/theme/reveal/AppThemeRevealOverlayHost.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/dialog/AppGlobalDialogHosts.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/navigation/AppNavigationSceneRenderer.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/navigation/AppStartupDestinationEffect.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/playback/visual/AppNowPlayingOverlay.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/playback/visual/AppNowPlayingBackdrop.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/playback/visual/NowPlayingBlurPolicy.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/playback/visual/NowPlayingBlurState.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/playback/visual/NowPlayingBlurImageRequests.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/playback/visual/NowPlayingBackdropLayers.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/playback/visual/NowPlayingBlurEffectOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/lifecycle/PlayerManagerLifecycleExtensions.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRouteOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/AudioDeviceRoutePolicy.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/route/PlayerManagerAudioDeviceRoutePort.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/PlayerManager.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/PlaybackSoundOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/PlayerManagerPlaybackSoundPort.kt",
+            "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/runtime/quality/PlaybackQualityOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/PlayerManagerPlaybackQualityPort.kt",
+            "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/runtime/transport/PlaybackTransportOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/output/PlayerManagerPlaybackTransportPort.kt",
+            "modules/playback/logic/src/main/java/moe/ouom/neriplayer/core/player/runtime/progress/PlaybackProgressOwner.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/playback/PlayerManagerPlaybackProgressPort.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/playback/PlaybackAutoSkipPolicy.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/effects/AudioEffectsAudioSink.kt",
+            "modules/playback/runtime/src/main/java/moe/ouom/neriplayer/core/player/audio/effects/AudioEffectsOwner.kt",
+            "modules/model/src/main/java/moe/ouom/neriplayer/data/model/playback/effects/AudioEffectsPresets.kt",
+            "modules/model/src/main/java/moe/ouom/neriplayer/data/model/playback/effects/NeriDspParams.kt",
+            "app/src/main/java/moe/ouom/neriplayer/ui/screen/tab/settings/audio/AudioEffectsSettingsPage.kt"
+        ).filterNot { it in TEMPORARY_LINE_BUDGET_WAIVERS }
+            .forEach { path ->
+                val file = File(projectRoot, path)
+                assertTrue("缺少受保护源码：$path", file.isFile)
+                val physicalLines = LocalManagementLineBudget.countPhysicalLines(file)
+                assertTrue(
+                    "$path 有 $physicalLines 行，必须少于 ${LocalManagementLineBudget.MAX_EXCLUSIVE} 行",
+                    LocalManagementLineBudget.isWithinBudget(physicalLines)
+                )
+            }
+
+        listOf(
+            "modules/native/src/main/cpp/usb/exclusive",
+            "modules/native/src/main/cpp/dsp"
+        ).forEach { directory ->
+            val nativeSources = File(projectRoot, directory)
+            assertTrue("缺少 native 源码目录：$directory", nativeSources.isDirectory)
+            val nativeFiles = nativeSources.listFiles().orEmpty()
+                .filter { it.isFile && it.extension in setOf("cpp", "h") }
+            assertTrue("native 源码目录为空：$directory", nativeFiles.isNotEmpty())
+            nativeFiles.forEach { file ->
+                val physicalLines = LocalManagementLineBudget.countPhysicalLines(file)
+                assertTrue(
+                    "${file.relativeTo(projectRoot)} 有 $physicalLines 行，必须少于 ${LocalManagementLineBudget.MAX_EXCLUSIVE} 行",
+                    LocalManagementLineBudget.isWithinBudget(physicalLines)
+                )
+            }
+        }
+    }
+
+    /**
+     * 文件长度门禁的临时豁免，与 tools_pub/quality/module_boundaries.py 的
+     * LINE_LIMIT_WAIVERS 保持一致；每个条目都应写明退出条件，拆分后立即移除。
+     */
+    private val TEMPORARY_LINE_BUDGET_WAIVERS = setOf(
+        // 移植上游首页模块排序/可见性配置后新增约 80 行设置项定义导致超过 2000 行；
+        // 退出条件：把首页布局相关设置项拆到独立的 HomeSettingsSchema 后移除豁免。
+        "modules/local/src/main/java/moe/ouom/neriplayer/data/settings/AutoSettingsSchema.kt",
+        // 主导航聚合组件，基线即超过 2000 行（历史迭代累积）；
+        // 退出条件：按导航职责拆分为多个 NavGraph 宿主后移除豁免。
+        "app/src/main/java/moe/ouom/neriplayer/ui/NeriApp.kt"
+    )
+}

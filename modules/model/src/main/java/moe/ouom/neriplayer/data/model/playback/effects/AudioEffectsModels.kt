@@ -170,7 +170,6 @@ data class AudioEffectsSettings(
     val loudnessNormalization: LoudnessNormalizationSettings = LoudnessNormalizationSettings(),
     val powerMode: String = AudioEffectsPowerMode.BALANCED.storageValue,
     val autoHeadroom: Boolean = true,
-    val applyInUsbExclusive: Boolean = false,
     val speedPitchLinked: Boolean = true,
     val speedEnabled: Boolean = true,
     val storedSpeed: Float = 1f,
@@ -192,7 +191,6 @@ data class AudioEffectsRuntimeStats(
 enum class AudioEffectsInactiveReason {
     DISABLED,
     NEUTRAL,
-    USB_EXCLUSIVE,
     UNSUPPORTED_FORMAT,
     NATIVE_UNAVAILABLE
 }

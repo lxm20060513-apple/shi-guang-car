@@ -60,7 +60,6 @@
     <string name="server_action_failed">Could not complete the action. Please retry.</string>
     <string name="server_add_playlist_confirm_title">Add to playlist?</string>
     <string name="server_add_playlist_confirm_action">Add</string>
-    <string name="server_listen_together_unavailable">Listen together is not available for server tracks yet.</string>
     <string name="storage_type_server_browse_cache">Music Server Browsing Cache</string>
     <string name="storage_desc_server_browse_cache">Server artist, album and track snapshots; does not include offline audio.</string>
     <string name="server_tab_artists">Artists</string>

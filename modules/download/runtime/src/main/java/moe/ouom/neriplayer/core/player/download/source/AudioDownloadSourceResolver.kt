@@ -4,12 +4,8 @@ import moe.ouom.neriplayer.core.download.host.DownloadHosts
 import moe.ouom.neriplayer.data.identity.identity
 
 import moe.ouom.neriplayer.core.player.download.AudioDownloadManager
-import moe.ouom.neriplayer.core.player.download.transfer.AudioDownloadTransferPolicy
 import androidx.core.net.toUri
-import kotlinx.coroutines.withTimeoutOrNull
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.resolveBiliSong
-import moe.ouom.neriplayer.data.model.youtube.playback.YouTubePlayableAudio
-import moe.ouom.neriplayer.data.model.youtube.playback.YouTubePlayableStreamType
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.platform.lxsource.LxPlatform
 import moe.ouom.neriplayer.platform.lxsource.LxQuality
@@ -18,8 +14,6 @@ import moe.ouom.neriplayer.platform.netease.api.playback.parser.NeteasePlaybackR
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.platform.subsonic.api.SubsonicException
 import moe.ouom.neriplayer.data.model.bilibili.playback.BiliAudioStreamInfo
-import moe.ouom.neriplayer.platform.youtube.api.transport.extractYouTubeMusicVideoId
-import moe.ouom.neriplayer.platform.youtube.api.transport.isYouTubeWebRemixDirectMissingPoToken
 import java.io.IOException
 import java.net.URLConnection
 import kotlin.time.Duration.Companion.milliseconds
@@ -286,142 +280,20 @@ internal object AudioDownloadSourceResolver {
         }
     }
 
+
+
+
+    @Suppress("UNUSED_PARAMETER")
     internal suspend fun resolveYouTubeMusic(
         song: SongItem,
         preferredQuality: String,
         forceRefresh: Boolean = false,
         avoidDirect: Boolean = false
     ): AudioDownloadManager.ResolvedDownloadSource? {
-        val videoId = extractYouTubeMusicVideoId(song.mediaUri) ?: return null
-        var directPlayableAudio: YouTubePlayableAudio? = null
-        var fallbackPlayableAudio: YouTubePlayableAudio? = null
-        val attempts = AudioDownloadTransferPolicy
-            .resolveYouTubeDownloadResolveAttempts(forceRefresh)
-            .let { list -> if (avoidDirect) list.filterNot { it.requireDirect } else list }
-        for (attempt in attempts) {
-            val candidate = resolveYouTubeMusicDownloadAudio(
-                videoId = videoId,
-                attempt = attempt,
-                preferredQuality = preferredQuality,
-                avoidDirect = avoidDirect
-            ) ?: continue
-            if (candidate.streamType == YouTubePlayableStreamType.DIRECT) {
-                if (avoidDirect) {
-                    NPLogger.w(
-                        TAG,
-                        "直链下载曾 403，改走 HLS：跳过直链候选 " +
-                            "videoId=$videoId, mode=${attempt.logLabel}"
-                    )
-                    continue
-                }
-                if (isYouTubeWebRemixDirectMissingPoToken(candidate.url)) {
-                    NPLogger.w(
-                        TAG,
-                        "YouTube Music 直链缺少 pot，继续降级: " +
-                            "videoId=$videoId, mode=${attempt.logLabel}"
-                    )
-                    continue
-                }
-                directPlayableAudio = candidate
-                break
-            }
-            if (!attempt.requireDirect && fallbackPlayableAudio == null) {
-                fallbackPlayableAudio = candidate
-                break
-            }
-            NPLogger.w(
-                TAG,
-                "YouTube Music 来源不是直链，继续降级: " +
-                    "videoId=$videoId, mode=${attempt.logLabel}, type=${candidate.streamType}"
-            )
-        }
-        val playableAudio = directPlayableAudio ?: fallbackPlayableAudio ?: return null
-        if (directPlayableAudio == null && playableAudio.streamType == YouTubePlayableStreamType.HLS) {
-            NPLogger.w(TAG, "YouTube Music 未拿到直链，回退 HLS: videoId=$videoId")
-        }
-        if (playableAudio.streamType == YouTubePlayableStreamType.HLS) {
-            return AudioDownloadManager.ResolvedDownloadSource(
-                url = playableAudio.url,
-                mimeType = "audio/aac",
-                fileExtensionHint = "aac",
-                streamType = YouTubePlayableStreamType.HLS,
-                contentLength = playableAudio.contentLength
-            )
-        }
-        return AudioDownloadManager.ResolvedDownloadSource(
-            url = playableAudio.url,
-            mimeType = playableAudio.mimeType ?: guessMimeFromUrl(playableAudio.url),
-            fileExtensionHint = extFromUrl(playableAudio.url),
-            contentLength = playableAudio.contentLength,
-            durationMs = playableAudio.durationMs
-        )
+        // 车机版已移除 YouTube Music 取流，旧 YouTube 歌曲下载直接失败提示
+        NPLogger.w(TAG, "YouTube Music removed in car build, cannot download: song=${song.name}")
+        return null
     }
-
-    private suspend fun resolveYouTubeMusicDownloadAudio(
-        videoId: String,
-        attempt: AudioDownloadManager.YouTubeDownloadResolveAttempt,
-        preferredQuality: String,
-        avoidDirect: Boolean
-    ): YouTubePlayableAudio? {
-        val startedAtMs = System.currentTimeMillis()
-        return try {
-            val playableAudio = withTimeoutOrNull(attempt.timeoutMs.milliseconds) {
-                val repository = if (attempt.shareInFlight) {
-                    DownloadHosts.sources.youtubeMusicPlaybackRepository
-                } else {
-                    DownloadHosts.sources.youtubeMusicDownloadPlaybackRepository
-                }
-                repository.getBestPlayableAudio(
-                    videoId = videoId,
-                    preferredQualityOverride = preferredQuality,
-                    forceRefresh = attempt.forceRefresh,
-                    requireDirect = attempt.requireDirect,
-                    preferM4a = true,
-                    shareInFlight = attempt.shareInFlight,
-                    avoidDirect = avoidDirect
-                )
-            }
-            val elapsedMs = System.currentTimeMillis() - startedAtMs
-            if (playableAudio == null) {
-                NPLogger.w(
-                    TAG,
-                    "YouTube Music 解析超时或未命中: videoId=$videoId, " +
-                        "mode=${attempt.logLabel}, elapsedMs=$elapsedMs"
-                )
-            } else {
-                NPLogger.d(
-                    TAG,
-                    "YouTube Music 解析命中: videoId=$videoId, " +
-                        "mode=${attempt.logLabel}, type=${playableAudio.streamType}, " +
-                        "elapsedMs=$elapsedMs"
-                )
-            }
-            playableAudio
-        } catch (error: Exception) {
-            if (error is java.util.concurrent.CancellationException) {
-                throw error
-            }
-            NPLogger.w(
-                TAG,
-                "YouTube Music 解析失败，切换下一策略: videoId=$videoId, " +
-                    "mode=${attempt.logLabel}, ${error.javaClass.simpleName} - ${error.message}"
-            )
-            null
-        }
-    }
-
-    /** 兼容 facade 的来源解析入口，实际逻辑仍留在 resolver 内 */
-    internal suspend fun resolveYouTubeMusicDownloadAudioForManager(
-        videoId: String,
-        attempt: AudioDownloadManager.YouTubeDownloadResolveAttempt,
-        preferredQuality: String,
-        avoidDirect: Boolean
-    ): YouTubePlayableAudio? = resolveYouTubeMusicDownloadAudio(
-        videoId = videoId,
-        attempt = attempt,
-        preferredQuality = preferredQuality,
-        avoidDirect = avoidDirect
-    )
 
     internal suspend fun resolveBili(
         song: SongItem,

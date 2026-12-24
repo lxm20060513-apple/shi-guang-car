@@ -1,6 +1,5 @@
 package moe.ouom.neriplayer.core.player.download.network
 
-import moe.ouom.neriplayer.core.download.host.DownloadHosts
 import moe.ouom.neriplayer.core.player.download.AudioDownloadManager
 import moe.ouom.neriplayer.core.player.download.playback.shouldTriggerNetworkRecovery
 import android.content.Context
@@ -11,19 +10,12 @@ import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.data.traffic.TrafficByteAccumulator
 import moe.ouom.neriplayer.data.model.traffic.TrafficNetworkType
 import moe.ouom.neriplayer.data.traffic.currentDownloadNetworkTypeOrNull
-import moe.ouom.neriplayer.data.traffic.currentTrafficNetworkType
 import moe.ouom.neriplayer.data.traffic.downloadNetworkTypeOrNull
 import moe.ouom.neriplayer.data.traffic.hasConfirmedInternetAccess
 
 internal fun AudioDownloadManager.newDownloadTrafficAccumulator(): TrafficByteAccumulator {
-    val appContext = DownloadHosts.environment.applicationContext
-    val networkType = appContext.currentTrafficNetworkType()
-    return TrafficByteAccumulator(DOWNLOAD_TRAFFIC_FLUSH_BYTES) { bytes ->
-        DownloadHosts.environment.recordDownloadBytes(
-            networkType = networkType,
-            bytes = bytes
-        )
-    }
+    // 车机版已删除流量统计，累加器只保留传输层接口形状，不再记录
+    return TrafficByteAccumulator(DOWNLOAD_TRAFFIC_FLUSH_BYTES) { }
 }
 
 internal fun AudioDownloadManager.persistDownloadNetworkGeneration(context: Context, generation: Long) {

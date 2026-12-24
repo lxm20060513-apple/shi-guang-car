@@ -46,12 +46,6 @@ internal fun favoriteActionIcon(isFavorite: Boolean): Int =
 internal fun favoriteActionTitle(isFavorite: Boolean): Int =
     if (isFavorite) CoreCommonR.string.favorite_remove else CoreCommonR.string.favorite_add
 
-internal fun floatingLyricsActionIcon(enabled: Boolean): Int =
-    if (enabled) CoreCommonR.drawable.ic_lyrics_off_24 else CoreCommonR.drawable.ic_lyrics_24
-
-internal fun floatingLyricsActionTitle(enabled: Boolean): Int =
-    if (enabled) CoreCommonR.string.notification_hide_floating_lyrics else CoreCommonR.string.notification_show_floating_lyrics
-
 internal fun serviceNotificationTitle(song: SongItem?): String = song?.displayName() ?: "Timbre"
 
 internal fun serviceNotificationText(
@@ -87,8 +81,6 @@ internal fun serviceNotificationSnapshot(
     isFavorite: Boolean,
     interactiveFavorite: Boolean,
     artwork: PlaybackArtworkSnapshot,
-    lyricState: StatusBarLyricNotificationState,
-    floatingLyricsEnabled: Boolean,
 ): PlaybackNotificationSnapshot = PlaybackNotificationSnapshot(
     songKey = serviceNotificationSongKey(song),
     title = serviceNotificationTitle(song),
@@ -100,8 +92,6 @@ internal fun serviceNotificationSnapshot(
     requiresInteractiveFavoriteConfirmation = interactiveFavorite,
     largeIconReady = artwork.notificationReady,
     coverSource = artwork.coverSource,
-    statusBarLyricState = lyricState,
-    floatingLyricsEnabled = floatingLyricsEnabled,
 )
 
 internal class ServiceWidgetLabels(
@@ -117,47 +107,35 @@ internal class ServiceWidgetInputs(
     val song: SongItem?,
     val playerSongPresent: Boolean,
     val playerPositionMs: Long,
-    val roomPositionMs: Long,
     val buffering: Boolean,
     val enginePlaying: Boolean,
     val playbackControlPlaying: Boolean,
-    val roomPlaying: Boolean,
     val favorite: Boolean,
     val canToggleFavorite: Boolean,
-    val floatingLyricsEnabled: Boolean,
     val artwork: PlaybackArtworkSnapshot,
     val labels: ServiceWidgetLabels,
 )
 
 internal fun servicePlaybackWidgetState(input: ServiceWidgetInputs): PlaybackWidgetState {
     val song = input.song
-    val fallback = usesRoomSongFallback(input)
     val playing = input.enginePlaying
     return buildPlaybackWidgetState(
         title = serviceWidgetTitle(song, input.labels),
         subtitle = serviceWidgetSubtitle(song, input.labels),
-        status = serviceWidgetStatus(input, playing, fallback),
-        positionMs = serviceWidgetPosition(input, fallback),
+        status = serviceWidgetStatus(input, playing),
+        positionMs = input.playerPositionMs,
         durationMs = serviceWidgetDuration(song),
         hasSong = hasServiceWidgetSong(song),
         isPlaying = playing,
         isFavorite = input.favorite,
         canToggleFavorite = input.canToggleFavorite,
-        isFloatingLyricsEnabled = input.floatingLyricsEnabled,
         artworkReady = input.artwork.notificationReady,
         contentId = serviceWidgetContentId(song),
         coverId = input.artwork.coverSource.orEmpty(),
         artworkPending = input.artwork.pending,
-        showPauseAction = playing || (input.buffering && input.playbackControlPlaying) ||
-            (fallback && input.roomPlaying),
+        showPauseAction = playing || (input.buffering && input.playbackControlPlaying),
     )
 }
-
-private fun usesRoomSongFallback(input: ServiceWidgetInputs): Boolean =
-    !input.playerSongPresent && input.song != null
-
-private fun serviceWidgetPosition(input: ServiceWidgetInputs, fallback: Boolean): Long =
-    if (fallback) input.roomPositionMs else input.playerPositionMs
 
 private fun hasServiceWidgetSong(song: SongItem?): Boolean = song != null
 
@@ -173,8 +151,8 @@ private fun serviceWidgetContentId(song: SongItem?): String = song?.stableKey().
 
 private fun serviceNotificationSongKey(song: SongItem?): String? = song?.stableKey()
 
-private fun serviceWidgetStatus(input: ServiceWidgetInputs, playing: Boolean, fallback: Boolean): String = when {
-    input.buffering || (fallback && input.roomPlaying) -> input.labels.buffering
+private fun serviceWidgetStatus(input: ServiceWidgetInputs, playing: Boolean): String = when {
+    input.buffering -> input.labels.buffering
     playing -> input.labels.playing
     input.song != null -> input.labels.paused
     else -> input.labels.ready

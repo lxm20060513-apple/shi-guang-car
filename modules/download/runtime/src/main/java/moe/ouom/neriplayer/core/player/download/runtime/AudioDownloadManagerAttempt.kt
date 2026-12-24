@@ -1,7 +1,6 @@
 package moe.ouom.neriplayer.core.player.download.runtime
 
 import moe.ouom.neriplayer.core.download.host.DownloadHosts
-import moe.ouom.neriplayer.platform.youtube.api.auth.normalized
 
 import moe.ouom.neriplayer.data.identity.stableKey
 import moe.ouom.neriplayer.data.settings.download.normalized
@@ -47,13 +46,10 @@ import moe.ouom.neriplayer.core.download.execution.host.DownloadTransferAdmissio
 import moe.ouom.neriplayer.core.download.execution.clear.ManagedDownloadDirectoryMutationFence
 import moe.ouom.neriplayer.core.download.policy.commit.shouldRollbackCancelledAudio
 import moe.ouom.neriplayer.common.logging.NPLogger
-import moe.ouom.neriplayer.data.model.youtube.auth.YOUTUBE_MUSIC_ORIGIN
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.server.isServerSong
 import moe.ouom.neriplayer.platform.subsonic.api.SubsonicException
 import moe.ouom.neriplayer.data.model.stableKey
-import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeStreamRequestHeaders
-import moe.ouom.neriplayer.platform.youtube.media.isYouTubeMusicSong
 import moe.ouom.neriplayer.data.model.settings.download.DownloadAudioQualitySelection
 import moe.ouom.neriplayer.data.traffic.hasConfirmedInternetAccess
 import okhttp3.Request
@@ -474,15 +470,6 @@ internal suspend fun AudioDownloadManager.prepareDownloadAttempt(
     val request = when {
         AudioDownloadSourceResolver.isBiliSource(song) -> {
             buildBiliAudioDownloadRequest(url, DownloadHosts.credentials.biliCookies())
-        }
-        isYouTubeMusicSong(song) -> {
-            val auth = DownloadHosts.credentials.youtubeAuth().normalized()
-            Request.Builder().url(url).apply {
-                auth.buildYouTubeStreamRequestHeaders(
-                    refererOrigin = auth.origin.ifBlank { YOUTUBE_MUSIC_ORIGIN },
-                    streamUrl = url
-                ).forEach { (name, value) -> header(name, value) }
-            }.build()
         }
         else -> Request.Builder().url(url).apply {
             // LX 音源脚本声明的请求头（Referer/UA 等）必须带上，否则音源直接 403；

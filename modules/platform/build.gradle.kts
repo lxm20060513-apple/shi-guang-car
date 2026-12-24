@@ -28,7 +28,6 @@ dependencies {
     implementation(libs.dec)
     implementation(libs.androidx.media3.datasource)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.newpipe.extractor)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.javascriptengine)

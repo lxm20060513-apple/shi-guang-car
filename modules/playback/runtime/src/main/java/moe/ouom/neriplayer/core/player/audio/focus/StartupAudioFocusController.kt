@@ -7,8 +7,6 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import moe.ouom.neriplayer.common.logging.NPLogger
-import moe.ouom.neriplayer.core.player.PlayerManager
-import moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionController
 
 object StartupAudioFocusController {
     private const val TAG = "NERI-StartupFocus"
@@ -16,64 +14,16 @@ object StartupAudioFocusController {
     private var audioManager: AudioManager? = null
     private var focusRequest: AudioFocusRequest? = null
     private var hasFocus = false
-    private var usbExclusiveGuardEnabled = false
     private var requestedFocusGain = 0
     private var focusLeaseGeneration = 0L
-
-    fun updateForUsbExclusivePlayback(
-        context: Context,
-        enabled: Boolean,
-        reason: String
-    ) {
-        val hadGuard = synchronized(lock) { usbExclusiveGuardEnabled }
-        if (enabled) {
-            val focusGranted = request(
-                context = context,
-                reason = "usb_exclusive_guard:$reason",
-                focusGain = AudioManager.AUDIOFOCUS_GAIN,
-                usbExclusiveGuard = true
-            )
-            UsbExclusiveSessionController.setPlayerFocusSuppressed(
-                suppressed = false,
-                reason = "usb_exclusive_guard:$reason"
-            )
-            NPLogger.d(
-                TAG,
-                "USB exclusive holds media audio focus granted=$focusGranted reason=$reason " +
-                    "package=${context.applicationContext.packageName}"
-            )
-        } else if (hadGuard) {
-            releaseInternal("usb_exclusive_disabled:$reason", clearUsbGuard = true)
-        }
-    }
 
     fun updateForForeground(
         context: Context,
         enabled: Boolean,
         allowMixedPlayback: Boolean,
-        usbExclusivePlayback: Boolean,
-        usbExclusiveNativeActive: Boolean,
         transportActive: Boolean,
         reason: String
     ) {
-        val shouldUseUsbExclusiveGuard = usbExclusivePlayback &&
-            usbExclusiveNativeActive &&
-            !allowMixedPlayback
-        if (shouldUseUsbExclusiveGuard) {
-            updateForUsbExclusivePlayback(
-                context = context,
-                enabled = true,
-                reason = "$reason:native=$usbExclusiveNativeActive"
-            )
-            return
-        }
-        if (isUsbExclusiveGuardEnabled()) {
-            updateForUsbExclusivePlayback(
-                context = context,
-                enabled = false,
-                reason = reason
-            )
-        }
         if (enabled && !allowMixedPlayback && !transportActive) {
             if (!canPreemptAudioFocus(context)) {
                 release("preempt_unavailable:$reason")
@@ -82,8 +32,7 @@ object StartupAudioFocusController {
             request(
                 context = context,
                 reason = reason,
-                focusGain = AudioManager.AUDIOFOCUS_GAIN,
-                usbExclusiveGuard = false
+                focusGain = AudioManager.AUDIOFOCUS_GAIN
             )
         } else {
             release("focus_not_owned:$reason:transport=$transportActive")
@@ -91,36 +40,11 @@ object StartupAudioFocusController {
     }
 
     fun release(reason: String) {
-        releaseInternal(reason, clearUsbGuard = true)
+        releaseInternal(reason)
     }
 
     fun forceRelease(reason: String) {
         release(reason)
-    }
-
-    fun acquireUsbExclusiveTransportFocus(
-        context: Context,
-        enabled: Boolean,
-        reason: String
-    ): Boolean {
-        if (!enabled) return true
-        val focusGranted = request(
-            context = context,
-            reason = "usb_exclusive_transport:$reason",
-            focusGain = AudioManager.AUDIOFOCUS_GAIN,
-            usbExclusiveGuard = true
-        )
-        if (!focusGranted) {
-            UsbExclusiveSessionController.setPlayerFocusSuppressed(
-                suppressed = false,
-                reason = "usb_exclusive_transport_denied:$reason"
-            )
-            NPLogger.w(
-                TAG,
-                "USB exclusive transport continues without Android audio focus reason=$reason"
-            )
-        }
-        return true
     }
 
     private fun canPreemptAudioFocus(context: Context): Boolean {
@@ -137,28 +61,24 @@ object StartupAudioFocusController {
     private fun request(
         context: Context,
         reason: String,
-        focusGain: Int,
-        usbExclusiveGuard: Boolean
+        focusGain: Int
     ): Boolean {
         val matchingLeaseExists = synchronized(lock) {
             focusRequest != null &&
                 hasFocus &&
-                requestedFocusGain == focusGain &&
-                usbExclusiveGuardEnabled == usbExclusiveGuard
+                requestedFocusGain == focusGain
         }
         if (matchingLeaseExists) return true
-        releaseInternal("replace_focus:$reason", clearUsbGuard = false)
+        releaseInternal("replace_focus:$reason")
         val manager = context.applicationContext
             .getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val lease = synchronized(lock) {
-            usbExclusiveGuardEnabled = usbExclusiveGuard
             requestedFocusGain = focusGain
             focusLeaseGeneration += 1L
             val generation = focusLeaseGeneration
             val request = buildFocusRequest(
                 generation = generation,
-                focusGain = focusGain,
-                usbExclusiveGuard = usbExclusiveGuard
+                focusGain = focusGain
             )
             audioManager = manager
             focusRequest = request
@@ -176,7 +96,6 @@ object StartupAudioFocusController {
                     audioManager = null
                     focusRequest = null
                     requestedFocusGain = 0
-                    usbExclusiveGuardEnabled = false
                 }
                 true
             }
@@ -188,11 +107,8 @@ object StartupAudioFocusController {
         return stillCurrent && granted
     }
 
-    private fun releaseInternal(reason: String, clearUsbGuard: Boolean) {
+    private fun releaseInternal(reason: String) {
         val lease = synchronized(lock) {
-            if (clearUsbGuard) {
-                usbExclusiveGuardEnabled = false
-            }
             focusLeaseGeneration += 1L
             hasFocus = false
             requestedFocusGain = 0
@@ -202,7 +118,6 @@ object StartupAudioFocusController {
             focusRequest = null
             if (manager != null && request != null) manager to request else null
         }
-        UsbExclusiveSessionController.setPlayerFocusSuppressed(false, reason)
         val result = lease?.let { (manager, request) ->
             runCatching { manager.abandonAudioFocusRequest(request) }
                 .onFailure { error ->
@@ -215,8 +130,7 @@ object StartupAudioFocusController {
 
     private fun buildFocusRequest(
         generation: Long,
-        focusGain: Int,
-        usbExclusiveGuard: Boolean
+        focusGain: Int
     ): AudioFocusRequest {
         val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -230,25 +144,12 @@ object StartupAudioFocusController {
                 hasFocus = change == AudioManager.AUDIOFOCUS_GAIN
                 hasFocus
             }
-            if (usbExclusiveGuard) {
-                if (change != AudioManager.AUDIOFOCUS_GAIN) {
-                    PlayerManager.markUsbExclusiveFocusDisrupted(change)
-                }
-                val suppressPlayerPcm = shouldSuppressUsbExclusiveForFocusChange(change)
-                if (shouldPauseUsbExclusiveForFocusChange(change)) {
-                    PlayerManager.pauseForUsbExclusiveFocusLoss(change)
-                }
-                UsbExclusiveSessionController.setPlayerFocusSuppressed(
-                    suppressed = suppressPlayerPcm,
-                    reason = "audio_focus_change:$change"
-                )
-            }
             NPLogger.d(TAG, "focus change=$change owned=$focusOwned generation=$generation")
         }
         return AudioFocusRequest.Builder(focusGain)
             .setAudioAttributes(attributes)
             .setAcceptsDelayedFocusGain(false)
-            .setWillPauseWhenDucked(!usbExclusiveGuard)
+            .setWillPauseWhenDucked(true)
             .setOnAudioFocusChangeListener(
                 listener,
                 Handler(Looper.getMainLooper())
@@ -257,17 +158,4 @@ object StartupAudioFocusController {
     }
 
     private fun isFocused(): Boolean = synchronized(lock) { hasFocus }
-
-    private fun isUsbExclusiveGuardEnabled(): Boolean = synchronized(lock) {
-        usbExclusiveGuardEnabled
-    }
-
-}
-
-internal fun shouldSuppressUsbExclusiveForFocusChange(change: Int): Boolean {
-    return false
-}
-
-internal fun shouldPauseUsbExclusiveForFocusChange(change: Int): Boolean {
-    return false
 }

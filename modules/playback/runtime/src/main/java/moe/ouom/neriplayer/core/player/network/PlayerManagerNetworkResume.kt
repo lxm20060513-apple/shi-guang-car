@@ -172,12 +172,7 @@ private fun PlayerManager.resumePlaybackAfterNetworkRestored() {
     )
     PlaybackNetworkResumeOwner.disarm(if (shouldResume) "network_restored" else "stale_request")
     if (!shouldResume) return
-    // 暂停时没有向一起听房间发命令；听众受房间规则限制时用安全来源恢复，同样不广播
-    val commandSource = if (isLocalRoomControlRestricted()) {
-        PlaybackCommandSource.LOCAL_SAFETY
-    } else {
-        PlaybackCommandSource.LOCAL
-    }
+    val commandSource = PlaybackCommandSource.LOCAL
     NPLogger.i(TAG, "network restored, resuming held playback: reason=${pending.reason}, source=$commandSource")
     playImpl(commandSource = commandSource, resumePositionOverrideMs = pending.positionMs)
 }

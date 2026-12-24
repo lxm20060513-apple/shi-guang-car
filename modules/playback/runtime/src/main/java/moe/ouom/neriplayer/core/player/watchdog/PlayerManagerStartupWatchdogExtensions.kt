@@ -10,7 +10,6 @@ import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.player.currentPositionMsOr
 import moe.ouom.neriplayer.core.player.debug.playbackStateName
-import moe.ouom.neriplayer.core.player.lifecycle.recoverUsbExclusivePlaybackIfUnhealthy
 import moe.ouom.neriplayer.core.player.lifecycle.updateAudioOffloadPreferences
 import moe.ouom.neriplayer.data.model.playback.PlaybackUrlCandidate
 import moe.ouom.neriplayer.data.model.playback.SongUrlResult
@@ -28,11 +27,7 @@ import moe.ouom.neriplayer.core.player.url.currentPlaybackCacheKeyForRecovery
 import moe.ouom.neriplayer.core.player.url.invalidateCachedResourceForPlaybackRecovery
 import moe.ouom.neriplayer.core.player.url.allowsCustomCacheKey
 import moe.ouom.neriplayer.core.player.url.offlineCacheKeyFromUrl
-import moe.ouom.neriplayer.core.player.url.resolvePlaybackAudioInfoForListenTogetherStreamCandidate
 import moe.ouom.neriplayer.core.player.url.synchronizeCachedPlaybackDescriptor
-import moe.ouom.neriplayer.data.model.playback.usb.UsbExclusiveAudioPathState
-import moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathTracker
-import moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionController
 import kotlin.time.Duration.Companion.milliseconds
 
 internal fun PlayerManager.configureActivePlaybackCandidates(
@@ -102,8 +97,7 @@ internal fun PlayerManager.schedulePlaybackStartupWatchdog(reason: String) {
                     "NERI-PlayerManager",
                     "playback startup early stall: reason=$reason, elapsedMs=${SystemClock.elapsedRealtime() - startedAtMs}, " +
                         "state=${playbackStateName(player.playbackState)}, positionMs=${player.currentPosition.coerceAtLeast(0L)}, " +
-                        "usb=${usbExclusivePlaybackEnabled}, native=${UsbExclusiveSessionController.state.value.source}/" +
-                        "${UsbExclusiveSessionController.state.value.streaming}, attempts=$startupStallRecoveryAttempts"
+                        "attempts=$startupStallRecoveryAttempts"
                 )
                 recoverPlaybackStartupStall(requestToken)
                 return@launch
@@ -163,7 +157,6 @@ private fun PlayerManager.startupWatchdogTimeoutMs(): Long {
 
 private fun PlayerManager.startupEarlyWatchdogTimeoutMs(timeoutMs: Long): Long {
     val earlyTimeoutMs = when {
-        usbExclusivePlaybackEnabled -> STARTUP_STALL_USB_EARLY_TIMEOUT_MS
         player.playbackState == Player.STATE_BUFFERING ->
             STARTUP_STALL_BUFFERING_EARLY_TIMEOUT_MS
         else -> STARTUP_STALL_READY_EARLY_TIMEOUT_MS
@@ -176,7 +169,6 @@ private fun PlayerManager.isEarlyStartupPlaybackStalled(startPositionMs: Long): 
     val currentPositionMs = player.currentPosition.coerceAtLeast(0L)
     val advancedMs = currentPositionMs - startPositionMs.coerceAtLeast(0L)
     if (advancedMs > STARTUP_STALL_POSITION_TOLERANCE_MS) return false
-    if (usbExclusivePlaybackEnabled && isUsbExclusiveStartupOutputPathActive()) return true
     return shouldRecoverFromEarlyStartupStall(
         playbackState = player.playbackState,
         playWhenReady = player.playWhenReady,
@@ -201,20 +193,6 @@ internal fun shouldRecoverFromEarlyStartupStall(
             bufferedDurationMs < PlayerManager.STARTUP_STALL_BUFFERING_GRACE_MS
         else -> false
     }
-}
-
-private fun PlayerManager.isUsbExclusiveStartupOutputPathActive(): Boolean {
-    if (!usbExclusivePlaybackEnabled) return false
-    val nativeState = UsbExclusiveSessionController.state.value
-    val pathState = UsbExclusiveAudioPathTracker.state.value
-    val requestedNative = pathState.requestedPath == UsbExclusiveAudioPathState.REQUESTED_NATIVE_USB
-    val effectiveNative = pathState.effectivePath == UsbExclusiveAudioPathState.EFFECTIVE_NATIVE_USB
-    val playerNativeSession = nativeState.source == "player_pcm" && nativeState.opened
-    val hasNativeWork =
-        nativeState.streaming ||
-            nativeState.queuedAudioFrames > 0L ||
-            nativeState.pcmLevelBytes > 0L
-    return (requestedNative || effectiveNative || playerNativeSession) && hasNativeWork
 }
 
 private fun PlayerManager.isStartupPlaybackStalled(startPositionMs: Long): Boolean {
@@ -251,10 +229,6 @@ private fun PlayerManager.recoverPlaybackStartupStall(requestToken: Long) {
             )
             return
         }
-    }
-
-    if (tryRecoverUsbExclusiveStartupStall(requestToken)) {
-        return
     }
 
     if (tryRestartSystemFallbackSinkForStartupStall(requestToken)) {
@@ -318,24 +292,7 @@ private fun PlayerManager.recoverPlaybackStartupStall(requestToken: Long) {
     advanceAfterPlaybackFailure(source = "startup_stall")
 }
 
-private fun PlayerManager.tryRecoverUsbExclusiveStartupStall(requestToken: Long): Boolean {
-    if (!usbExclusivePlaybackEnabled || allowMixedPlaybackEnabled) return false
-    if (!isPlayerInitialized() || requestToken != playbackRequestToken) return false
-    if (startupStallRecoveryAttempts > STARTUP_STALL_MAX_RECOVERY_ATTEMPTS) return false
-    val positionMs = player.currentPosition.coerceAtLeast(0L)
-    resetPlaybackRuntimeWatchdog(reason = "usb_startup_recovery")
-    resetPlaybackProgressAdvanceBaseline(positionMs)
-    val scheduledRecovery = recoverUsbExclusivePlaybackIfUnhealthy(
-        reason = "startup_zero_progress",
-        forceRecovery = true
-    )
-    if (!scheduledRecovery) return false
-    schedulePlaybackStartupWatchdog(reason = "usb_exclusive_startup_recovery")
-    return true
-}
-
 private fun PlayerManager.tryRestartSystemFallbackSinkForStartupStall(requestToken: Long): Boolean {
-    if (usbExclusivePlaybackEnabled) return false
     if (!isPlayerInitialized()) return false
     if (player.playbackState != Player.STATE_READY || !player.playWhenReady) return false
     if (player.currentMediaItem == null) return false
@@ -463,11 +420,7 @@ private suspend fun PlayerManager.applyPlaybackCandidate(
         )
     }
     if (requestToken != playbackRequestToken) return
-    val selectedAudioInfo = resolvePlaybackAudioInfoForListenTogetherStreamCandidate(
-        candidate = candidate,
-        resolvedAudioInfo = null,
-        existingAudioInfo = _currentPlaybackAudioInfo.value
-    )
+    val selectedAudioInfo = candidate.audioInfo ?: _currentPlaybackAudioInfo.value
     val cacheSynchronization = synchronizeCachedPlaybackDescriptor(
         cacheKey = cacheKey,
         ownerSong = song,

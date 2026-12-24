@@ -15,7 +15,6 @@ import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.server.isServerSong
 import moe.ouom.neriplayer.lyrics.parser.toEditableLyricsText
 import moe.ouom.neriplayer.platform.subsonic.api.SubsonicException
-import moe.ouom.neriplayer.platform.youtube.api.transport.extractYouTubeMusicVideoId
 import moe.ouom.neriplayer.platform.youtube.media.isYouTubeMusicSong
 import org.json.JSONObject
 
@@ -341,7 +340,7 @@ internal object AudioDownloadLyricsCoordinator {
         }
     }
 
-    /** 从 LRCLIB 获取歌词，失败后回退 YouTube Music API */
+    /** 旧 YouTube 歌曲歌词：仅从 LRCLIB 获取（YouTube Music API 已移除） */
     private suspend fun downloadYouTubeMusicLyrics(song: SongItem): String? {
         if (!shouldFetchRemoteLyric(song.matchedLyric)) {
             return null
@@ -370,13 +369,7 @@ internal object AudioDownloadLyricsCoordinator {
                     NPLogger.d(TAG, "LRCLIB 纯文本歌词保存: ${song.name}")
                     plainLyrics
                 }
-                else -> {
-                    val videoId = extractYouTubeMusicVideoId(song.mediaUri) ?: return null
-                    val result = DownloadHosts.lyrics.youtubeMusicClient.getLyrics(videoId)
-                    val text = result?.lyrics?.takeIf(String::isNotBlank) ?: return null
-                    NPLogger.d(TAG, "YouTube Music API 歌词保存: ${song.name}")
-                    text
-                }
+                else -> null // 车机版已移除 YouTube Music API，LRCLIB 未命中即无歌词
             }
         } catch (error: Exception) {
             NPLogger.w(TAG, "YouTube Music 歌词下载失败: ${song.name} - ${error.message}")

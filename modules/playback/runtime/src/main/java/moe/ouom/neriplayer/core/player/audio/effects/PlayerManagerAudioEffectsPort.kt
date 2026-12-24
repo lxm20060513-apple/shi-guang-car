@@ -7,8 +7,6 @@ import moe.ouom.neriplayer.core.player.lifecycle.updateAudioOffloadPreferences
 import moe.ouom.neriplayer.data.model.playback.effects.AudioEffectsSettings
 
 internal object PlayerManagerAudioEffectsPort : AudioEffectsPort {
-    override fun usbBitPerfect(): Boolean = PlayerManager.usbExclusivePreferences.bitPerfect
-
     override fun onDspActiveChanged(active: Boolean, reason: String) {
         NPLogger.i("NERI-AudioEffects", "DSP active=$active reason=$reason")
         PlayerManager.updateAudioOffloadPreferences("audio_effects_$reason")

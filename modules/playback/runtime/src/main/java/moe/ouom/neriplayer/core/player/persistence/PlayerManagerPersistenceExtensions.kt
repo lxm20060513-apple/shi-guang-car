@@ -59,7 +59,6 @@ import moe.ouom.neriplayer.data.local.media.CustomSongCoverStorage
 import moe.ouom.neriplayer.data.local.media.isMediaStoreCoverReference
 import moe.ouom.neriplayer.data.model.auth.SavedCookieAuthState
 import moe.ouom.neriplayer.lyrics.offset.rebaseLyricUserOffsetMs
-import moe.ouom.neriplayer.lyrics.offset.saturatingAddLyricOffsetMs
 import moe.ouom.neriplayer.lyrics.offset.shouldRebaseLyricOffsetForSource
 import moe.ouom.neriplayer.data.model.lyrics.LyricEntry
 import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliVideoItem
@@ -413,7 +412,6 @@ internal suspend fun PlayerManager.getLyricsImpl(
         application = application,
         neteaseClient = neteaseClient,
         neteaseLyricsCache = neteaseLyricsCache,
-        youtubeMusicClient = youtubeMusicClient,
         lrcLibClient = lrcLibClient,
         editableLyricsMatcher = PlayerDependencies.repositories.editableLyricsMatcher,
         amllTtmlClient = amllTtmlClient,
@@ -461,25 +459,6 @@ internal fun PlayerManager.playFromQueueImpl(
         "NERI-PlayerManager",
         "playFromQueue(): index=$index, source=$commandSource, currentIndex=$currentIndex, queueSize=${currentPlaylist.size}, target=${targetSong.name}/${targetSong.id}, stack=[${debugStackHint()}]"
     )
-    if (shouldBlockLocalRoomControl(commandSource) ||
-        shouldBlockLocalSongSwitch(targetSong, commandSource)
-    ) {
-        return
-    }
-    if (requestUsbExclusiveLoudPlaybackConfirmation(
-            commandSource = commandSource,
-            bypassWarning = bypassLoudVolumeWarning,
-            continuePlayback = {
-                playFromQueueImpl(
-                    index = index,
-                    commandSource = commandSource,
-                    bypassLoudVolumeWarning = true
-                )
-            }
-        )
-    ) {
-        return
-    }
 
     currentIndex = index
     playAtIndex(index, commandSource = commandSource)
@@ -1286,17 +1265,7 @@ internal suspend fun PlayerManager.rebaseUserLyricOffsetsForSourceImpl(
             )
         }
     if (currentSongForRebase != null && rebasedCurrentSong != null) {
-        val hasPendingLyriconUpdate = hasPendingLyriconUpdate()
-        setCurrentSongForPlayback(rebasedCurrentSong, syncLyricon = false)
-        if (hasPendingLyriconUpdate) {
-            syncLyriconSong(
-                song = rebasedCurrentSong,
-                lyricOffsetOverrideMs = saturatingAddLyricOffsetMs(
-                    value = previousDefaultOffsetMs,
-                    delta = currentSongForRebase.userLyricOffsetMs
-                )
-            )
-        }
+        setCurrentSongForPlayback(rebasedCurrentSong)
     }
 
     val localUpdateSucceeded = runLocalPlaylistMutationSafely("rebaseLyricOffsetsForSource") {
@@ -1667,7 +1636,7 @@ internal suspend fun PlayerManager.updateSongInAllPlaces(
 
     if (isCurrentSong(originalSong)) {
         setCurrentSongForPlayback(updatedSong)
-        if (isBiliTrack(updatedSong) && !isListenTogetherActive()) {
+        if (isBiliTrack(updatedSong)) {
             BiliVideoSkipPlaybackController.prepareActiveBiliTrackTarget(
                 song = updatedSong,
                 requestToken = playbackRequestToken,

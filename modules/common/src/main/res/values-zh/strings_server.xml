@@ -60,7 +60,6 @@
     <string name="server_action_failed">操作未完成，请重试</string>
     <string name="server_add_playlist_confirm_title">确认添加到歌单</string>
     <string name="server_add_playlist_confirm_action">添加</string>
-    <string name="server_listen_together_unavailable">服务器歌曲暂不支持一起听</string>
     <string name="storage_type_server_browse_cache">音乐服务器浏览缓存</string>
     <string name="storage_desc_server_browse_cache">服务器歌手、专辑目录和曲目快照，不包含离线音频。</string>
     <string name="server_tab_artists">歌手</string>

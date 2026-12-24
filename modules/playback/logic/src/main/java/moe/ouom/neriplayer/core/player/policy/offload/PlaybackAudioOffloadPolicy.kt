@@ -5,7 +5,6 @@ import moe.ouom.neriplayer.data.model.playback.PlaybackAudioSource
 enum class PcmAudioRequirement {
     NETEASE_STREAM,
     BILIBILI_STREAM,
-    USB_EXCLUSIVE,
     PLAYBACK_SPEED,
     PLAYBACK_PITCH,
     AUDIO_EFFECTS,
@@ -13,12 +12,10 @@ enum class PcmAudioRequirement {
     VOLUME_NORMALIZATION,
     HIGH_RESOLUTION,
     AUDIO_REACTIVE,
-    LISTEN_TOGETHER_RATE,
     OFFLOAD_STALL_FALLBACK,
 }
 
 fun pcmAudioRequirements(
-    usbExclusivePlaybackEnabled: Boolean,
     playbackSpeed: Float,
     playbackPitch: Float,
     audioEffectsActive: Boolean,
@@ -27,13 +24,12 @@ fun pcmAudioRequirements(
     highResolutionOutputEnabled: Boolean,
     audioReactiveActive: Boolean,
     audioSource: PlaybackAudioSource?,
-    listenTogetherPlaybackRate: Float,
     offloadStallFallbackActive: Boolean,
 ): Set<PcmAudioRequirement> = buildSet {
-    addSourceRequirements(audioSource, usbExclusivePlaybackEnabled)
+    addSourceRequirements(audioSource)
     addPlaybackParameterRequirements(playbackSpeed, playbackPitch)
     addSoundEffectRequirements(audioEffectsActive, volumeBalance, volumeNormalizationEnabled)
-    addOutputRequirements(highResolutionOutputEnabled, audioReactiveActive, listenTogetherPlaybackRate)
+    addOutputRequirements(highResolutionOutputEnabled, audioReactiveActive)
     // 部分设备的 offload sink 会吞下压缩流却不出声, 本次会话内保持 PCM 管线
     if (offloadStallFallbackActive) add(PcmAudioRequirement.OFFLOAD_STALL_FALLBACK)
 }

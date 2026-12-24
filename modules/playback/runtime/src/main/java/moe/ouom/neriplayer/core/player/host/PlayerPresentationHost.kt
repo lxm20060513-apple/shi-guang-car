@@ -9,7 +9,6 @@ import moe.ouom.neriplayer.data.model.system.BackgroundBehaviorAllowance
 interface PlayerPresentationHost {
     fun mainActivityIntent(context: Context): Intent
     fun shouldEnterSafeMode(context: Context): Boolean
-    fun shouldProcessUsbAttachedAction(action: String?, handlingEnabled: Boolean): Boolean
     fun backgroundBehaviorAllowance(context: Context): BackgroundBehaviorAllowance
     fun showFeedback(context: Context, message: String, forceToast: Boolean)
     fun hasInstalledWidgets(context: Context): Boolean

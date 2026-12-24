@@ -10,6 +10,6 @@ object RepositoryCutoverKeys {
     const val LOCAL_PLAYLIST_PLAYBACK = LocalPlaylistPlaybackRoomStore.CUTOVER_STATE_METADATA_KEY
     const val PLAYBACK_STATS = PlaybackStatsRoomStore.CUTOVER_STATE_METADATA_KEY
     const val FAVORITE_PLAYLIST = FavoritePlaylistRoomStore.CUTOVER_STATE_METADATA_KEY
-    const val TRAFFIC_STATS = TrafficStatsRoomStore.CUTOVER_STATE_METADATA_KEY
+    const val TRAFFIC_STATS = "traffic_stats_cutover_state" // 旧流量统计已删除，仅保留旧 JSON 清理键
     const val COVER_URL_MAPPING = CoverUrlMappingRoomStore.CUTOVER_STATE_METADATA_KEY
 }

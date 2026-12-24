@@ -12,7 +12,6 @@ import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.data.model.playback.PersistedPlaybackState
-import moe.ouom.neriplayer.core.player.url.isCurrentListenTogetherFallbackMediaUrl
 import moe.ouom.neriplayer.data.local.database.NeriUserDataDatabase
 import moe.ouom.neriplayer.common.coroutines.runCatchingNonCancellation
 
@@ -28,7 +27,7 @@ internal fun PlayerManager.prepareStatePersist(
         session = session,
         playback = PersistedPlaybackState(
             index = session.queue.currentIndex,
-            mediaUrl = _currentMediaUrl.value.takeUnless { isCurrentListenTogetherFallbackMediaUrl() },
+            mediaUrl = _currentMediaUrl.value,
             positionMs = if (keepLastPlaybackProgressEnabled) positionMs.coerceAtLeast(0L) else 0L,
             shouldResumePlayback = shouldResumePlayback && !suppressAutoResumeForCurrentSession,
             repeatMode = if (keepPlaybackModeStateEnabled) repeatModeSetting else Player.REPEAT_MODE_OFF

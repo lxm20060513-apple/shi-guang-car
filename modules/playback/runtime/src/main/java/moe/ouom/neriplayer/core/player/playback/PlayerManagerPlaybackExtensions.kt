@@ -23,13 +23,10 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.buildBiliPartSong
 import moe.ouom.neriplayer.common.logging.NPLogger
-import moe.ouom.neriplayer.lyrics.lyricon.LyriconManager
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.player.LocalPlaylistPlaybackSource
 import moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusController
 import moe.ouom.neriplayer.core.player.debug.playbackStateName
-import moe.ouom.neriplayer.core.player.lifecycle.clearUsbExclusiveInterruptedPlaybackIntent
-import moe.ouom.neriplayer.core.player.lifecycle.prepareUsbExclusiveRouteForManualPlayback
 import moe.ouom.neriplayer.core.player.lifecycle.updateAudioOffloadPreferences
 import moe.ouom.neriplayer.core.player.network.PlaybackNetworkResumeOwner
 import moe.ouom.neriplayer.core.player.lyrics.externalLyricBoundaryProgressIntervalMs
@@ -43,8 +40,6 @@ import moe.ouom.neriplayer.core.player.persistence.runSongMetadataMutation
 import moe.ouom.neriplayer.core.player.persistence.scheduleStatePersist
 import moe.ouom.neriplayer.data.model.playback.PlaybackCommandSource
 import moe.ouom.neriplayer.core.player.policy.command.PlaybackStartPlan
-import moe.ouom.neriplayer.core.player.policy.command.USB_TRACK_TRANSITION_PROTECTION_FADE_DURATION_MS
-import moe.ouom.neriplayer.core.player.policy.command.resolveEffectivePlaybackStartPlan
 import moe.ouom.neriplayer.core.player.policy.command.resolveManagedPlaybackStartPlan
 import moe.ouom.neriplayer.core.player.policy.command.resolveNoFadePlaybackStartPlan
 import moe.ouom.neriplayer.core.player.policy.command.resolvePauseVolumePlan
@@ -71,19 +66,12 @@ import moe.ouom.neriplayer.core.player.prefetch.cancelYouTubePrefetchForPlayback
 import moe.ouom.neriplayer.core.player.prefetch.clearPlaybackDemandCacheKey
 import moe.ouom.neriplayer.core.player.prefetch.kickoffYouTubePlaybackIntentWarmup
 import moe.ouom.neriplayer.core.player.prefetch.replacePlaybackDemandCacheKey
-import moe.ouom.neriplayer.core.player.resolver.youtube.YouTubeSeekRefreshPolicy
 import moe.ouom.neriplayer.core.player.service.AudioPlayerService
 import moe.ouom.neriplayer.core.player.url.cancelUrlRefreshIfNotReusableForPendingLoad
 import moe.ouom.neriplayer.core.player.url.allowsCustomCacheKey
-import moe.ouom.neriplayer.core.player.url.listenTogetherFallbackResult
-import moe.ouom.neriplayer.core.player.url.listenTogetherPreferredQualityKey
-import moe.ouom.neriplayer.core.player.url.mergeListenTogetherFallbackResult
 import moe.ouom.neriplayer.core.player.url.resolveSongUrl
-import moe.ouom.neriplayer.core.player.url.resolvePlaybackAudioInfoForListenTogetherStreamCandidate
 import moe.ouom.neriplayer.core.player.url.synchronizeCachedPlaybackDescriptor
 import moe.ouom.neriplayer.core.player.url.youtubePlaybackRecoveryStrategyForSeek
-import moe.ouom.neriplayer.data.model.playback.usb.UsbExclusiveAudioPathState
-import moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathTracker
 import moe.ouom.neriplayer.core.player.watchdog.cancelPlaybackStartupWatchdog
 import moe.ouom.neriplayer.core.player.watchdog.clearActivePlaybackCandidates
 import moe.ouom.neriplayer.core.player.watchdog.configureActivePlaybackCandidates
@@ -100,7 +88,6 @@ import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.stableKey
 import moe.ouom.neriplayer.platform.youtube.api.transport.extractYouTubeMusicVideoId
 import moe.ouom.neriplayer.platform.youtube.api.transport.youtubeMusicThumbnailUrl
-import moe.ouom.neriplayer.data.ltw.playback.shouldShowListenTogetherPreviewClipNotice
 import moe.ouom.neriplayer.core.player.host.PlayerFeedback
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -158,7 +145,7 @@ private fun PlayerManager.volumeWhileAudioRouteMuted(volume: Float): Float {
 internal fun PlayerManager.clearAudioRouteMuteSuppression(reason: String) {
     clearAudioRouteMuteSuppression(
         reason = reason,
-        preserveExplicitRestore = shouldMuteListenTogetherListenerForAudioRouteLoss()
+        preserveExplicitRestore = false
     )
 }
 
@@ -204,7 +191,7 @@ internal fun PlayerManager.suppressPlaybackForAudioRouteLoss(reason: String) {
     if (!isPlayerInitialized()) return
     runPlayerActionOnMainThread {
         if (!isPlayerInitialized()) return@runPlayerActionOnMainThread
-        val requiresExplicitRestore = shouldMuteListenTogetherListenerForAudioRouteLoss()
+        val requiresExplicitRestore = false
         val interruptedStart = volumeFadeJob?.isActive == true || isPendingMediaLoadActive()
         cancelVolumeFade(resetToFull = false)
         val currentVolume = runCatching { player.volume.coerceIn(0f, 1f) }.getOrDefault(1f)
@@ -293,18 +280,8 @@ internal fun PlayerManager.restorePlaybackAfterTransientAudioRouteLoss(reason: S
 }
 
 internal fun PlayerManager.pauseForAudioRouteLoss(reason: String) {
-    if (shouldMuteListenTogetherListenerForAudioRouteLoss()) {
-        NPLogger.d(
-            "NERI-PlayerManager",
-            "pauseForAudioRouteLoss(): keep Listen Together listener playing silently, reason=$reason, currentSong=${_currentSongFlow.value?.name}"
-        )
-        return
-    }
     _playWhenReadyFlow.value = false
     _isPlayingFlow.value = false
-    if (lyriconEnabled) {
-        LyriconManager.setPlaybackState(false)
-    }
     syncPlaybackControlPlayingState()
     pauseImpl(
         forcePersist = false,
@@ -356,10 +333,7 @@ private fun PlayerManager.persistPausedPlaybackState(
 internal fun PlayerManager.preparePlayerForManagedStart(plan: PlaybackStartPlan) {
     if (!isPlayerInitialized()) return
     cancelVolumeFade()
-    val effectivePlan = resolveEffectivePlaybackStartPlan(
-        plan = plan,
-        usbExclusivePlaybackEnabled = usbExclusivePlaybackEnabled
-    )
+    val effectivePlan = plan
     NPLogger.d(
         "NERI-PlayerManager",
         "preparePlayerForManagedStart: useFadeIn=${effectivePlan.useFadeIn}, fadeDurationMs=${effectivePlan.fadeDurationMs}, initialVolume=${effectivePlan.initialVolume}, currentSong=${_currentSongFlow.value?.name}"
@@ -424,22 +398,13 @@ internal suspend fun PlayerManager.fadeOutCurrentPlaybackIfNeeded(
 internal fun PlayerManager.startPlayerPlaybackWithFade(plan: PlaybackStartPlan) {
     cancelVolumeFade()
     StartupAudioFocusController.release("playback_start")
-    val effectivePlan = resolveEffectivePlaybackStartPlan(
-        plan = plan,
-        usbExclusivePlaybackEnabled = usbExclusivePlaybackEnabled
-    )
+    val effectivePlan = plan
     NPLogger.d(
         "NERI-PlayerManager",
         "startPlayerPlaybackWithFade: useFadeIn=${effectivePlan.useFadeIn}, fadeDurationMs=${effectivePlan.fadeDurationMs}, initialVolume=${effectivePlan.initialVolume}, currentSong=${_currentSongFlow.value?.name}"
     )
     runPlayerActionOnMainThread {
         if (!isPlayerInitialized()) return@runPlayerActionOnMainThread
-        if (usbExclusivePlaybackEnabled && !isUsbExclusiveNativePlaybackStable()) {
-            markUsbExclusivePlaybackPreparing(true, "playback_start")
-        }
-        if (!prepareUsbExclusiveRouteForManualPlayback("playback_start")) {
-            return@runPlayerActionOnMainThread
-        }
         applyAudioFocusPolicyOnMainThread()
         player.volume = volumeWhileAudioRouteMuted(effectivePlan.initialVolume)
         player.playWhenReady = true
@@ -469,7 +434,6 @@ internal fun PlayerManager.startPlayerPlaybackWithFade(plan: PlaybackStartPlan) 
 
 internal fun PlayerManager.resolveCurrentPlaybackStartPlan(
     useTrackTransitionFade: Boolean = false,
-    useUsbTransitionProtection: Boolean = false,
     forceStartupProtectionFade: Boolean = false
 ): PlaybackStartPlan {
     return resolveManagedPlaybackStartPlan(
@@ -477,7 +441,6 @@ internal fun PlayerManager.resolveCurrentPlaybackStartPlan(
         playbackFadeInDurationMs = playbackFadeInDurationMs,
         playbackCrossfadeInDurationMs = playbackCrossfadeInDurationMs,
         useTrackTransitionFade = useTrackTransitionFade,
-        useUsbTransitionProtection = useUsbTransitionProtection,
         forceStartupProtectionFade = forceStartupProtectionFade
     )
 }
@@ -496,27 +459,6 @@ internal fun PlayerManager.playPlaylistImpl(
         return
     }
     val targetSong = songs.getOrNull(startIndex.coerceIn(0, songs.lastIndex)) ?: songs.first()
-    if (shouldBlockLocalRoomControl(commandSource) ||
-        shouldBlockLocalSongSwitch(targetSong, commandSource)
-    ) {
-        return
-    }
-    if (requestUsbExclusiveLoudPlaybackConfirmation(
-            commandSource = commandSource,
-            bypassWarning = bypassLoudVolumeWarning,
-            continuePlayback = {
-                playPlaylistImpl(
-                    songs = songs,
-                    startIndex = startIndex,
-                    commandSource = commandSource,
-                    bypassLoudVolumeWarning = true,
-                    localPlaylistId = localPlaylistId
-                )
-            }
-        )
-    ) {
-        return
-    }
     NPLogger.d(
         "NERI-PlayerManager",
         "playPlaylist: size=${songs.size}, requestedStart=$startIndex, resolvedStart=${startIndex.coerceIn(0, songs.lastIndex)}, source=$commandSource, target=${targetSong.name}, stack=[${debugStackHint()}]"
@@ -581,13 +523,10 @@ internal fun PlayerManager.playAtIndex(
         requestedPositionMs = resumePositionMs,
         allowRememberedPosition = allowRememberedLongFormPosition
     )
-    val useUsbTransitionProtection = usbExclusivePlaybackEnabled &&
-        (player.isPlaying || player.playWhenReady)
     NPLogger.d(
         "NERI-PlayerManager",
             "playAtIndex: index=$index, song=${song.name}, resumePositionMs=$resolvedResumePositionMs, " +
-            "transitionFade=$useTrackTransitionFade, usbTransitionProtection=" +
-            "$useUsbTransitionProtection, source=$commandSource, " +
+            "transitionFade=$useTrackTransitionFade, source=$commandSource, " +
             "forceStartupProtectionFade=$forceStartupProtectionFade, " +
             "nextToken=${playbackRequestToken + 1}, stack=[${debugStackHint()}]"
     )
@@ -602,14 +541,13 @@ internal fun PlayerManager.playAtIndex(
     val previousSong = _currentSongFlow.value
     val retainCurrentAudioInfo = commandSource == PlaybackCommandSource.REMOTE_SYNC &&
         previousSong?.sameIdentityAs(song) == true
-    setCurrentSongForPlayback(song, syncLyricon = false)
+    setCurrentSongForPlayback(song)
     _currentMediaUrl.value = null
     if (!retainCurrentAudioInfo) {
         _currentPlaybackAudioInfo.value = null
     }
     currentMediaUrlResolvedAtMs = 0L
     updateResumePlaybackRequested(!startPaused)
-    clearUsbExclusiveInterruptedPlaybackIntent("play_at_index")
     clearRestoredPlayback()
     scheduleStatePersist(
         positionMs = resolvedResumePositionMs,
@@ -625,7 +563,7 @@ internal fun PlayerManager.playAtIndex(
     resumeLongFormWhenHistoryLoads(song, allowRememberedLongFormPosition, requestToken)
     BiliSponsorBlockPlaybackController.onPlaybackRequestStarted(song, requestToken)
     BiliVideoSkipPlaybackController.onPlaybackRequestStarted(song, requestToken)
-    if (isBiliTrack(song) && !isListenTogetherActive()) {
+    if (isBiliTrack(song)) {
         BiliVideoSkipPlaybackController.prepareActiveBiliTrackTarget(
             song = song,
             requestToken = requestToken,
@@ -655,11 +593,7 @@ internal fun PlayerManager.playAtIndex(
                 shouldApplyResolvedMedia(requestToken, playbackRequestToken) && isActive
             }
         )
-        val result = mergeListenTogetherFallbackResult(
-            localResult = localResult,
-            listenTogetherFallback = listenTogetherFallbackResult(song),
-            preferredQualityKey = listenTogetherPreferredQualityKey(song)
-        )
+        val result = localResult
         if (!shouldApplyResolvedMedia(requestToken, playbackRequestToken) || !isActive) {
             NPLogger.d(
                 "NERI-PlayerManager",
@@ -679,19 +613,14 @@ internal fun PlayerManager.playAtIndex(
                 }
 
                 fadeOutCurrentPlaybackIfNeeded(
-                    enabled = useTrackTransitionFade || useUsbTransitionProtection,
-                    fadeOutDurationMs = if (useUsbTransitionProtection) {
-                        USB_TRACK_TRANSITION_PROTECTION_FADE_DURATION_MS
-                    } else {
-                        playbackCrossfadeOutDurationMs
-                    }
+                    enabled = useTrackTransitionFade,
+                    fadeOutDurationMs = playbackCrossfadeOutDurationMs
                 )
                 if (!shouldApplyResolvedMedia(requestToken, playbackRequestToken) || !isActive) {
                     return@launch
                 }
 
                 var appliedResolvedMedia = false
-                var switchedToAuthoritativeStreamWait = false
                 withContext(Dispatchers.Main) {
                     if (!shouldApplyResolvedMediaSideEffects(
                             requestGeneration = requestToken,
@@ -701,27 +630,8 @@ internal fun PlayerManager.playAtIndex(
                     ) {
                         return@withContext
                     }
-                    if (
-                        shouldAwaitListenTogetherSharedStreamFallback(
-                            song = song,
-                            localResolutionRequiresSharedStream = result.isPreviewClip
-                        )
-                    ) {
-                        switchedToAuthoritativeStreamWait = true
-                        stopCurrentPlaybackForListenTogetherAwaitingStream()
-                        return@withContext
-                    }
                     result.noticeMessage?.let { message ->
-                        if (shouldShowListenTogetherPreviewClipNotice(
-                                isPreviewClip = result.isPreviewClip,
-                                listenerAudioLinkSharingActive =
-                                    isListenTogetherAudioLinkFallbackEnabled(),
-                                controllerLinkConfirmedUnavailable =
-                                    isListenTogetherAuthoritativeStreamConfirmedUnavailable(song)
-                            )
-                        ) {
-                            postPlayerEvent(PlayerEvent.ShowNotice(message))
-                        }
+                        postPlayerEvent(PlayerEvent.ShowNotice(message))
                     }
                     maybeUpdateSongDuration(song, result.durationMs ?: 0L)
                     val cacheKey = result.cacheKeyOverride ?: computeCacheKey(song)
@@ -738,11 +648,7 @@ internal fun PlayerManager.playAtIndex(
                     )
                     val selectedCandidate = currentPlaybackCandidate()
                     val selectedUrl = selectedCandidate?.url ?: result.url
-                    val selectedAudioInfo = resolvePlaybackAudioInfoForListenTogetherStreamCandidate(
-                        candidate = selectedCandidate,
-                        resolvedAudioInfo = result.audioInfo,
-                        existingAudioInfo = _currentPlaybackAudioInfo.value
-                    )
+                    val selectedAudioInfo = selectedCandidate?.audioInfo ?: result.audioInfo
                     val selectedMimeType = selectedCandidate?.mimeType ?: result.mimeType
                     val selectedExpectedContentLength =
                         selectedCandidate?.expectedContentLength ?: result.expectedContentLength
@@ -781,7 +687,6 @@ internal fun PlayerManager.playAtIndex(
                         selectedMimeType,
                         allowCustomCacheKey = cacheSynchronization.allowsCustomCacheKey()
                     )
-                    syncLyriconSong(_currentSongFlow.value ?: song)
                     _currentMediaUrl.value = selectedUrl
                     _currentPlaybackAudioInfo.value = selectedAudioInfo
                     updateAudioOffloadPreferences("resolved_stream_source")
@@ -792,8 +697,7 @@ internal fun PlayerManager.playAtIndex(
                     )
                     val startPlan = startPlanOverride ?: resolveCurrentPlaybackStartPlan(
                         useTrackTransitionFade = useTrackTransitionFade,
-                        useUsbTransitionProtection = useUsbTransitionProtection,
-                        forceStartupProtectionFade = forceStartupProtectionFade &&
+                                        forceStartupProtectionFade = forceStartupProtectionFade &&
                             resolvedResumePositionMs > 0L
                     )
                     preparePlayerForManagedStart(startPlan)
@@ -823,47 +727,11 @@ internal fun PlayerManager.playAtIndex(
                     }
                     appliedResolvedMedia = true
                 }
-                if (switchedToAuthoritativeStreamWait) {
-                    scheduleStatePersist(
-                        positionMs = resolvedResumePositionMs,
-                        shouldResumePlayback = true
-                    )
-                    return@launch
-                }
                 if (!appliedResolvedMedia) {
                     return@launch
                 }
-                maybeWarmNextYouTubeMusicAfterCurrentResolved()
-            }
-            SongUrlResult.WaitingForAuthoritativeStream -> {
-                withContext(Dispatchers.Main) {
-                    stopCurrentPlaybackForListenTogetherAwaitingStream()
-                }
-                NPLogger.d(
-                    "NERI-PlayerManager",
-                    "Waiting for authoritative listen-together stream: song=${song.name}, stableKey=${song.listenTogetherStableKeyOrNull()}"
-                )
-                scheduleStatePersist(
-                    positionMs = resolvedResumePositionMs,
-                    shouldResumePlayback = true
-                )
             }
             is SongUrlResult.RequiresLogin -> {
-                if (
-                    shouldAwaitListenTogetherSharedStreamFallback(
-                        song = song,
-                        localResolutionRequiresSharedStream = true
-                    )
-                ) {
-                    withContext(Dispatchers.Main) {
-                        stopCurrentPlaybackForListenTogetherAwaitingStream()
-                    }
-                    scheduleStatePersist(
-                        positionMs = resolvedResumePositionMs,
-                        shouldResumePlayback = true
-                    )
-                    return@launch
-                }
                 withContext(Dispatchers.Main) {
                     playbackFailureRecoveryOwner.onResolutionFailure(
                         requestToken = requestToken,
@@ -874,21 +742,6 @@ internal fun PlayerManager.playAtIndex(
             }
             is SongUrlResult.Failure -> {
                 if (preserveServerPlaybackForRetry(song, resolvedResumePositionMs, requestToken)) return@launch
-                if (
-                    shouldAwaitListenTogetherSharedStreamFallback(
-                        song = song,
-                        localResolutionRequiresSharedStream = true
-                    )
-                ) {
-                    withContext(Dispatchers.Main) {
-                        stopCurrentPlaybackForListenTogetherAwaitingStream()
-                    }
-                    scheduleStatePersist(
-                        positionMs = resolvedResumePositionMs,
-                        shouldResumePlayback = true
-                    )
-                    return@launch
-                }
                 withContext(Dispatchers.Main) {
                     playbackFailureRecoveryOwner.onResolutionFailure(
                         requestToken = requestToken,
@@ -985,7 +838,7 @@ private suspend fun PlayerManager.publishHydratedLocalPlaybackSong(
             playlist.toMutableList().also { it[index] = hydratedSong }
         } ?: return@publish false
         if (currentSong != null) {
-            setCurrentSongForPlayback(updated.playlist[index], syncLyricon = false)
+            setCurrentSongForPlayback(updated.playlist[index])
         }
         true
     }
@@ -1014,21 +867,6 @@ internal fun PlayerManager.enterPendingMediaLoad(requestedPositionMs: Long) {
     _playbackPositionMs.value = action.positionMs
 }
 
-private fun PlayerManager.maybeWarmNextYouTubeMusicAfterCurrentResolved() {
-    val currentSong = _currentSongFlow.value ?: return
-    if (!isYouTubeMusicTrack(currentSong) || currentMediaUrlResolvedAtMs <= 0) {
-        return
-    }
-    val nextStartIndex = currentIndex + 1
-    if (nextStartIndex !in currentPlaylist.indices) {
-        return
-    }
-    prefetchYouTubeQueueWindow(
-        playlist = currentPlaylist,
-        startIndex = nextStartIndex,
-        source = "after_current_resolved"
-    )
-}
 
 internal fun PlayerManager.playBiliVideoPartsImpl(
     videoInfo: VideoBasicInfo,
@@ -1053,25 +891,6 @@ internal fun PlayerManager.playImpl(
 ) {
     ensureInitialized()
     if (!initialized) return
-    if (commandSource == PlaybackCommandSource.LOCAL && requestListenTogetherSafetyPauseResume()) {
-        return
-    }
-    if (commandSource == PlaybackCommandSource.LOCAL && shouldBlockLocalRoomControl(commandSource)) return
-    if (requestUsbExclusiveLoudPlaybackConfirmation(
-            commandSource = commandSource,
-            bypassWarning = bypassLoudVolumeWarning,
-            continuePlayback = {
-                playImpl(
-                    commandSource = commandSource,
-                    bypassLoudVolumeWarning = true,
-                    allowFadeIn = allowFadeIn,
-                    resumePositionOverrideMs = resumePositionOverrideMs
-                )
-            }
-        )
-    ) {
-        return
-    }
     if (isPendingMediaLoadActive() && playJob?.isActive == true) {
         val action = resolvePendingPlayAction(pendingLoadActive = true)
         cancelPendingPauseRequest(resetVolumeToFull = true)
@@ -1101,9 +920,6 @@ internal fun PlayerManager.playImpl(
     suppressAutoResumeForCurrentSession = false
     PlaybackNetworkResumeOwner.disarm("play")
     updateResumePlaybackRequested(true)
-    if (!usbExclusivePlaybackEnabled) {
-        clearUsbExclusiveInterruptedPlaybackIntent("manual_play")
-    }
     val song = _currentSongFlow.value
     val preparedInPlayer = isPreparedInPlayer()
     NPLogger.d(
@@ -1120,7 +936,7 @@ internal fun PlayerManager.playImpl(
             }
             if (
                 ageMs >= MEDIA_URL_STALE_MS ||
-                YouTubeSeekRefreshPolicy.shouldRefreshUrlBeforeResume(song, url)
+                false
             ) {
                 refreshCurrentSongUrl(
                     resumePositionMs = player.currentPosition,
@@ -1259,8 +1075,6 @@ internal fun PlayerManager.pauseImpl(
 ) {
     ensureInitialized()
     if (!initialized) return
-    val internalUsbTransition = debugReason.startsWith("usb_toggle_")
-    if (!internalUsbTransition && shouldBlockLocalRoomControl(commandSource)) return
     clearRestoredPlayback()
     if (isPendingMediaLoadActive()) {
         val action = resolvePendingPauseAction(
@@ -1276,9 +1090,6 @@ internal fun PlayerManager.pauseImpl(
                 "pending_pause:$debugReason"
             )
         }
-        if (!internalUsbTransition) {
-            clearUsbExclusiveInterruptedPlaybackIntent("pending_pause:$debugReason")
-        }
         playbackRequestToken += 1
         playJob?.cancel()
         playJob = null
@@ -1292,9 +1103,6 @@ internal fun PlayerManager.pauseImpl(
                 player.stop()
             }
             _playerPlaybackStateFlow.value = Player.STATE_IDLE
-        }
-        if (lyriconEnabled) {
-            LyriconManager.setPlaybackState(false)
         }
         clearAudioRouteMuteSuppression(
             reason = debugReason,
@@ -1324,13 +1132,10 @@ internal fun PlayerManager.pauseImpl(
     cancelPlaybackStartupWatchdog(reason = debugReason)
     updateResumePlaybackRequested(false)
     PlaybackTransitionWakeLock.release(playbackRequestToken, "pause:$debugReason")
-    if (!internalUsbTransition) {
-        clearUsbExclusiveInterruptedPlaybackIntent("pause:$debugReason")
-    }
     playbackRequestToken += 1
     playJob?.cancel()
     playJob = null
-    val effectiveAllowFadeOut = allowFadeOut && !shouldBypassUsbExclusivePauseFade(debugReason)
+    val effectiveAllowFadeOut = allowFadeOut
     val pauseVolumePlan = resolvePauseVolumePlan(
         allowFadeOut = effectiveAllowFadeOut,
         preserveMutedVolume = preserveMutedVolume,
@@ -1385,17 +1190,6 @@ internal fun PlayerManager.pauseImpl(
     )
 }
 
-private fun PlayerManager.shouldBypassUsbExclusivePauseFade(debugReason: String): Boolean {
-    if (!usbExclusivePlaybackEnabled && !debugReason.contains("usb", ignoreCase = true)) {
-        return false
-    }
-    val pathState = UsbExclusiveAudioPathTracker.state.value
-    return pathState.effectivePath == UsbExclusiveAudioPathState.EFFECTIVE_NATIVE_USB ||
-        pathState.fallbackReason?.contains("native", ignoreCase = true) == true ||
-        pathState.fallbackReason?.contains("usb", ignoreCase = true) == true ||
-        debugReason.contains("usb", ignoreCase = true)
-}
-
 private fun PlayerManager.pauseInternal(
     forcePersist: Boolean,
     resetVolumeBeforePause: Boolean,
@@ -1421,7 +1215,6 @@ private fun PlayerManager.pauseInternal(
     )
     player.playWhenReady = false
     pausePlayerOutput(flushPlayerOutput)
-    pauseLyriconIfEnabled()
     syncPlaybackStatsPlayingState(
         playing = false,
         reason = debugReason
@@ -1461,10 +1254,6 @@ private fun PlayerManager.pausePlayerOutput(flushPlayerOutput: Boolean) {
     } else {
         player.pause()
     }
-}
-
-private fun PlayerManager.pauseLyriconIfEnabled() {
-    if (lyriconEnabled) LyriconManager.setPlaybackState(false)
 }
 
 private fun PlayerManager.flushShortLocalSongIfNeeded(
@@ -1549,8 +1338,7 @@ private fun PlayerManager.acceptSeekCommand(commandSource: PlaybackCommandSource
     return allowsLocalRoomSeek(commandSource)
 }
 
-private fun PlayerManager.allowsLocalRoomSeek(commandSource: PlaybackCommandSource): Boolean =
-    !shouldBlockLocalRoomControl(commandSource)
+private fun PlayerManager.allowsLocalRoomSeek(commandSource: PlaybackCommandSource): Boolean = true
 
 private data class PreparedPlaybackSeek(
     val song: SongItem?,
@@ -1566,13 +1354,7 @@ private fun PlayerManager.preparePlaybackSeek(positionMs: Long): PreparedPlaybac
     val currentPositionMs = player.currentPosition.coerceAtLeast(0L)
     val knownDurationMs = knownSeekDuration(currentSong)
     val shouldExpediteYouTubeSeekRecovery =
-        YouTubeSeekRefreshPolicy.shouldUseExpeditedRecoveryAfterSeek(
-            song = currentSong,
-            currentUrl = currentUrl,
-            previousPositionMs = currentPositionMs,
-            targetPositionMs = positionMs,
-            durationMs = knownDurationMs
-        )
+false
     val shouldRefreshYouTubeUrlBeforeSeek = shouldRefreshYouTubeUrlForSeek(
         currentSong,
         currentUrl,
@@ -1609,7 +1391,7 @@ private fun shouldRefreshYouTubeUrlForSeek(
     expeditedRecovery: Boolean
 ): Boolean {
     if (expeditedRecovery) return true
-    return YouTubeSeekRefreshPolicy.shouldRefreshUrlBeforeSeek(song, currentUrl)
+    return false
 }
 
 private fun PlayerManager.knownSeekDuration(song: SongItem?): Long =
@@ -1662,9 +1444,6 @@ private fun PlayerManager.seekPlayerIfReady(positionMs: Long, action: SeekExecut
 }
 
 private fun PlayerManager.syncSeekOutputs(positionMs: Long) {
-    if (lyriconEnabled) {
-        LyriconManager.setPosition(positionMs)
-    }
     updateExternalBluetoothLyricLine(positionMs)
     playbackStatsOwner.onManualSeek(positionMs)
     _playbackPositionMs.value = positionMs
@@ -1756,7 +1535,6 @@ private fun PlayerManager.publishProgressPosition(positionMs: Long) {
     reportRuntimeProgressIfAdvanced()
     val durationMs = readProgressDuration()
     if (applyProgressAutoSkipIfNeeded(positionMs, durationMs)) return
-    updateLyriconProgressIfEnabled(positionMs, durationMs)
     updateExternalBluetoothLyricLine(positionMs)
     maybePersistPlaybackProgress(positionMs)
     maybePersistLongFormPlaybackProgress(positionMs)
@@ -1804,21 +1582,10 @@ private fun PlayerManager.applyProgressAutoSkipIfNeeded(positionMs: Long, durati
     val skip = playbackAutoSkipPolicy.resolve(
         song = _currentSongFlow.value,
         positionMs = positionMs,
-        durationMs = durationMs,
-        listenTogetherActive = isListenTogetherActive()
+        durationMs = durationMs
     ) ?: return false
     applyPlaybackAutoSkip(skip, positionMs)
     return true
-}
-
-private fun PlayerManager.updateLyriconProgressIfEnabled(positionMs: Long, durationMs: Long) {
-    if (!lyriconEnabled) return
-    // 与高级歌词同源: 进度环原始媒体位置, 显示 lead 在 LyriconManager 内处理
-    LyriconManager.updatePlaybackProgress(
-        positionMs = positionMs,
-        durationMs = durationMs,
-        speed = playbackSoundConfig.speed,
-    )
 }
 
 private fun PlayerManager.maybeReportProgressStats(positionMs: Long) {
@@ -1938,7 +1705,6 @@ private fun PlayerManager.stopPlayerForQueuePreservation() {
     runCatching { player.stop() }
     runCatching { player.clearMediaItems() }
     _isPlayingFlow.value = false
-    pauseLyriconIfEnabled()
     _playWhenReadyFlow.value = false
     _playerPlaybackStateFlow.value = Player.STATE_IDLE
     clearPendingSeekPosition()

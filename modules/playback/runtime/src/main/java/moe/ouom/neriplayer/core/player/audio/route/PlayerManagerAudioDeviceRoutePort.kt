@@ -12,17 +12,10 @@ import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.player.audio.isBluetoothOutputType
 import moe.ouom.neriplayer.core.player.audio.isUsbOutputType
-import moe.ouom.neriplayer.core.player.debug.UsbExclusiveDebugLogger
-import moe.ouom.neriplayer.core.player.lifecycle.applyUsbExclusivePlaybackPolicy
-import moe.ouom.neriplayer.core.player.lifecycle.scheduleUsbExclusivePlaybackResumeAfterDeviceAttach
-import moe.ouom.neriplayer.core.player.lifecycle.stopPlaybackAfterUsbExclusiveNativeFailure
 import moe.ouom.neriplayer.data.model.playback.AudioDevice
 import moe.ouom.neriplayer.core.player.playback.pauseForAudioRouteLoss
 import moe.ouom.neriplayer.core.player.playback.restorePlaybackAfterTransientAudioRouteLoss
 import moe.ouom.neriplayer.core.player.playback.suppressPlaybackForAudioRouteLoss
-import moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathTracker
-import moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionController
-import moe.ouom.neriplayer.data.model.playback.usb.UsbExclusiveNativeState
 
 internal object PlayerManagerAudioDeviceRoutePort : AudioDeviceRoutePort {
     private fun audioManager(): AudioManager =
@@ -33,12 +26,7 @@ internal object PlayerManagerAudioDeviceRoutePort : AudioDeviceRoutePort {
         isPlaying = PlayerManager._isPlayingFlow.value,
         playWhenReady = PlayerManager._playWhenReadyFlow.value,
         resumeRequested = PlayerManager.resumePlaybackRequested,
-        usbExclusiveEnabled = PlayerManager.usbExclusivePlaybackEnabled,
-        allowMixedPlayback = PlayerManager.allowMixedPlaybackEnabled,
-        stopOnBluetoothDisconnect = PlayerManager.stopOnBluetoothDisconnectEnabled,
-        listenTogetherActive = PlayerManager.isListenTogetherActive(),
-        listenTogetherController = PlayerManager.isCurrentUserControllerInListenTogether(),
-        interruptedUsbPlayback = PlayerManager.usbExclusiveInterruptedPlaybackIntent != null
+        stopOnBluetoothDisconnect = PlayerManager.stopOnBluetoothDisconnectEnabled
     )
 
     override fun ensureInitialized() {
@@ -47,7 +35,7 @@ internal object PlayerManagerAudioDeviceRoutePort : AudioDeviceRoutePort {
 
     override fun readCurrentDevice(): AudioDevice {
         val devices = audioManager().getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        val selected = preferredOutputDevice(devices, PlayerManager.usbExclusivePlaybackEnabled)
+        val selected = preferredOutputDevice(devices)
         if (selected != null) return toAudioDevice(selected)
         return AudioDevice(
             PlayerManager.getLocalizedString(CoreCommonR.string.device_speaker),
@@ -95,55 +83,12 @@ internal object PlayerManagerAudioDeviceRoutePort : AudioDeviceRoutePort {
             .onFailure { NPLogger.w("NERI-PlayerManager", "release(): unregisterAudioDeviceCallback failed", it) }
     }
 
-    override fun logDeviceCallback(reason: String, devices: Array<out AudioDeviceInfo>?) {
-        UsbExclusiveDebugLogger.logAudioDeviceCallback(reason, devices)
-    }
-
-    override fun logSnapshot(reason: String) {
-        UsbExclusiveDebugLogger.logSnapshot(
-            context = PlayerManager.application,
-            audioManager = audioManager(),
-            reason = reason,
-            enabled = PlayerManager.usbExclusivePlaybackEnabled
-        )
-    }
-
-    override fun nativeState(): UsbExclusiveNativeState = UsbExclusiveSessionController.state.value
-    override fun nativeOpenGateReason(): String? = UsbExclusiveSessionController.playerPcmOpenGateReason()
-
-    override fun forceSystemFallback(reason: String) {
-        UsbExclusiveAudioPathTracker.forceSystemFallback(reason)
-    }
-
-    override fun clearForcedSystemFallback() {
-        UsbExclusiveAudioPathTracker.clearForcedSystemFallback()
-    }
-
-    override fun deferNativeOpen(reason: String, delayMs: Long) {
-        UsbExclusiveSessionController.deferPlayerPcmOpen(reason, delayMs)
-    }
-
-    override fun muteListenTogetherListener(): Boolean =
-        PlayerManager.shouldMuteListenTogetherListenerForAudioRouteLoss()
-
     override fun suppressPlayback(reason: String) {
         PlayerManager.suppressPlaybackForAudioRouteLoss(reason)
     }
 
     override fun pausePlayback(reason: String) {
         PlayerManager.pauseForAudioRouteLoss(reason)
-    }
-
-    override fun stopUsbPlayback(reason: String) {
-        PlayerManager.stopPlaybackAfterUsbExclusiveNativeFailure(reason)
-    }
-
-    override fun applyUsbPolicy(reconfigureSink: Boolean) {
-        PlayerManager.applyUsbExclusivePlaybackPolicy(reconfigureAudioSink = reconfigureSink)
-    }
-
-    override fun scheduleUsbResumeAfterAttach(reason: String) {
-        PlayerManager.scheduleUsbExclusivePlaybackResumeAfterDeviceAttach(reason)
     }
 
     override fun restorePlayback(reason: String) {

@@ -4,73 +4,14 @@ package moe.ouom.neriplayer.core.player.playback
 
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.PlayerManager
-import moe.ouom.neriplayer.core.player.currentPositionMsOrZero
-import moe.ouom.neriplayer.core.player.durationMsOrZero
 import moe.ouom.neriplayer.core.player.persistence.scheduleStatePersist
 import moe.ouom.neriplayer.data.model.playback.PlaybackCommandSource
-import moe.ouom.neriplayer.data.model.playback.queue.ListenTogetherTrackFinishPlan
 import moe.ouom.neriplayer.data.model.playback.queue.PlaybackFailureAdvanceAction
 import moe.ouom.neriplayer.data.model.playback.queue.PlayerQueueSnapshot
 import moe.ouom.neriplayer.data.model.playback.queue.QueueNavigationStep
 import moe.ouom.neriplayer.data.model.playback.queue.QueueTrackCompletion
 import moe.ouom.neriplayer.core.player.queue.policy.PlayerQueueNavigationOwner
 import moe.ouom.neriplayer.core.player.queue.policy.failure.resolvePlaybackFailureAdvanceAction
-
-private fun PlayerManager.handleListenTogetherTrackFinishedIfNeeded(): Boolean {
-    if (!canHandleListenTogetherTrackFinish()) return false
-    sendListenTogetherTrackFinish()
-    return true
-}
-
-private fun PlayerManager.canHandleListenTogetherTrackFinish(): Boolean {
-    if (!isListenTogetherActive()) return false
-    return PlayerQueueNavigationOwner.hasSelectedTrack(currentPlaylist.size, currentIndex)
-}
-
-private fun PlayerManager.sendListenTogetherTrackFinish() {
-    val finishPositionMs = PlayerQueueNavigationOwner.trackFinishPosition(
-        song = _currentSongFlow.value,
-        playerDurationMs = player.durationMsOrZero,
-        playerPositionMs = player.currentPositionMsOrZero,
-    )
-    val finishPlan = resolvedListenTogetherFinishPlan()
-    NPLogger.d(
-        "NERI-PlayerManager",
-        "listen together track finished: currentIndex=$currentIndex, nextIndex=${finishPlan.nextIndex}, shouldAdvance=${finishPlan.shouldAdvance}, finishPositionMs=$finishPositionMs"
-    )
-    pause(commandSource = PlaybackCommandSource.REMOTE_SYNC)
-    _playbackPositionMs.value = finishPositionMs
-    emitPlaybackCommand(
-        type = "TRACK_FINISHED",
-        source = PlaybackCommandSource.LOCAL,
-        currentIndex = finishPlan.nextIndex,
-        positionMs = finishPositionMs,
-        shouldPlay = finishPlan.shouldAdvance
-    )
-}
-
-private fun PlayerManager.resolvedListenTogetherFinishPlan(): ListenTogetherTrackFinishPlan {
-    val finishPlan = PlayerQueueNavigationOwner.listenTogetherFinishPlan(
-        queueSize = currentPlaylist.size,
-        currentIndex = currentIndex,
-        repeatMode = repeatModeSetting,
-    )
-    return if (reshuffledListenTogetherFinish(finishPlan)) {
-        finishPlan.copy(nextIndex = currentIndex)
-    } else {
-        finishPlan
-    }
-}
-
-private fun PlayerManager.reshuffledListenTogetherFinish(finishPlan: ListenTogetherTrackFinishPlan): Boolean {
-    if (!finishPlan.shouldAdvance) return false
-    return reshuffleListenTogetherControllerFinish()
-}
-
-private fun PlayerManager.reshuffleListenTogetherControllerFinish(): Boolean {
-    if (!isCurrentUserControllerInListenTogether()) return false
-    return reshuffleCurrentQueueForRepeatAllCycle()
-}
 
 internal fun PlayerManager.handleTrackEnded() {
     clearPendingSeekPosition()
@@ -94,7 +35,6 @@ internal fun PlayerManager.handleTrackEnded() {
 }
 
 private fun PlayerManager.finishTrackEnd(isLastInPlaylist: Boolean) {
-    if (handleListenTogetherTrackFinishedIfNeeded()) return
     finishLocalTrackEnd(isLastInPlaylist)
 }
 
@@ -202,13 +142,7 @@ private fun PlayerManager.mayReshuffleCurrentQueueForRepeatAllCycle(): Boolean =
     PlayerQueueNavigationOwner.mayRepeatAllShuffle(
         shuffleEnabled = player.shuffleModeEnabled,
         repeatMode = repeatModeSetting,
-        listenerCannotControlQueue = listenerCannotControlQueue(),
     )
-
-private fun PlayerManager.listenerCannotControlQueue(): Boolean {
-    if (!isListenTogetherActive()) return false
-    return PlayerQueueNavigationOwner.listenerCannotControlQueue(isCurrentUserControllerInListenTogether())
-}
 
 internal fun PlayerManager.nextImpl(
     force: Boolean = false,
@@ -227,7 +161,6 @@ private fun PlayerManager.requestNextTrack(
     bypassLoudVolumeWarning: Boolean,
     allowRememberedLongFormPosition: Boolean,
 ) {
-    if (shouldBlockLocalRoomControl(commandSource)) return
     val step = PlayerQueueNavigationOwner.nextStep(currentPlaylist.size, currentIndex, repeatModeSetting, force)
     confirmNextTrack(step, force, commandSource, bypassLoudVolumeWarning, allowRememberedLongFormPosition)
 }
@@ -254,14 +187,6 @@ private fun PlayerManager.confirmNextTrackVolume(
     allowRememberedLongFormPosition: Boolean,
 ) {
     logQueueNavigation("next", commandSource)
-    if (requestUsbExclusiveLoudPlaybackConfirmation(
-            commandSource = commandSource,
-            bypassWarning = bypassLoudVolumeWarning,
-            continuePlayback = {
-                nextImpl(force, commandSource, true, allowRememberedLongFormPosition)
-            }
-        )
-    ) return
     applyNextTrack(step, force, commandSource, allowRememberedLongFormPosition)
 }
 
@@ -308,7 +233,6 @@ private fun PlayerManager.requestPreviousTrack(
     commandSource: PlaybackCommandSource,
     bypassLoudVolumeWarning: Boolean,
 ) {
-    if (shouldBlockLocalRoomControl(commandSource)) return
     val targetIndex = PlayerQueueNavigationOwner.previousIndex(currentPlaylist.size, currentIndex, repeatModeSetting)
     confirmPreviousTrack(targetIndex, commandSource, bypassLoudVolumeWarning)
 }
@@ -331,12 +255,6 @@ private fun PlayerManager.confirmPreviousTrackVolume(
     bypassLoudVolumeWarning: Boolean,
 ) {
     logQueueNavigation("previous", commandSource)
-    if (requestUsbExclusiveLoudPlaybackConfirmation(
-            commandSource = commandSource,
-            bypassWarning = bypassLoudVolumeWarning,
-            continuePlayback = { previousImpl(commandSource, true) }
-        )
-    ) return
     applyPreviousTrack(targetIndex, commandSource)
 }
 
@@ -376,7 +294,6 @@ internal fun PlayerManager.cycleRepeatModeImpl(
 }
 
 private fun PlayerManager.cycleRepeatModeIfAllowed(commandSource: PlaybackCommandSource) {
-    if (shouldBlockLocalRoomControl(commandSource)) return
     val previousMode = repeatModeSetting
     val newMode = PlayerQueueNavigationOwner.nextRepeatMode(previousMode)
     repeatModeSetting = newMode
@@ -405,7 +322,6 @@ internal fun PlayerManager.setShuffleImpl(
 }
 
 private fun PlayerManager.setShuffleIfAllowed(enabled: Boolean, commandSource: PlaybackCommandSource) {
-    if (shouldBlockLocalRoomControl(commandSource)) return
     applyShuffleRequest(enabled, commandSource)
 }
 
@@ -453,40 +369,4 @@ private fun PlayerManager.updateQueueShuffleMode(enabled: Boolean, commandSource
         return
     }
     publishShuffledCurrentSong(queueStore.setLocalShuffle(enabled, _currentSongFlow.value))
-}
-
-internal fun PlayerManager.applyListenTogetherPlaybackModeImpl(
-    repeatMode: Int?,
-    shuffleEnabled: Boolean?
-) {
-    val update = PlayerQueueNavigationOwner.remoteModeUpdate(
-        currentRepeatMode = repeatModeSetting,
-        currentShuffleEnabled = shuffleModeFlow.value,
-        requestedRepeatMode = repeatMode,
-        requestedShuffleEnabled = shuffleEnabled,
-    ) ?: return
-    applyRemoteRepeatMode(update.repeatMode)
-    applyRemoteShuffleMode(update.shuffleEnabled)
-    scheduleStatePersist()
-}
-
-private fun PlayerManager.applyRemoteRepeatMode(repeatMode: Int?) {
-    if (repeatMode == null) return
-    repeatModeSetting = repeatMode
-    syncRemoteRepeatModeIfInitialized()
-    _repeatModeFlow.value = repeatModeSetting
-}
-
-private fun PlayerManager.syncRemoteRepeatModeIfInitialized() {
-    if (isPlayerInitialized()) syncExoRepeatMode()
-}
-
-private fun PlayerManager.applyRemoteShuffleMode(enabled: Boolean?) {
-    if (enabled == null) return
-    queueStore.setShuffleMode(enabled)
-    syncRemoteShuffleModeIfInitialized(enabled)
-}
-
-private fun PlayerManager.syncRemoteShuffleModeIfInitialized(enabled: Boolean) {
-    if (isPlayerInitialized()) player.shuffleModeEnabled = enabled
 }

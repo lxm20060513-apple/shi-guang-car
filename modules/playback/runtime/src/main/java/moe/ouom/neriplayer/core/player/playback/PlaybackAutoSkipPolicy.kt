@@ -28,10 +28,9 @@ internal class PlaybackAutoSkipPolicy(private val targets: PlaybackAutoSkipTarge
     fun resolve(
         song: SongItem?,
         positionMs: Long,
-        durationMs: Long,
-        listenTogetherActive: Boolean
+        durationMs: Long
     ): PlaybackAutoSkipDecision? {
-        if (song == null || listenTogetherActive) return null
+        if (song == null) return null
         val customPosition = targets.nextCustomPosition(song, positionMs, durationMs)
         if (customPosition != null) {
             return PlaybackAutoSkipDecision(

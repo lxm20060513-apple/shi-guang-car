@@ -2,9 +2,7 @@ package moe.ouom.neriplayer.core.player.audio.output
 
 import moe.ouom.neriplayer.core.player.runtime.transport.PlaybackTransportPort
 import moe.ouom.neriplayer.core.player.runtime.transport.PlaybackTransportSnapshot
-import moe.ouom.neriplayer.core.player.runtime.transport.UsbFocusSnapshot
 
-import moe.ouom.neriplayer.core.player.usb.transport.hasHealthyTransport
 
 import android.os.Looper
 import androidx.core.net.toUri
@@ -13,13 +11,6 @@ import androidx.media3.common.C
 import kotlinx.coroutines.Job
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusController
-import moe.ouom.neriplayer.core.player.debug.UsbExclusiveDebugLogger
-import moe.ouom.neriplayer.core.player.playback.pauseImpl
-import moe.ouom.neriplayer.data.model.playback.PlaybackCommandSource
-import moe.ouom.neriplayer.data.model.playback.usb.UsbExclusiveAudioPathState
-import moe.ouom.neriplayer.core.player.usb.path.UsbExclusiveAudioPathTracker
-import moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionController
-import moe.ouom.neriplayer.core.player.usb.transport.usbRuntimeMetrics
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.local.media.LocalSongSupport
 
@@ -79,38 +70,9 @@ internal object PlayerManagerPlaybackTransportPort : PlaybackTransportPort {
         return scheme in setOf("", "content", "android.resource")
     }
 
-    override fun usbFocusSnapshot(includeHealth: Boolean, includeOpenGate: Boolean): UsbFocusSnapshot {
-        val path = UsbExclusiveAudioPathTracker.state.value
-        val native = UsbExclusiveSessionController.state.value
-        return UsbFocusSnapshot(
-            enabled = PlayerManager.usbExclusivePlaybackEnabled,
-            mixedPlayback = PlayerManager.allowMixedPlaybackEnabled,
-            effectiveNativePath = path.effectivePath == UsbExclusiveAudioPathState.EFFECTIVE_NATIVE_USB,
-            requestedNativePath = path.requestedPath == UsbExclusiveAudioPathState.REQUESTED_NATIVE_USB,
-            sinkPlaying = path.sinkPlaying,
-            fallbackReason = path.fallbackReason,
-            nativeSource = native.source,
-            nativeOpened = native.opened,
-            nativeStreaming = native.streaming,
-            nativeTransitioning = native.transitioning,
-            nativeTransportHealthy = readTransportHealthIfRequested(includeHealth, native.runtimeReport),
-            openGateReason = readOpenGateIfRequested(includeOpenGate)
-        )
-    }
-
-    private fun readTransportHealthIfRequested(includeHealth: Boolean, runtimeReport: String): Boolean {
-        if (!includeHealth) return false
-        return runtimeReport.usbRuntimeMetrics().hasHealthyTransport
-    }
-
-    private fun readOpenGateIfRequested(includeOpenGate: Boolean): String? =
-        if (includeOpenGate) UsbExclusiveSessionController.playerPcmOpenGateReason() else null
+    override fun mixedPlayback(): Boolean = PlayerManager.allowMixedPlaybackEnabled
 
     override fun isMainThread(): Boolean = Looper.myLooper() == Looper.getMainLooper()
-
-    override fun logFocusPolicy(usbEnabled: Boolean, mixedPlayback: Boolean, handleFocus: Boolean) {
-        UsbExclusiveDebugLogger.logFocusPolicy(usbEnabled, mixedPlayback, handleFocus)
-    }
 
     override fun setAudioAttributes(handleFocus: Boolean) {
         val attributes = AudioAttributes.Builder()
@@ -122,7 +84,6 @@ internal object PlayerManagerPlaybackTransportPort : PlaybackTransportPort {
 
     override fun updateForegroundFocusGuard(
         enabled: Boolean,
-        usbEnabled: Boolean,
         mixedPlayback: Boolean,
         transportActive: Boolean
     ) {
@@ -130,19 +91,8 @@ internal object PlayerManagerPlaybackTransportPort : PlaybackTransportPort {
             context = PlayerManager.application,
             enabled = enabled,
             allowMixedPlayback = mixedPlayback,
-            usbExclusivePlayback = usbEnabled,
-            usbExclusiveNativeActive = enabled,
             transportActive = transportActive,
             reason = "apply_audio_focus_policy"
-        )
-    }
-
-    override fun pauseForUsbFocusLoss(change: Int) {
-        PlayerManager.pauseImpl(
-            forcePersist = false,
-            commandSource = PlaybackCommandSource.REMOTE_SYNC,
-            allowFadeOut = false,
-            debugReason = "usb_focus_loss:$change"
         )
     }
 

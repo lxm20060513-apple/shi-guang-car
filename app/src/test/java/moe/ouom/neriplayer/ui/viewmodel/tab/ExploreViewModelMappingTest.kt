@@ -1,0 +1,231 @@
+package moe.ouom.neriplayer.ui.viewmodel.tab
+
+import moe.ouom.neriplayer.data.model.bilibili.video.UgcSeason
+import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
+import moe.ouom.neriplayer.data.model.bilibili.video.VideoStats
+import moe.ouom.neriplayer.platform.search.api.ChartProvider
+import moe.ouom.neriplayer.platform.search.api.HotSearchEntry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.mockito.Mockito.`when`
+
+class ExploreViewModelMappingTest {
+
+    @Test
+    fun `high quality playlists map every entry and upgrade cover urls`() {
+        val playlists = parseExploreHighQualityPlaylists(
+            """
+            {"code":200,"playlists":[
+              {"id":7,"name":"Night","coverImgUrl":"http://p1.music.126.net/a.jpg","playCount":42,"trackCount":12},
+              "not an object",
+              {"id":8,"name":"Day"}
+            ]}
+            """.trimIndent()
+        )
+
+        assertEquals(listOf(7L, 8L), playlists.map { it.id })
+        assertEquals("https://p1.music.126.net/a.jpg", playlists[0].picUrl)
+        assertEquals(42L, playlists[0].playCount)
+        assertEquals(12, playlists[0].trackCount)
+        assertEquals("Day", playlists[1].name)
+        assertEquals(0, playlists[1].trackCount)
+    }
+
+    @Test
+    fun `high quality playlists are empty for an error code or a missing list`() {
+        assertTrue(parseExploreHighQualityPlaylists("""{"code":301,"playlists":[{"id":1}]}""").isEmpty())
+        assertTrue(parseExploreHighQualityPlaylists("""{"code":200}""").isEmpty())
+    }
+
+    @Test
+    fun `linked artist reads the nested data payload`() {
+        val result = parseLinkedNeteaseArtist(
+            raw = """
+                {"data":{"artist":{"id":11,"name":"Singer","cover":"http://img/cover.jpg",
+                "musicSize":30,"albumSize":4}}}
+            """.trimIndent(),
+            fallbackId = 99L,
+            fallbackName = "Artist 99"
+        )
+
+        assertEquals(11L, result.artist.id)
+        assertEquals("Singer", result.artist.name)
+        assertEquals("https://img/cover.jpg", result.picUrl)
+        assertEquals(30, result.musicSize)
+        assertEquals(4, result.albumSize)
+    }
+
+    @Test
+    fun `linked artist falls back through picture fields and blank names`() {
+        val avatarOnly = parseLinkedNeteaseArtist(
+            raw = """{"artist":{"name":" ","picUrl":"","avatar":"http://img/avatar.jpg"}}""",
+            fallbackId = 5L,
+            fallbackName = "Artist 5"
+        )
+        val legacyPicture = parseLinkedNeteaseArtist(
+            raw = """{"artist":{"id":6,"img1v1Url":"https://img/legacy.jpg"}}""",
+            fallbackId = 6L,
+            fallbackName = "Artist 6"
+        )
+        val noPicture = parseLinkedNeteaseArtist(
+            raw = """{"artist":{"id":7,"name":"Quiet"}}""",
+            fallbackId = 7L,
+            fallbackName = "Artist 7"
+        )
+
+        assertEquals(5L, avatarOnly.artist.id)
+        assertEquals("Artist 5", avatarOnly.artist.name)
+        assertEquals("https://img/avatar.jpg", avatarOnly.picUrl)
+        assertEquals("Artist 6", legacyPicture.artist.name)
+        assertEquals("https://img/legacy.jpg", legacyPicture.picUrl)
+        assertEquals("Quiet", noPicture.artist.name)
+        assertNull(noPicture.picUrl)
+    }
+
+    @Test
+    fun `linked artist without an artist object uses the fallback identity`() {
+        val result = parseLinkedNeteaseArtist(
+            raw = """{"data":{}}""",
+            fallbackId = 3L,
+            fallbackName = "Artist 3"
+        )
+
+        assertEquals(3L, result.artist.id)
+        assertEquals("Artist 3", result.artist.name)
+        assertNull(result.picUrl)
+        assertEquals(0, result.musicSize)
+        assertEquals(0, result.albumSize)
+    }
+
+
+
+    @Test
+    fun `collection share falls back to the uploader when the season owner is unknown`() {
+        val target = videoInfo(
+            ownerMid = 100L,
+            ugcSeason = UgcSeason(id = 9L, mid = 0L, title = "Season")
+        ).toExploreLinkCollectionTarget(collectionShare())
+
+        assertEquals(ExploreLinkTarget.BiliCollection(ownerMid = 100L, seasonId = 9L), target)
+    }
+
+    @Test
+    fun `collection share without any owner or season cannot open a collection`() {
+        val noOwner = videoInfo(
+            ownerMid = 0L,
+            ugcSeason = UgcSeason(id = 9L, mid = 0L, title = "Season")
+        ).toExploreLinkCollectionTarget(collectionShare())
+        val noSeason = videoInfo(ownerMid = 100L, ugcSeason = null)
+            .toExploreLinkCollectionTarget(collectionShare())
+
+        assertNull(noOwner)
+        assertNull(noSeason)
+    }
+
+    private fun collectionShare() = ExploreLinkTarget.BiliVideo(
+        bvid = "BV1V4m2BMEWN",
+        isCollectionShare = true
+    )
+
+    private fun videoInfo(ownerMid: Long, ugcSeason: UgcSeason?) = VideoBasicInfo(
+        aid = 1L,
+        bvid = "BV1V4m2BMEWN",
+        title = "Video",
+        coverUrl = "",
+        desc = "",
+        durationSec = 30,
+        ownerMid = ownerMid,
+        ownerName = "Uploader",
+        ownerFace = "",
+        stats = VideoStats(
+            view = 0L,
+            danmaku = 0L,
+            reply = 0L,
+            favorite = 0L,
+            coin = 0L,
+            share = 0L,
+            like = 0L
+        ),
+        pages = emptyList(),
+        ugcSeason = ugcSeason
+    )
+}
+
+/** 探索页平台能力表 + 热搜去重：不支持的入口不渲染、重复 chip 不崩 LazyRow。 */
+class ExploreSourceCapabilityTest {
+
+    @Test
+    fun `migu exposes browse only`() {
+        assertEquals(
+            setOf(ExploreCapability.BROWSE),
+            exploreSourceCapabilities(SearchSource.MIGU)
+        )
+        assertFalse(exploreSourceSupports(SearchSource.MIGU, ExploreCapability.SEARCH))
+        assertFalse(exploreSourceSupports(SearchSource.MIGU, ExploreCapability.HOT_SEARCH))
+    }
+
+    @Test
+    fun `hot search only for netease qq and kugou`() {
+        listOf(
+            SearchSource.NETEASE,
+            SearchSource.QQ_MUSIC,
+            SearchSource.KUGOU
+        ).forEach { source ->
+            assertTrue(exploreSourceSupports(source, ExploreCapability.HOT_SEARCH))
+            assertTrue(exploreSourceSupports(source, ExploreCapability.BROWSE))
+        }
+        listOf(
+            SearchSource.QISHUI,
+            SearchSource.KUWO,
+            SearchSource.MIGU,
+            SearchSource.BILIBILI,
+            SearchSource.LINK_RECOGNITION
+        ).forEach { source ->
+            assertFalse(exploreSourceSupports(source, ExploreCapability.HOT_SEARCH))
+        }
+    }
+
+    @Test
+    fun `every browse platform has browse and bili links have search only`() {
+        listOf(
+            SearchSource.NETEASE,
+            SearchSource.QQ_MUSIC,
+            SearchSource.KUGOU,
+            SearchSource.QISHUI,
+            SearchSource.KUWO,
+            SearchSource.MIGU
+        ).forEach { source ->
+            assertTrue(exploreSourceSupports(source, ExploreCapability.BROWSE))
+        }
+        listOf(
+            SearchSource.BILIBILI,
+            SearchSource.LINK_RECOGNITION
+        ).forEach { source ->
+            assertTrue(exploreSourceSupports(source, ExploreCapability.SEARCH))
+            assertFalse(exploreSourceSupports(source, ExploreCapability.BROWSE))
+        }
+    }
+
+    @Test
+    fun `duplicate hot search titles collapse to one while order is kept`() {
+        val entries = listOf(
+            HotSearchEntry(title = "慌啥子嘛", source = ChartProvider.KUGOU),
+            HotSearchEntry(title = "我不难过", source = ChartProvider.KUGOU),
+            HotSearchEntry(title = "慌啥子嘛", source = ChartProvider.KUGOU),
+            HotSearchEntry(title = "慌啥子嘛", source = ChartProvider.NETEASE)
+        )
+        val deduped = dedupeHotSearchEntries(entries)
+        assertEquals(3, deduped.size)
+        assertEquals(
+            listOf("慌啥子嘛", "我不难过", "慌啥子嘛"),
+            deduped.map { it.title }
+        )
+        assertEquals(
+            listOf(ChartProvider.KUGOU, ChartProvider.KUGOU, ChartProvider.NETEASE),
+            deduped.map { it.source }
+        )
+    }
+}

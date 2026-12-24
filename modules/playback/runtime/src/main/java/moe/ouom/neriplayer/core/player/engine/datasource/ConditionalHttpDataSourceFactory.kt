@@ -23,10 +23,8 @@ package moe.ouom.neriplayer.core.player.engine.datasource
  * Created: 2025/8/15
  */
 
-import moe.ouom.neriplayer.platform.youtube.api.auth.normalized
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
-import androidx.media3.datasource.DataSpec
 import android.net.Uri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,14 +32,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.platform.bilibili.auth.BiliCookieRepository
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
-import moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthRepository
-import moe.ouom.neriplayer.data.model.youtube.auth.YOUTUBE_MUSIC_ORIGIN
 import moe.ouom.neriplayer.platform.bilibili.api.stream.isBiliStreamHost
 import moe.ouom.neriplayer.platform.bilibili.api.stream.isBiliStreamUrl
-import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeStreamRequestHeaders
-import moe.ouom.neriplayer.platform.youtube.api.transport.isYouTubeGoogleVideoHost
-import moe.ouom.neriplayer.data.traffic.TrafficStatsRepository
 
 internal fun removeExplicitRangeHeader(headers: Map<String, String>): Map<String, String> {
     return LinkedHashMap<String, String>().apply {
@@ -55,15 +47,13 @@ internal fun removeExplicitRangeHeader(headers: Map<String, String>): Map<String
 
 /**
  * 自定义的 HttpDataSource.Factory:
- * - 按 host/路径动态注入请求头 (B 站 / YouTube 拉流)
+ * - 按 host/路径动态注入请求头 (B 站拉流)
  * - 监听鉴权仓库变化, 实时刷新注入的 Cookie 字符串
  */
 @UnstableApi
 class ConditionalHttpDataSourceFactory(
     private val baseFactory: HttpDataSource.Factory,
-    private val cookieRepo: BiliCookieRepository,
-    private val youtubeAuthRepo: YouTubeAuthRepository,
-    private val trafficStatsRepository: TrafficStatsRepository? = null
+    private val cookieRepo: BiliCookieRepository
 ) : HttpDataSource.Factory {
 
     companion object {
@@ -74,8 +64,6 @@ class ConditionalHttpDataSourceFactory(
 
     @Volatile
     private var latestCookieHeader: String = ""
-    @Volatile
-    private var latestYouTubeAuth: YouTubeAuthBundle = YouTubeAuthBundle()
 
     /**
      * 当前正在播放的流上下文。
@@ -97,11 +85,6 @@ class ConditionalHttpDataSourceFactory(
                 latestCookieHeader = cookies.entries.joinToString("; ") { "${it.key}=${it.value}" }
             }
         }
-        scope.launch {
-            youtubeAuthRepo.authFlow.collect { auth ->
-                latestYouTubeAuth = auth.normalized()
-            }
-        }
     }
 
     override fun createDataSource(): HttpDataSource {
@@ -118,9 +101,6 @@ class ConditionalHttpDataSourceFactory(
                             .setHttpRequestHeaders(headers)
                             .build()
                     }
-                    shouldInjectYouTubeHeaders(dataSpec.uri) -> {
-                        buildYouTubeDataSpec(dataSpec)
-                    }
                     shouldInjectMusicStreamHeaders(dataSpec.uri) -> {
                         val headers = PlatformStreamHeaders.buildMusicStreamHeaders(
                             uri = dataSpec.uri,
@@ -135,15 +115,7 @@ class ConditionalHttpDataSourceFactory(
                 }
             }
         ))
-        val statsRepository = trafficStatsRepository
-        return if (statsRepository != null) {
-            TrafficCountingHttpDataSource(
-                delegate = dataSource,
-                trafficStatsRepository = statsRepository
-            )
-        } else {
-            dataSource
-        }
+        return dataSource
     }
 
     override fun setDefaultRequestProperties(defaultRequestProperties: Map<String, String>): HttpDataSource.Factory {
@@ -151,10 +123,10 @@ class ConditionalHttpDataSourceFactory(
         return this
     }
 
-    /** Server prefetch keeps the same resource/auth/traffic adapters with individually cancellable calls. */
+    /** Server prefetch keeps the same resource/auth adapters with individually cancellable calls. */
     internal fun forServerPrefetch(calls: okhttp3.Call.Factory): ConditionalHttpDataSourceFactory =
         ConditionalHttpDataSourceFactory(androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(calls),
-            cookieRepo, youtubeAuthRepo, trafficStatsRepository)
+            cookieRepo)
 
     fun close() {
         scope.cancel()
@@ -168,17 +140,6 @@ class ConditionalHttpDataSourceFactory(
             (isBiliStreamHost(uri.host.orEmpty()) || isBiliStreamUrl(uri.toString()))
     }
 
-    private fun shouldInjectYouTubeHeaders(uri: Uri): Boolean {
-        val host = uri.host?.lowercase() ?: return false
-        if (!isYouTubeGoogleVideoHost(host)) return false
-        val path = uri.path?.lowercase().orEmpty()
-        val rawUrl = uri.toString().lowercase()
-        return rawUrl.contains("source=youtube") ||
-            rawUrl.contains("/api/manifest/") ||
-            path.contains("/playlist/index.m3u8") ||
-            path.contains("/file/seg.ts") ||
-            rawUrl.contains("/videoplayback")
-    }
 
     /**
      * 是否需要为该 URI 注入音乐平台拉流所需的请求头
@@ -208,31 +169,5 @@ class ConditionalHttpDataSourceFactory(
         return newHeaders
     }
 
-    private fun buildYouTubeHeaders(
-        original: Map<String, String>,
-        streamUrl: String
-    ): Map<String, String> {
-        val refererOrigin = original["Referer"].orEmpty()
-            .removeSuffix("/")
-            .ifBlank { latestYouTubeAuth.origin.ifBlank { YOUTUBE_MUSIC_ORIGIN } }
-        return latestYouTubeAuth.buildYouTubeStreamRequestHeaders(
-            original = original,
-            refererOrigin = refererOrigin,
-            streamUrl = streamUrl
-        )
-    }
 
-    private fun buildYouTubeDataSpec(dataSpec: DataSpec): DataSpec {
-        val streamUrl = dataSpec.uri.toString()
-        // media3 derives the only Range header from DataSpec position and length
-        val headers = removeExplicitRangeHeader(
-            buildYouTubeHeaders(
-                original = dataSpec.httpRequestHeaders,
-                streamUrl = streamUrl
-            )
-        )
-        return dataSpec.buildUpon()
-            .setHttpRequestHeaders(headers)
-            .build()
-    }
 }

@@ -5,7 +5,6 @@ import moe.ouom.neriplayer.platform.subsonic.repository.SubsonicRepository
 import moe.ouom.neriplayer.platform.bilibili.api.client.BiliClient
 import moe.ouom.neriplayer.platform.netease.api.client.NeteaseClient
 import moe.ouom.neriplayer.platform.search.api.client.CloudMusicSearchApi
-import moe.ouom.neriplayer.platform.youtube.api.client.YouTubeMusicClient
 import moe.ouom.neriplayer.platform.bilibili.auth.BiliCookieRepository
 import moe.ouom.neriplayer.platform.netease.auth.NeteaseCookieRepository
 import moe.ouom.neriplayer.data.history.PlayHistoryRepository
@@ -20,9 +19,6 @@ import moe.ouom.neriplayer.data.playlist.usage.LocalPlaylistPlaybackStatsReposit
 import moe.ouom.neriplayer.data.playlist.usage.PlaylistUsageRepository
 import moe.ouom.neriplayer.data.settings.SettingsRepository
 import moe.ouom.neriplayer.data.stats.PlaybackStatsRepository
-import moe.ouom.neriplayer.data.traffic.TrafficStatsRepository
-import moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthRepository
-import moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepository
 import moe.ouom.neriplayer.platform.lxsource.LxSourceRepository
 import okhttp3.OkHttpClient
 
@@ -31,12 +27,9 @@ interface PlayerRepositoryDependencies {
     val settingsRepo: SettingsRepository
     val biliCookieRepo: BiliCookieRepository
     val neteaseCookieRepo: NeteaseCookieRepository
-    val youtubeAuthRepo: YouTubeAuthRepository
     val biliClient: BiliClient
     val neteaseClient: NeteaseClient
-    val youtubeMusicClient: YouTubeMusicClient
     val biliPlaybackRepository: BiliPlaybackRepository
-    val youtubeMusicPlaybackRepository: YouTubeMusicPlaybackRepository
     val biliSponsorBlockRepository: BiliSponsorBlockRepository
     val biliVideoSkipRepository: BiliVideoSkipRepository
     val cloudMusicSearchApi: CloudMusicSearchApi
@@ -48,7 +41,6 @@ interface PlayerRepositoryDependencies {
     val playlistUsageRepo: PlaylistUsageRepository
     val playbackStatsRepo: PlaybackStatsRepository
     val localPlaylistPlaybackStatsRepo: LocalPlaylistPlaybackStatsRepository
-    val trafficStatsRepo: TrafficStatsRepository
     val sharedOkHttpClient: OkHttpClient
     val lxSourceRepository: LxSourceRepository? get() = null
 

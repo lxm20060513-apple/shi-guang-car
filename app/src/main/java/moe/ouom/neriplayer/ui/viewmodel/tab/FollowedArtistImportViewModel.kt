@@ -12,15 +12,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.data.playlist.favorite.FAVORITE_SOURCE_NETEASE_ARTIST
-import moe.ouom.neriplayer.data.playlist.favorite.FAVORITE_SOURCE_YOUTUBE_ARTIST
 import moe.ouom.neriplayer.data.playlist.favorite.FavoriteArtist
 import moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepository
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
 import moe.ouom.neriplayer.platform.netease.mapping.NeteaseFollowedArtistPage
 import moe.ouom.neriplayer.platform.netease.mapping.parseNeteaseFollowedArtists
-import moe.ouom.neriplayer.platform.youtube.api.auth.hasEffectiveAuth
-import moe.ouom.neriplayer.platform.youtube.api.transport.stableYouTubeMusicId
-import moe.ouom.neriplayer.platform.youtube.auth.buildRefreshObserverFingerprint
 import java.io.IOException
 
 enum class FollowedArtistImportError { LOGIN_REQUIRED, ACCOUNT_CHANGED, FAILED }
@@ -61,7 +56,7 @@ class FollowedArtistImportViewModel internal constructor(
 
     fun importArtists(source: String) {
         if (_uiState.value.loading) return
-        if (source != FAVORITE_SOURCE_NETEASE_ARTIST && source != FAVORITE_SOURCE_YOUTUBE_ARTIST) return
+        if (source != FAVORITE_SOURCE_NETEASE_ARTIST) return
         val account = currentAccount(source)
         if (account == null) {
             _uiState.value = FollowedArtistImportUiState(
@@ -100,25 +95,12 @@ class FollowedArtistImportViewModel internal constructor(
 private fun followedArtistAccount(source: String): Any? = when (source) {
     FAVORITE_SOURCE_NETEASE_ARTIST -> AppContainer.neteaseCookieRepo.getCookiesOnce()
         .get("MUSIC_U")?.takeIf { it.isNotBlank() }
-    FAVORITE_SOURCE_YOUTUBE_ARTIST -> youtubeFollowedArtistAccount(AppContainer.youtubeAuthRepo.getAuthOnce())
     else -> null
 }
-
-internal fun youtubeFollowedArtistAccount(bundle: YouTubeAuthBundle): String? =
-    bundle.takeIf { it.hasEffectiveAuth() }?.buildRefreshObserverFingerprint()
 
 private suspend fun loadRemoteFollowedArtists(source: String): List<FavoriteArtist> = when (source) {
     FAVORITE_SOURCE_NETEASE_ARTIST -> loadAllNeteaseFollowedArtists { offset ->
         parseNeteaseFollowedArtists(AppContainer.neteaseClient.getFollowedArtists(offset = offset))
-    }
-    FAVORITE_SOURCE_YOUTUBE_ARTIST -> AppContainer.youtubeMusicClient.getFollowedArtists().map {
-        FavoriteArtist(
-            id = stableYouTubeMusicId(it.browseId),
-            name = it.title,
-            coverUrl = it.coverUrl,
-            browseId = it.browseId,
-            subtitle = it.subtitle
-        )
     }
     else -> throw IllegalArgumentException("Unsupported artist source")
 }

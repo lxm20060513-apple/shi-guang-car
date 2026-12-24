@@ -27,9 +27,8 @@ private fun MediaSessionPlaybackStateSnapshot.hasSamePresentation(
 
 fun buildMediaSessionControlFingerprint(
     favoriteControlFingerprint: Int,
-    floatingLyricsEnabled: Boolean,
 ): Int {
-    return favoriteControlFingerprint * 2 + if (floatingLyricsEnabled) 1 else 0
+    return favoriteControlFingerprint
 }
 
 class MediaSessionPlaybackStateThrottler(

@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.activity.auth.NeteaseQrLoginActivity
-import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsDialog
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextButton
 import moe.ouom.neriplayer.ui.viewmodel.debug.NeteaseAuthViewModel
@@ -126,7 +125,6 @@ internal fun SettingsNeteaseAuthDialogs(
             }
             val defaultBrowserLogin: () -> Unit = {
                 onInlineMsgChange(null)
-                AppContainer.pauseYouTubeBackgroundWebWorkForForegroundLogin()
                 webLoginLauncher.launch(Intent(context, NeteaseQrLoginActivity::class.java))
             }
             defaultBrowserLogin

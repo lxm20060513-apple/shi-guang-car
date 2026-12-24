@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import moe.ouom.neriplayer.ui.haptic.HapticFilledIconButton
+import androidx.compose.material3.FilledIconButton
 
 /**
  * 播放键容器规格。
@@ -120,7 +120,7 @@ internal fun NowPlayingPlayButton(
         Modifier
     }
 
-    HapticFilledIconButton(
+    FilledIconButton(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,

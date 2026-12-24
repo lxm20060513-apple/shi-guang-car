@@ -42,11 +42,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import moe.ouom.neriplayer.ui.haptic.HapticButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.onboarding.StartupOnboardingLayout
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 
 private val DisclaimerCardShape = RoundedCornerShape(16.dp)
 private val DisclaimerControlShape = RoundedCornerShape(12.dp)
@@ -78,7 +78,7 @@ internal fun StartupDisclaimerContent(
                 DisclaimerHeader()
             },
             actions = {
-                HapticButton(
+                Button(
                     onClick = onAgree,
                     enabled = countdown == 0,
                     shape = DisclaimerControlShape,
@@ -116,7 +116,7 @@ internal fun StartupDisclaimerContent(
                     title = stringResource(AppR.string.disclaimer_summary_sync_title),
                     body = stringResource(AppR.string.disclaimer_summary_sync_body)
                 )
-                HapticTextButton(
+                TextButton(
                     onClick = { detailsExpanded = !detailsExpanded },
                     modifier = Modifier.align(Alignment.Start)
                 ) {

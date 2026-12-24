@@ -58,7 +58,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import kotlin.math.max
@@ -239,7 +238,6 @@ internal fun PlaylistFastScrollOverlay(
                         onDragStart = { offset ->
                             val g = geometry
                             if (g.totalItems <= 1) return@detectVerticalDragGestures
-                            context.performHapticFeedback()
                             dragging = true
                             activityTick++
                             val fraction = playlistFastScrollFraction(
@@ -374,7 +372,6 @@ internal fun PlaylistFastScrollOverlay(
                             label = stringResource(CoreCommonR.string.playlist_fast_scroll_top),
                             up = true,
                             onClick = {
-                                context.performHapticFeedback()
                                 scope.launch {
                                     scrollJob?.cancel()
                                     listState.animateScrollToItem(0)
@@ -391,7 +388,6 @@ internal fun PlaylistFastScrollOverlay(
                             label = stringResource(CoreCommonR.string.playlist_fast_scroll_bottom),
                             up = false,
                             onClick = {
-                                context.performHapticFeedback()
                                 scope.launch {
                                     scrollJob?.cancel()
                                     val last = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)

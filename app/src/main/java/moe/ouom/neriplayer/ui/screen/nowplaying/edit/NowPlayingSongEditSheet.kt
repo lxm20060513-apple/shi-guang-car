@@ -113,8 +113,6 @@ import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
 import moe.ouom.neriplayer.lyrics.parser.toEditableLyricsText
 import moe.ouom.neriplayer.ui.viewmodel.NowPlayingViewModel
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.neriSearchFieldShape
@@ -123,6 +121,8 @@ import moe.ouom.neriplayer.ui.screen.nowplaying.lyrics.LyricsEditorSheet
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
 import moe.ouom.neriplayer.util.platform.PHONE_SMALLEST_SCREEN_WIDTH_DP
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -294,7 +294,7 @@ fun EditSongInfoSheet(
                         text = stringResource(CoreCommonR.string.music_edit_info),
                         style = MaterialTheme.typography.titleMedium
                     )
-                    HapticTextButton(
+                    TextButton(
                         onClick = {
                             clearEditSongInfoFocus()
                             onDismiss()
@@ -682,7 +682,7 @@ internal fun editSongActionAvailability(
 private fun EditSongSearchAction(
     enabled: Boolean, fontSize: TextUnit, modifier: Modifier, onClick: () -> Unit
 ) {
-    HapticTextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+    TextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
         Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
         Text(
@@ -696,7 +696,7 @@ private fun EditSongSearchAction(
 private fun EditSongRestoreAction(
     enabled: Boolean, fontSize: TextUnit, modifier: Modifier, onClick: () -> Unit
 ) {
-    HapticTextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+    TextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
         Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
         Text(
@@ -714,7 +714,7 @@ private fun EditSongSaveAction(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
-    HapticTextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+    TextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
         if (isSaving) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
         } else {
@@ -740,7 +740,7 @@ internal fun EditSongEditableTextField(
     placeholder: @Composable (() -> Unit)? = null
 ) {
     val restoreIcon: @Composable () -> Unit = {
-        HapticIconButton(enabled = enabled, onClick = onRestore) {
+        IconButton(enabled = enabled, onClick = onRestore) {
             Icon(Icons.Outlined.Refresh, contentDescription = restoreDescription)
         }
     }
@@ -881,7 +881,7 @@ private fun editSongCoverDescription(canReplaceFromFile: Boolean): String? =
 
 @Composable
 internal fun EditSongLyricsButton(busy: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    HapticTextButton(
+    TextButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth()

@@ -54,9 +54,9 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.common.format.formatFileSize
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledModalBottomSheet as ModalBottomSheet
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 internal enum class LocalCurationScreen {
     CONFIGURE,
@@ -219,7 +219,7 @@ private fun LocalCurationHeader(
                 )
             }
         }
-        HapticIconButton(onClick = onClose) {
+        IconButton(onClick = onClose) {
             Icon(Icons.Filled.Close, contentDescription = stringResource(CoreCommonR.string.cd_close))
         }
     }

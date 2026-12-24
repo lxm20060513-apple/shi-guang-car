@@ -53,11 +53,11 @@ import moe.ouom.neriplayer.ui.component.playback.NowPlayingActionBarShape
 import moe.ouom.neriplayer.ui.component.playback.requiresSurface
 import moe.ouom.neriplayer.ui.component.playback.usesGlassSurface
 import moe.ouom.neriplayer.ui.component.playback.usesLabels
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.screen.nowplaying.LocalNowPlayingLyricsBoundsTransform
 import moe.ouom.neriplayer.ui.screen.nowplaying.PlaybackActionToolbarLayout
 import moe.ouom.neriplayer.ui.screen.nowplaying.rememberAudioDeviceInfo
 import moe.ouom.neriplayer.ui.screen.nowplaying.resolvePlaybackActionToolbarLayout
+import androidx.compose.material3.IconButton
 
 internal data class NowPlayingCoverToolbarLayoutSpec(
     val wideLandscape: Boolean,
@@ -422,7 +422,7 @@ private fun NowPlayingCoverToolbarButton(
         } else {
             Modifier
         }
-        HapticIconButton(
+        IconButton(
             onClick = onClick,
             modifier = modifier
                 .then(
@@ -502,7 +502,7 @@ private fun NowPlayingCoverLyricsButton(
         } else {
             Modifier
         }
-        HapticIconButton(
+        IconButton(
             onClick = onClick,
             enabled = status.lyricsAvailable,
             modifier = modifier

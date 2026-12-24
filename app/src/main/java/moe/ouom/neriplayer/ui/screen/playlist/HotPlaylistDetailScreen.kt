@@ -46,10 +46,11 @@ import moe.ouom.neriplayer.ui.screen.history.stats.StatsPageNavigation
 import moe.ouom.neriplayer.ui.screen.history.stats.rememberStatsPage
 import moe.ouom.neriplayer.data.stats.toPlaybackStatsSongItem
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.screen.history.stats.StatTrackRow
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +78,7 @@ fun HotPlaylistDetailScreen(
             TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    HapticIconButton(onClick = onBack) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(CoreCommonR.string.action_back)
@@ -85,7 +86,7 @@ fun HotPlaylistDetailScreen(
                     }
                 },
                 actions = {
-                    HapticIconButton(
+                    IconButton(
                         enabled = songs.isNotEmpty(),
                         onClick = { onSongClick(songs, 0) }
                     ) {
@@ -113,7 +114,7 @@ fun HotPlaylistDetailScreen(
             }
         } else if (state.failed) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                moe.ouom.neriplayer.ui.haptic.HapticTextButton(onClick = { pageRequest = pageRequest.copy(retry = pageRequest.retry + 1) }) { Text(stringResource(AppR.string.stats_load_failed)) }
+                TextButton(onClick = { pageRequest = pageRequest.copy(retry = pageRequest.retry + 1) }) { Text(stringResource(AppR.string.stats_load_failed)) }
             }
         } else {
             LazyColumn(

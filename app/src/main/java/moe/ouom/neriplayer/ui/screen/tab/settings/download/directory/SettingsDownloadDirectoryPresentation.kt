@@ -28,8 +28,8 @@ import moe.ouom.neriplayer.data.model.download.ManagedLibraryProcessingState
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsDialog
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.MiuixSettingsSectionCard
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 internal fun managedLibraryProcessingTitleId(reason: ManagedLibraryProcessingReason?): Int = when (reason) {
     ManagedLibraryProcessingReason.LEGACY_DATABASE_UPGRADE -> CoreCommonR.string.managed_library_processing_upgrade_title
@@ -334,7 +334,7 @@ private fun DownloadDirectoryCancelPendingChangeButton(
 private fun DownloadDirectorySkipPendingChangeButton(
     port: PendingDownloadDirectoryDialogPort
 ) {
-    HapticTextButton(modifier = Modifier.fillMaxWidth(), onClick = port.onSkip) {
+    TextButton(modifier = Modifier.fillMaxWidth(), onClick = port.onSkip) {
         Text(stringResource(CoreCommonR.string.settings_download_directory_migrate_skip))
     }
 }

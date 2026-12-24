@@ -61,7 +61,6 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.activity.auth.BiliQrLoginActivity
 import moe.ouom.neriplayer.activity.auth.GenericWebLoginActivity
 import moe.ouom.neriplayer.activity.auth.PlatformQrLoginActivity
-import moe.ouom.neriplayer.activity.auth.YouTubeWebLoginActivity
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetDragBlocker
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.InlineMessage
@@ -71,7 +70,6 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsSegmentedTa
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextField
 import moe.ouom.neriplayer.ui.viewmodel.auth.BiliAuthViewModel
-import moe.ouom.neriplayer.ui.viewmodel.auth.YouTubeAuthViewModel
 import moe.ouom.neriplayer.R as AppR
 
 @Composable
@@ -126,7 +124,6 @@ internal fun SettingsBiliAuthDialogs(
             }
             val defaultBrowserLogin: () -> Unit = {
                 onInlineMsgChange(null)
-                AppContainer.pauseYouTubeBackgroundWebWorkForForegroundLogin()
                 webLoginLauncher.launch(Intent(context, BiliQrLoginActivity::class.java))
             }
             defaultBrowserLogin
@@ -148,101 +145,6 @@ internal fun SettingsBiliAuthDialogs(
                 )
             },
             cookieLabel = stringResource(CoreCommonR.string.login_paste_bili_cookie_hint),
-            onBrowserLogin = launchBrowserLogin,
-            onSaveCookie = { rawCookie ->
-                if (rawCookie.isBlank()) {
-                    onInlineMsgChange(UiText.Resource(CoreCommonR.string.auth_cookie_empty))
-                } else {
-                    vm.importCookiesFromRaw(rawCookie)
-                }
-            },
-            requiresCompatibilityStorageWarning = authStorage?.requiresCompatibilityWarning ?: false,
-            isAuthStoragePersistent = authStorage?.isPersistent ?: false,
-            isAuthStorageReady = authStorage != null
-        )
-    }
-
-}
-
-@Composable
-internal fun SettingsYouTubeAuthDialogs(
-    showSheet: Boolean,
-    initialTab: Int,
-    onDismissSheet: () -> Unit,
-    inlineMsg: UiText?,
-    onInlineMsgChange: (UiText?) -> Unit,
-    vm: YouTubeAuthViewModel,
-    showSavedCookieDialog: Boolean = false,
-    onDismissSavedCookieDialog: () -> Unit = {},
-    onOpenSheetAtTab: (Int) -> Unit = {},
-    onLogout: (() -> Unit)? = null,
-    onBrowserLogin: (() -> Unit)? = null
-) {
-    val context = LocalContext.current
-
-    if (showSavedCookieDialog) {
-        SavedCookieActionDialog(
-            title = stringResource(CoreCommonR.string.settings_youtube_saved_cookie_title),
-            message = stringResource(CoreCommonR.string.settings_youtube_saved_cookie_message),
-            onDismiss = onDismissSavedCookieDialog,
-            onContinueLogin = {
-                onDismissSavedCookieDialog()
-                onOpenSheetAtTab(0)
-            },
-            onLogout = {
-                onDismissSavedCookieDialog()
-                onLogout?.invoke()
-            }
-        )
-    }
-
-    if (showSheet) {
-        val authStorage = rememberAuthLoginStorageStatus(SettingsAccountPlatform.YouTube)
-        val launchBrowserLogin: () -> Unit = onBrowserLogin?.let { injectedBrowserLogin ->
-            {
-                onInlineMsgChange(null)
-                injectedBrowserLogin()
-            }
-        } ?: run {
-            val webLoginLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.StartActivityForResult()
-            ) { result ->
-                if (result.resultCode == android.app.Activity.RESULT_OK) {
-                    val json = result.data?.getStringExtra(YouTubeWebLoginActivity.RESULT_AUTH_JSON) ?: "{}"
-                    vm.importAuthFromJson(json)
-                } else {
-                    onInlineMsgChange(UiText.Resource(CoreCommonR.string.settings_cookie_cancelled))
-                }
-            }
-            val defaultBrowserLogin: () -> Unit = {
-                onInlineMsgChange(null)
-                AppContainer.pauseYouTubeBackgroundWebWorkForForegroundLogin()
-                webLoginLauncher.launch(Intent(context, YouTubeWebLoginActivity::class.java))
-            }
-            defaultBrowserLogin
-        }
-
-        SettingsCookieLoginSheet(
-            title = stringResource(CoreCommonR.string.common_youtube),
-            initialTab = initialTab,
-            inlineMsg = inlineMsg?.asString(),
-            onInlineMsgChange = { onInlineMsgChange(null) },
-            onDismiss = onDismissSheet,
-            browserTabLabel = stringResource(CoreCommonR.string.login_browser),
-            browserButtonLabel = stringResource(CoreCommonR.string.login_start_browser),
-            browserHintContent = {
-                Text(
-                    stringResource(CoreCommonR.string.settings_youtube_login_browser_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    stringResource(CoreCommonR.string.settings_youtube_login_browser_warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            cookieLabel = stringResource(CoreCommonR.string.login_paste_youtube_cookie_hint),
             onBrowserLogin = launchBrowserLogin,
             onSaveCookie = { rawCookie ->
                 if (rawCookie.isBlank()) {

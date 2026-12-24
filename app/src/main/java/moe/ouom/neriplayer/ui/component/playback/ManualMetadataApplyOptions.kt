@@ -43,12 +43,12 @@ import moe.ouom.neriplayer.data.model.music.MusicPlatform
 import moe.ouom.neriplayer.data.model.music.SongSearchInfo
 import moe.ouom.neriplayer.data.model.settings.lyrics.LyricSourcePreference
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledAlertDialog
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.screen.nowplaying.lyrics.stringResId
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsCheckbox
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsSwitch
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.NeriMotion
+import androidx.compose.material3.TextButton
 
 internal fun defaultMetadataLyricSources(
     preference: LyricSourcePreference,
@@ -145,7 +145,7 @@ internal fun ManualMetadataApplyOptionsDialog(
             }
         },
         confirmButton = {
-            HapticTextButton(
+            TextButton(
                 enabled = canApply,
                 onClick = { onApply(options.copy(writeLocalMetadata = isLocalSong && options.writeLocalMetadata)) },
                 modifier = Modifier.testTag("metadata-apply-confirm")
@@ -154,7 +154,7 @@ internal fun ManualMetadataApplyOptionsDialog(
             }
         },
         dismissButton = {
-            HapticTextButton(
+            TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.testTag("metadata-apply-cancel")
             ) { Text(stringResource(CoreCommonR.string.action_cancel)) }

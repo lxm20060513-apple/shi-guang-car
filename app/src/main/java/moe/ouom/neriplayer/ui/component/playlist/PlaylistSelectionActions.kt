@@ -21,8 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import moe.ouom.neriplayer.common.R as CoreCommonR
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 @Composable
 internal fun PlaylistSelectionActions(
@@ -38,7 +38,7 @@ internal fun PlaylistSelectionActions(
     onCurateLocalAssets: (() -> Unit)? = null
 ) {
     Row {
-        HapticIconButton(onClick = onToggleSelectAll) {
+        IconButton(onClick = onToggleSelectAll) {
             Icon(
                 imageVector = if (allSelected) {
                     Icons.Filled.CheckBox
@@ -54,7 +54,7 @@ internal fun PlaylistSelectionActions(
                 )
             )
         }
-        HapticIconButton(onClick = onExport, enabled = canExport) {
+        IconButton(onClick = onExport, enabled = canExport) {
             Icon(
                 Icons.AutoMirrored.Outlined.PlaylistAdd,
                 contentDescription = stringResource(CoreCommonR.string.cd_export_playlist)
@@ -84,7 +84,7 @@ private fun PlaylistSelectionMoreMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        HapticIconButton(onClick = { expanded = true }) {
+        IconButton(onClick = { expanded = true }) {
             Icon(Icons.Filled.MoreVert, stringResource(CoreCommonR.string.cd_more_actions))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

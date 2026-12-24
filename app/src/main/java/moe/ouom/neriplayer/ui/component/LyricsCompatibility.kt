@@ -17,7 +17,6 @@ import moe.ouom.neriplayer.data.model.SongItem
 typealias LyricVisualSpec = moe.ouom.neriplayer.ui.component.lyrics.LyricVisualSpec
 typealias WordTiming = moe.ouom.neriplayer.data.model.lyrics.WordTiming
 typealias LyricEntry = moe.ouom.neriplayer.data.model.lyrics.LyricEntry
-typealias LyricSeekHapticFeedback = moe.ouom.neriplayer.ui.component.lyrics.LyricSeekHapticFeedback
 internal typealias LyricsEditorSeed = moe.ouom.neriplayer.data.model.lyrics.LyricsEditorSeed
 internal typealias HeadGlowTarget = moe.ouom.neriplayer.ui.component.lyrics.HeadGlowTarget
 
@@ -423,16 +422,6 @@ fun buildPhoneticLyricEntries(
     moe.ouom.neriplayer.ui.component.lyrics.buildPhoneticLyricEntries(
         rawLyrics = rawLyrics,
         lyrics = lyrics
-    )
-
-@Composable
-fun rememberLyricSeekHapticFeedback(
-    lyrics: List<LyricEntry>,
-    lyricOffsetMs: Long = 0L
-): moe.ouom.neriplayer.ui.component.lyrics.LyricSeekHapticFeedback =
-    moe.ouom.neriplayer.ui.component.lyrics.rememberLyricSeekHapticFeedback(
-        lyrics = lyrics,
-        lyricOffsetMs = lyricOffsetMs
     )
 
 @Composable

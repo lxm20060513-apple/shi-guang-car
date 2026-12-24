@@ -69,7 +69,6 @@ import moe.ouom.neriplayer.ui.feedback.AppFeedback
 import moe.ouom.neriplayer.ui.screen.tab.settings.about.SettingsAboutCardTapOwner
 import moe.ouom.neriplayer.ui.component.navigation.ReportBottomDockScroll
 import moe.ouom.neriplayer.ui.component.overlay.CleanAlertDialog
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.util.platform.tryStartActivity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -79,6 +78,7 @@ import moe.ouom.neriplayer.ui.theme.NeriMotion
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.ui.component.navigation.firstVisibleItemTopPx
 import kotlin.math.abs
+import androidx.compose.material3.TextButton
 
 /*
  * NeriPlayer - A unified Android player for streaming music and videos from multiple online platforms.
@@ -635,7 +635,7 @@ private fun DisclaimerDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(CoreCommonR.string.action_confirm))
             }
         },

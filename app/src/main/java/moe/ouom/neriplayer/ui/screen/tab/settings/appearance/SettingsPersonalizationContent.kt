@@ -447,8 +447,6 @@ internal fun SettingsPersonalizationControlsCard(
     highlightPulse: Int,
     onHighlightFinished: (() -> Unit)?
 ) {
-    val nowPlayingKeepScreenOn by autoSettingsRepository.nowPlayingKeepScreenOnFlow
-        .collectAsState(initial = true)
     val nowPlayingToolbarDockEnabled by autoSettingsRepository.nowPlayingToolbarDockEnabledFlow
         .collectAsState(initial = true)
     val nowPlayingBackgroundFlowEnabled by autoSettingsRepository.nowPlayingBackgroundFlowEnabledFlow
@@ -469,18 +467,6 @@ internal fun SettingsPersonalizationControlsCard(
         MiuixSettingsSectionIntro(
             title = stringResource(CoreCommonR.string.settings_personalization_playback_controls_section),
             description = stringResource(CoreCommonR.string.settings_personalization_playback_controls_section_desc)
-        )
-        PersonalizationSwitchItem(
-            setting = AutoSettingsMetadata.requireSetting(AutoSettingsKeys.NOWPLAYING_KEEP_SCREEN_ON),
-            checked = nowPlayingKeepScreenOn,
-            onCheckedChange = { enabled ->
-                scope.launch { autoSettingsRepository.setNowPlayingKeepScreenOn(enabled) }
-            },
-            enabled = true,
-            supportingContent = null,
-            highlightTargetId = highlightTargetId,
-            highlightPulse = highlightPulse,
-            onHighlightFinished = onHighlightFinished
         )
         ToolbarDockSwitch(
             autoSettingsRepository = autoSettingsRepository,

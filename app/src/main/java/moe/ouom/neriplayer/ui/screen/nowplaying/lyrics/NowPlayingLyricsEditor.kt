@@ -68,7 +68,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -132,7 +131,6 @@ import moe.ouom.neriplayer.platform.youtube.media.isYouTubeMusicSong
 import moe.ouom.neriplayer.data.model.lyrics.LyricsEditorSource
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import moe.ouom.neriplayer.ui.theme.neriSearchFieldColors
@@ -140,6 +138,7 @@ import moe.ouom.neriplayer.ui.theme.neriSearchFieldShape
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.ui.screen.nowplaying.edit.EditSongLyricsDraft
 import moe.ouom.neriplayer.util.format.formatDuration
+import androidx.compose.material3.TextButton
 
 internal class NowPlayingLyricsEditorOwner(
     private val song: SongItem,
@@ -518,7 +517,7 @@ fun LyricsEditorSheet(
             title = { Text(stringResource(CoreCommonR.string.local_song_metadata_write_confirm_title)) },
             text = { Text(stringResource(CoreCommonR.string.local_song_metadata_write_confirm_message)) },
             confirmButton = {
-                HapticTextButton(
+                TextButton(
                     onClick = {
                         showLocalMetadataWriteBackConfirm = false
                         saveLyrics(writeLocalMetadata = true)
@@ -528,7 +527,7 @@ fun LyricsEditorSheet(
                 }
             },
             dismissButton = {
-                HapticTextButton(
+                TextButton(
                     onClick = {
                         showLocalMetadataWriteBackConfirm = false
                         saveLyrics(writeLocalMetadata = false)
@@ -546,7 +545,7 @@ fun LyricsEditorSheet(
             title = { Text(stringResource(CoreCommonR.string.local_lyrics_embedded_overwrite_title)) },
             text = { Text(stringResource(CoreCommonR.string.local_lyrics_embedded_overwrite_message)) },
             confirmButton = {
-                HapticTextButton(
+                TextButton(
                     onClick = {
                         showEmbeddedLyricsOverwriteConfirm = false
                         saveLyrics(writeLocalMetadata = true)
@@ -556,7 +555,7 @@ fun LyricsEditorSheet(
                 }
             },
             dismissButton = {
-                HapticTextButton(
+                TextButton(
                     onClick = { showEmbeddedLyricsOverwriteConfirm = false }
                 ) {
                     Text(stringResource(CoreCommonR.string.action_cancel))
@@ -693,7 +692,7 @@ private fun LyricsEditorHeader(presentation: LyricsEditorHeaderPresentation, act
         } else {
             Column(Modifier.weight(1f)) { LyricsEditorHeaderTitle() }
         }
-        HapticTextButton(
+        TextButton(
             onClick = actions.onDismiss,
             enabled = presentation.actionsEnabled,
             modifier = Modifier.testTag("lyrics-editor-cancel")
@@ -763,7 +762,7 @@ private fun LyricsEditorSongInfo(identity: LyricsEditorSongIdentityPresentation,
 
 @Composable
 private fun LyricsEditorMatchButton(isSaving: Boolean, onMatch: () -> Unit) {
-    HapticTextButton(
+    TextButton(
         onClick = onMatch,
         enabled = !isSaving,
         modifier = Modifier.testTag("lyrics-editor-match"),
@@ -781,17 +780,17 @@ private fun LyricsEditorActions(presentation: LyricsEditorActionPresentation, ac
         modifier = Modifier.fillMaxWidth().testTag("lyrics-editor-actions"),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        HapticTextButton(
+        TextButton(
             onClick = actions.onClear,
             enabled = presentation.enabled,
             modifier = Modifier.weight(1f).testTag("lyrics-editor-clear")
         ) { Text(stringResource(CoreCommonR.string.action_clear), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        HapticTextButton(
+        TextButton(
             onClick = actions.onPaste,
             enabled = presentation.enabled,
             modifier = Modifier.weight(1f).testTag("lyrics-editor-paste")
         ) { Text(stringResource(CoreCommonR.string.action_paste), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        HapticTextButton(
+        TextButton(
             onClick = actions.onSave,
             enabled = presentation.enabled,
             modifier = Modifier.weight(1f).testTag("lyrics-editor-save")
@@ -1023,7 +1022,7 @@ private fun LyricMatchHeader(onDismiss: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        HapticTextButton(onClick = onDismiss, modifier = Modifier.testTag("lyrics-match-cancel")) {
+        TextButton(onClick = onDismiss, modifier = Modifier.testTag("lyrics-match-cancel")) {
             Text(stringResource(CoreCommonR.string.action_cancel), maxLines = 1)
         }
     }
@@ -1089,7 +1088,7 @@ private fun LyricMatchQuery(presentation: LyricMatchQueryPresentation, actions: 
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = actions.onImeSubmit)
         )
-        HapticTextButton(
+        TextButton(
             onClick = actions.onSubmit,
             modifier = Modifier.testTag("lyrics-match-search"),
             enabled = presentation.searchEnabled,
@@ -1245,8 +1244,7 @@ private val lyricMatchSelectableSources = listOf(
     EditableLyricMatchSource.CLOUD_MUSIC,
     EditableLyricMatchSource.QQ_MUSIC,
     EditableLyricMatchSource.LRCLIB,
-    EditableLyricMatchSource.AMLL_TTML,
-    EditableLyricMatchSource.YOUTUBE_MUSIC
+    EditableLyricMatchSource.AMLL_TTML
 )
 
 internal fun EditableLyricMatchSource.stringResId(): Int {

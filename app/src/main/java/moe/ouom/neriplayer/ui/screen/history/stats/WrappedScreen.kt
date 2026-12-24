@@ -54,11 +54,11 @@ import moe.ouom.neriplayer.data.model.stats.PlaybackStatsPeriod
 import moe.ouom.neriplayer.data.model.stats.TrackStat
 import moe.ouom.neriplayer.data.stats.toPlaybackStatsSongItem
 import moe.ouom.neriplayer.ui.feedback.startActivityOrShowUnavailable
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.R as AppR
 import moe.ouom.neriplayer.common.R as CoreCommonR
+import androidx.compose.material3.IconButton
 
 /**
  * 听歌总结页。
@@ -86,7 +86,7 @@ internal fun WrappedScreen(
                 title = { Text(stringResource(AppR.string.wrapped_title)) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
-                    HapticIconButton(onClick = onBack) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(CoreCommonR.string.action_back)
@@ -94,9 +94,9 @@ internal fun WrappedScreen(
                     }
                 },
                 actions = {
-                    HapticIconButton(
+                    IconButton(
                         onClick = {
-                            if (sharing || state.tracks.isEmpty()) return@HapticIconButton
+                            if (sharing || state.tracks.isEmpty()) return@IconButton
                             sharing = true
                             scope.launch {
                                 val result = runCatching {

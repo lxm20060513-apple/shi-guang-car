@@ -41,9 +41,9 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import moe.ouom.neriplayer.data.model.comments.CommentImage
 import moe.ouom.neriplayer.ui.component.overlay.ApplyOverlayWindowNavigationBarPolicy
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 /** 预览大图请求的像素边长。 */
 private const val CommentImagePreviewRequestSizePx = 1440
@@ -196,7 +196,7 @@ internal fun CommentImagePreviewDialog(
                 )
             }
 
-            HapticIconButton(
+            IconButton(
                 onClick = onDismiss,
                 modifier = Modifier
                     .align(Alignment.TopEnd)

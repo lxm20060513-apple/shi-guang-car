@@ -15,9 +15,6 @@ import kotlinx.coroutines.flow.map
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.data.model.auth.SavedCookieAuthState
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthState
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.SettingsPage
 import moe.ouom.neriplayer.ui.screen.tab.settings.state.collectAsStateWithLifecycleCompat
 import moe.ouom.neriplayer.ui.screen.tab.settings.state.formatSyncTime
@@ -43,9 +40,6 @@ private fun accountSavedAtText(savedAt: Long): String =
 internal fun hasValidSavedCookieHealth(state: SavedCookieAuthState): Boolean =
     state == SavedCookieAuthState.Valid
 
-internal fun hasValidYouTubeAuthHealth(state: YouTubeAuthState): Boolean =
-    state == YouTubeAuthState.Valid
-
 internal fun shouldLoadSettingsAccountProfiles(
     screenActive: Boolean,
     settingsVisible: Boolean,
@@ -61,10 +55,8 @@ internal fun SettingsLoginExpandedContent(
     onHighlightFinished: (() -> Unit)? = null
 ) {
     val biliVm = controller.biliVm
-    val youtubeVm = controller.youtubeVm
     val neteaseVm = controller.neteaseVm
     val bili by biliVm.uiState.collectAsStateWithLifecycleCompat()
-    val youtube by youtubeVm.uiState.collectAsStateWithLifecycleCompat()
     val netease by neteaseVm.uiState.collectAsStateWithLifecycleCompat()
     val biliAuthorizationFlow = remember {
         AppContainer.biliCookieRepo.cookieFlow.map { cookies ->
@@ -76,19 +68,9 @@ internal fun SettingsLoginExpandedContent(
             SettingsAccountAuthorizationSnapshot(cookies)
         }.distinctUntilChanged()
     }
-    val youtubeAuthorizationFlow = remember {
-        AppContainer.youtubeAuthRepo.authFlow.map { auth ->
-            SettingsYouTubeAccountAuthorizationSnapshot(auth)
-        }.distinctUntilChanged()
-    }
     val emptyAuthorization = remember { SettingsAccountAuthorizationSnapshot(emptyMap()) }
-    val emptyYouTubeAuthorization = remember { SettingsYouTubeAccountAuthorizationSnapshot(YouTubeAuthBundle()) }
     val biliAuthorization by biliAuthorizationFlow.collectAsStateWithLifecycle(initialValue = emptyAuthorization)
     val neteaseAuthorization by neteaseAuthorizationFlow.collectAsStateWithLifecycle(initialValue = emptyAuthorization)
-    val youtubeAuthorization by youtubeAuthorizationFlow.collectAsStateWithLifecycle(initialValue = emptyYouTubeAuthorization)
-    val youtubeEnabled by AppContainer.settingsRepo.youtubeEnabledFlow.collectAsStateWithLifecycle(
-        initialValue = YouTubeFeatureGate.isEnabled()
-    )
     // QQ / 酷狗 / 酷我：扫码登录 cookie 仓库，collect bundle 驱动状态刷新
     val qqBundle by AppContainer.qqCookieRepo.bundleFlow.collectAsStateWithLifecycle(
         initialValue = AppContainer.qqCookieRepo.getBundleOnce()
@@ -120,10 +102,6 @@ internal fun SettingsLoginExpandedContent(
         request = SettingsAccountProfileRequest(netease.hasSavedCookies, netease.health.savedAt, neteaseAuthorization.identity),
         isActive = isActive
     ) { loadNeteaseAccountProfile(neteaseAuthorization) }
-    val youtubeProfile = rememberSettingsAccountProfile(
-        request = SettingsAccountProfileRequest(youtube.hasSavedAuth, youtubeAuthorization.savedAt, youtubeAuthorization.identity),
-        isActive = isActive && youtubeEnabled
-    ) { loadYouTubeAccountProfile(youtubeAuthorization) }
     val kugouProfile = rememberSettingsAccountProfile(
         request = SettingsAccountProfileRequest(kugouHasSaved, kugouBundle.savedAt, kugouAuthorization.identity),
         isActive = isActive
@@ -133,10 +111,9 @@ internal fun SettingsLoginExpandedContent(
         isActive = isActive
     ) { loadQishuiAccountProfile(qishuiAuthorization) }
 
-    LaunchedEffect(biliVm, youtubeVm, neteaseVm) {
+    LaunchedEffect(biliVm, neteaseVm) {
         biliVm.refreshAuthHealth()
         neteaseVm.refreshAuthHealth()
-        youtubeVm.refreshAuthHealth()
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -157,14 +134,6 @@ internal fun SettingsLoginExpandedContent(
                     savedAtLabel = accountSavedAtText(bili.health.savedAt),
                     profile = biliProfile.profile,
                     profileLoading = biliProfile.loading
-                ),
-                SettingsAccountCardUiState(
-                    platform = SettingsAccountPlatform.YouTube,
-                    hasSavedAuthorization = youtube.hasSavedAuth,
-                    authorizationComplete = hasValidYouTubeAuthHealth(youtube.health.state),
-                    savedAtLabel = accountSavedAtText(youtube.health.savedAt),
-                    profile = youtubeProfile.profile,
-                    profileLoading = youtubeProfile.loading
                 ),
                 SettingsAccountCardUiState(
                     platform = SettingsAccountPlatform.QqMusic,

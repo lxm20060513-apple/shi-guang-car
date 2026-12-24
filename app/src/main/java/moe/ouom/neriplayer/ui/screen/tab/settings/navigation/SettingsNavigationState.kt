@@ -123,7 +123,6 @@ internal class SettingsNavigationState(
     private val pendingNavigationState: MutableState<PendingSettingsSearchNavigation?>,
     private val searchResultsState: State<List<SettingsSearchEntry>>,
     private val dynamicColor: Boolean,
-    private val mobileDataFollowDefaultAudioQuality: Boolean,
     private val hasCustomBackground: Boolean,
     private val cleanStyle: Boolean = false
 ) {
@@ -152,7 +151,6 @@ internal class SettingsNavigationState(
         val targetId = resolveSettingsSearchHighlightTarget(
             entry = entry,
             dynamicColor = dynamicColor,
-            mobileDataFollowDefaultAudioQuality = mobileDataFollowDefaultAudioQuality,
             hasCustomBackground = hasCustomBackground
         )
         activePage = entry.page
@@ -244,7 +242,6 @@ private fun CompletePendingSettingsNavigationEffect(
 internal fun rememberSettingsNavigationState(
     listState: LazyListState,
     dynamicColor: Boolean,
-    mobileDataFollowDefaultAudioQuality: Boolean,
     backgroundImageUri: String?,
     splitLayout: Boolean = settingsSplitLayout(),
     internationalEnabled: Boolean = false
@@ -275,7 +272,6 @@ internal fun rememberSettingsNavigationState(
         pendingNavigationState = pendingNavigationState,
         searchResultsState = searchResultsState,
         dynamicColor = dynamicColor,
-        mobileDataFollowDefaultAudioQuality = mobileDataFollowDefaultAudioQuality,
         hasCustomBackground = backgroundImageUri != null,
         cleanStyle = NeriDesign.isClean
     )

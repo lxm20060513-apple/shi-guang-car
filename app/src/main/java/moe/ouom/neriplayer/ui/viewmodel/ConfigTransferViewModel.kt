@@ -44,11 +44,8 @@ class ConfigTransferViewModel : ViewModel() {
         if (configFileManager == null) {
             configFileManager = ConfigFileManager(
                 context = appContext,
-                listenTogetherPreferences = AppContainer.listenTogetherPreferences,
                 neteaseCookieRepo = AppContainer.neteaseCookieRepo,
-                biliCookieRepo = AppContainer.biliCookieRepo,
-                youTubeAuthRepo = AppContainer.youtubeAuthRepo,
-                withYouTubeAuthChange = AppContainer::changeYouTubeAuth
+                biliCookieRepo = AppContainer.biliCookieRepo
             )
         }
     }
@@ -299,8 +296,6 @@ class ConfigTransferViewModel : ViewModel() {
             add(UiText.Resource(CoreCommonR.string.settings_config_import_success))
             add(UiText.Plural(AppR.plurals.settings_config_import_restored_settings,
                 result.restoredSettingsCount, listOf(result.restoredSettingsCount)))
-            add(UiText.Plural(AppR.plurals.settings_config_import_restored_listen_together,
-                result.restoredListenTogetherCount, listOf(result.restoredListenTogetherCount)))
             add(UiText.Plural(AppR.plurals.settings_config_import_restored_auth,
                 result.restoredAuthCount, listOf(result.restoredAuthCount)))
             add(UiText.Plural(AppR.plurals.settings_config_import_restored_sync,

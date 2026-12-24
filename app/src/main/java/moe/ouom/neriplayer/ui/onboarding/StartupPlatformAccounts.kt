@@ -26,8 +26,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountAuthorizationSnapshot
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountCardUiState
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountCardsContent
@@ -35,17 +33,13 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountPlatform
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfile
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileRequest
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountProfileState
-import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsYouTubeAccountAuthorizationSnapshot
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.hasValidSavedCookieHealth
-import moe.ouom.neriplayer.ui.screen.tab.settings.auth.hasValidYouTubeAuthHealth
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.loadBiliAccountProfile
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.loadNeteaseAccountProfile
-import moe.ouom.neriplayer.ui.screen.tab.settings.auth.loadYouTubeAccountProfile
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.rememberSettingsAccountProfile
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.InlineMessage
 import moe.ouom.neriplayer.ui.screen.tab.settings.state.formatSyncTime
 import moe.ouom.neriplayer.ui.viewmodel.auth.BiliAuthUiState
-import moe.ouom.neriplayer.ui.viewmodel.auth.YouTubeAuthUiState
 import moe.ouom.neriplayer.ui.viewmodel.debug.NeteaseAuthUiState
 import moe.ouom.neriplayer.R as AppR
 
@@ -53,7 +47,6 @@ import moe.ouom.neriplayer.R as AppR
 internal fun StartupPlatformAccounts(
     biliState: BiliAuthUiState,
     neteaseState: NeteaseAuthUiState,
-    youTubeState: YouTubeAuthUiState,
     isActive: Boolean,
     inlineMessage: String?,
     onInlineMessageChange: (String?) -> Unit,
@@ -71,19 +64,9 @@ internal fun StartupPlatformAccounts(
             .map { SettingsAccountAuthorizationSnapshot(it) }
             .distinctUntilChanged().flowOn(Dispatchers.IO)
     }
-    val youtubeAuthorizationFlow = remember {
-        flow { emitAll(AppContainer.youtubeAuthRepo.authFlow) }
-            .map { SettingsYouTubeAccountAuthorizationSnapshot(it) }
-            .distinctUntilChanged().flowOn(Dispatchers.IO)
-    }
     val emptyAuthorization = remember { SettingsAccountAuthorizationSnapshot(emptyMap()) }
-    val emptyYouTubeAuthorization = remember { SettingsYouTubeAccountAuthorizationSnapshot(YouTubeAuthBundle()) }
     val biliAuthorization by biliAuthorizationFlow.collectAsStateWithLifecycle(initialValue = emptyAuthorization)
     val neteaseAuthorization by neteaseAuthorizationFlow.collectAsStateWithLifecycle(initialValue = emptyAuthorization)
-    val youtubeAuthorization by youtubeAuthorizationFlow.collectAsStateWithLifecycle(initialValue = emptyYouTubeAuthorization)
-    val youtubeEnabled by AppContainer.settingsRepo.youtubeEnabledFlow.collectAsStateWithLifecycle(
-        initialValue = YouTubeFeatureGate.isEnabled()
-    )
     val profiles = rememberStartupAccountProfiles(
         neteaseRequest = SettingsAccountProfileRequest(
             neteaseState.hasSavedCookies, neteaseState.health.savedAt, neteaseAuthorization.identity
@@ -91,16 +74,11 @@ internal fun StartupPlatformAccounts(
         biliRequest = SettingsAccountProfileRequest(
             biliState.hasSavedCookies, biliState.health.savedAt, biliAuthorization.identity
         ),
-        youtubeRequest = SettingsAccountProfileRequest(
-            youTubeState.hasSavedAuth, youtubeAuthorization.savedAt, youtubeAuthorization.identity
-        ),
-        isActive = isActive,
-        youtubeEnabled = youtubeEnabled
+        isActive = isActive
     ) { platform ->
         when (platform) {
             SettingsAccountPlatform.Netease -> loadNeteaseAccountProfile(neteaseAuthorization)
             SettingsAccountPlatform.Bilibili -> loadBiliAccountProfile(biliAuthorization)
-            SettingsAccountPlatform.YouTube -> loadYouTubeAccountProfile(youtubeAuthorization)
             SettingsAccountPlatform.QqMusic -> null
             SettingsAccountPlatform.Kugou -> null
             SettingsAccountPlatform.Kuwo -> null
@@ -125,14 +103,6 @@ internal fun StartupPlatformAccounts(
                 profile = profiles.bili.profile,
                 profileLoading = profiles.bili.loading
             ),
-            SettingsAccountCardUiState(
-                platform = SettingsAccountPlatform.YouTube,
-                hasSavedAuthorization = youTubeState.hasSavedAuth,
-                authorizationComplete = hasValidYouTubeAuthHealth(youTubeState.health.state),
-                savedAtLabel = startupAccountSavedAtText(youTubeState.health.savedAt),
-                profile = profiles.youtube.profile,
-                profileLoading = profiles.youtube.loading
-            ),
         ),
         inlineMessage = inlineMessage,
         onInlineMessageChange = onInlineMessageChange,
@@ -143,17 +113,14 @@ internal fun StartupPlatformAccounts(
 
 internal data class StartupAccountProfiles(
     val netease: SettingsAccountProfileState,
-    val bili: SettingsAccountProfileState,
-    val youtube: SettingsAccountProfileState
+    val bili: SettingsAccountProfileState
 )
 
 @Composable
 internal fun rememberStartupAccountProfiles(
     neteaseRequest: SettingsAccountProfileRequest,
     biliRequest: SettingsAccountProfileRequest,
-    youtubeRequest: SettingsAccountProfileRequest,
     isActive: Boolean,
-    youtubeEnabled: Boolean,
     loadProfile: suspend (SettingsAccountPlatform) -> SettingsAccountProfile?
 ): StartupAccountProfiles {
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -165,9 +132,6 @@ internal fun rememberStartupAccountProfiles(
         bili = rememberSettingsAccountProfile(biliRequest, active) {
             loadProfile(SettingsAccountPlatform.Bilibili)
         },
-        youtube = rememberSettingsAccountProfile(youtubeRequest, active && youtubeEnabled) {
-            loadProfile(SettingsAccountPlatform.YouTube)
-        }
     )
 }
 

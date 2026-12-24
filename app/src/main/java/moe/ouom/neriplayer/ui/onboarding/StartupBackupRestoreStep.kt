@@ -30,8 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.R
-import moe.ouom.neriplayer.ui.haptic.HapticOutlinedButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.InlineMessage
 import moe.ouom.neriplayer.ui.screen.tab.settings.state.formatSyncTime
 import moe.ouom.neriplayer.ui.viewmodel.GitHubSyncUiState
@@ -40,6 +38,8 @@ import moe.ouom.neriplayer.data.sync.runtime.SyncProtocolUpgradeChallenge
 import moe.ouom.neriplayer.ui.sync.upgrade.SyncProtocolUpgradeUiState
 import moe.ouom.neriplayer.ui.sync.upgrade.SyncProtocolUpgradeViewModel
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 
 @Composable
 internal fun StartupBackupRestoreSyncGate(
@@ -59,7 +59,7 @@ private fun BackupSyncRegistrationStatus(failed: Boolean, onRetry: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (failed) {
             Text(stringResource(CoreCommonR.string.sync_upgrade_failed))
-            HapticOutlinedButton(onClick = onRetry) {
+            OutlinedButton(onClick = onRetry) {
                 Text(stringResource(CoreCommonR.string.action_retry))
             }
         } else {
@@ -414,11 +414,11 @@ private fun SyncActionRow(
         if (isSyncing) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {
-            HapticOutlinedButton(onClick = onSyncNow, shape = OnboardingControlShape) {
+            OutlinedButton(onClick = onSyncNow, shape = OnboardingControlShape) {
                 Text(stringResource(CoreCommonR.string.settings_sync_now))
             }
         }
-        HapticTextButton(onClick = onOpenClearConfig) {
+        TextButton(onClick = onOpenClearConfig) {
             Text(
                 text = stringResource(CoreCommonR.string.settings_clear_config),
                 color = MaterialTheme.colorScheme.error

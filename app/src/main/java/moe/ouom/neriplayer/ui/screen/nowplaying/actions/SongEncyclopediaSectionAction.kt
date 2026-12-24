@@ -20,9 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import androidx.compose.ui.Alignment
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 /**
  * 百科各模块底部统一的操作按钮。
@@ -41,7 +41,7 @@ internal fun SongEncyclopediaSectionAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    HapticTextButton(
+    TextButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,

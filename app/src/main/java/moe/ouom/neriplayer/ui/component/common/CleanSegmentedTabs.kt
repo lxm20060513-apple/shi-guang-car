@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import moe.ouom.neriplayer.ui.theme.NeriMotion
 import androidx.compose.ui.graphics.graphicsLayer
@@ -158,7 +157,6 @@ private fun FixedSegmentedTabs(
                             indication = null
                         ) {
                             if (!selected) {
-                                context.performHapticFeedback()
                                 onSelected(index)
                             }
                         },
@@ -320,7 +318,6 @@ private fun ScrollableCapsuleTabs(
                         .semantics { this.selected = selected }
                         .clickable(role = Role.Tab) {
                             if (!selected) {
-                                context.performHapticFeedback()
                                 onSelected(index)
                             }
                         }

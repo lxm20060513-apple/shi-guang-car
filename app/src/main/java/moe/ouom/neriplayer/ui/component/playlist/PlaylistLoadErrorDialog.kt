@@ -7,11 +7,11 @@ import java.io.IOException
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.platform.bilibili.api.client.BiliHttpStatusException
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledAlertDialog
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.R as AppR
 import moe.ouom.neriplayer.data.model.playlist.PlaylistLoadFailure
 import moe.ouom.neriplayer.ui.i18n.UiText
 import moe.ouom.neriplayer.ui.i18n.asString
+import androidx.compose.material3.TextButton
 
 internal fun playlistLoadFailure(error: Throwable): PlaylistLoadFailure {
     val httpError = generateSequence(error) { it.cause }.take(8).filterIsInstance<BiliHttpStatusException>().firstOrNull()
@@ -41,10 +41,10 @@ internal fun PlaylistLoadErrorDialog(message: PlaylistLoadFailure, onRetry: () -
         title = { Text(stringResource(AppR.string.playlist_error_title)) },
         text = { Text(playlistLoadErrorText(message).asString()) },
         confirmButton = {
-            HapticTextButton(onClick = onRetry) { Text(stringResource(CoreCommonR.string.action_retry)) }
+            TextButton(onClick = onRetry) { Text(stringResource(CoreCommonR.string.action_retry)) }
         },
         dismissButton = {
-            HapticTextButton(onClick = onBack) { Text(stringResource(CoreCommonR.string.action_back)) }
+            TextButton(onClick = onBack) { Text(stringResource(CoreCommonR.string.action_back)) }
         }
     )
 }

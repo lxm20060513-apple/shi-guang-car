@@ -40,13 +40,13 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import moe.ouom.neriplayer.data.model.comments.SongComment
 import moe.ouom.neriplayer.data.model.comments.CommentReplyTarget
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.cleanTintedAccent
 import moe.ouom.neriplayer.util.format.formatDate
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 /**
  * 一级评论底部动作按钮的统一尺寸: 高度 / contentPadding / 字体三者一致,
@@ -210,7 +210,7 @@ internal fun CommentItem(
                     if (showReplyActions) {
                         if ((comment.replyCount ?: 0L) > 0L || comment.previewReplies.isNotEmpty() || hasReplyThread) {
                             // 外框与点赞按钮保持一致: 原来没有底色, 看起来不像可点的按钮
-                            HapticTextButton(
+                            TextButton(
                                 onClick = onToggleReplies,
                                 enabled = hasReplyThread || !offlineMode,
                                 modifier = Modifier.heightIn(min = CommentActionMinHeight),
@@ -228,7 +228,7 @@ internal fun CommentItem(
                                 )
                             }
                         } else {
-                            HapticTextButton(
+                            TextButton(
                                 onClick = { onReply(CommentReplyTarget(comment.id, comment.id, username)) },
                                 enabled = replyEnabled,
                                 modifier = Modifier.heightIn(min = CommentActionMinHeight),
@@ -243,7 +243,7 @@ internal fun CommentItem(
                         }
                         Spacer(Modifier.width(8.dp))
                     }
-                    HapticTextButton(
+                    TextButton(
                         onClick = onLike,
                         enabled = likeEnabled && !isLiking && !offlineMode,
                         modifier = Modifier.heightIn(min = CommentActionMinHeight).semantics {

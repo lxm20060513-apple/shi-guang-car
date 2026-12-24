@@ -14,8 +14,6 @@ import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.audio.focus.StartupAudioFocusController
-import moe.ouom.neriplayer.core.player.usb.session.UsbExclusiveSessionController
-import moe.ouom.neriplayer.core.player.usb.system.UsbExclusiveSystemSoundGuard
 import moe.ouom.neriplayer.common.locale.LanguageManager
 import moe.ouom.neriplayer.util.crash.CrashLogFiles
 import moe.ouom.neriplayer.util.crash.CrashReportStore
@@ -97,7 +95,7 @@ object ExceptionHandler {
         // 设置全局未捕获异常处理器
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            releaseUsbExclusiveRuntimeBeforeCrash(thread.name)
+            releaseAudioFocusBeforeCrash(thread.name)
             runCatching {
                 handleException(thread.name, throwable, isUncaught = true)
             }.onFailure { loggingError ->
@@ -113,14 +111,8 @@ object ExceptionHandler {
         }
     }
 
-    private fun releaseUsbExclusiveRuntimeBeforeCrash(source: String) {
+    private fun releaseAudioFocusBeforeCrash(source: String) {
         val reason = "uncaught_exception:$source"
-        runCatching { UsbExclusiveSessionController.emergencyShutdown(reason) }
-            .onFailure { NPLogger.e("ExceptionHandler", "USB emergency shutdown failed", it) }
-        applicationRef?.get()?.let { application ->
-            runCatching { UsbExclusiveSystemSoundGuard.forceRelease(application, reason) }
-                .onFailure { NPLogger.e("ExceptionHandler", "system audio restore failed", it) }
-        }
         runCatching { StartupAudioFocusController.forceRelease(reason) }
             .onFailure { NPLogger.e("ExceptionHandler", "audio focus release failed", it) }
     }

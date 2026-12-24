@@ -45,7 +45,6 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.HomeUiState
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomePlaylistSource
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomeSongSource
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.resolveVisibleHomeSubSectionIds
 
 /**
@@ -68,7 +67,6 @@ internal class HomeMajorSectionEnv(
     val onOpenRecent: (UsageEntry) -> Unit = {},
     val onSongClick: (List<SongItem>, Int) -> Unit = { _, _ -> },
     val onItemClick: (PlaylistSummary) -> Unit = {},
-    val onYouTubeMusicPlaylistClick: (YouTubeMusicPlaylist) -> Unit = {},
     val favoriteSongLookup: FavoriteSongLookup = FavoriteSongLookup(emptyList()),
     val favoriteKeys: Set<String> = emptySet(),
     val onFavoriteToggle: (SongItem, Boolean) -> Unit = { _, _ -> },
@@ -76,14 +74,6 @@ internal class HomeMajorSectionEnv(
     val offlineMode: Boolean = false,
     val radarPlaylistListState: LazyListState,
     val loadingText: String,
-    val guessYouLikeTitle: String = "",
-    val dailyDiscoverTitle: String = "",
-    val moreRecommendationsTitle: String = "",
-    val ytmSections: ClassifiedYouTubeMusicShelves = ClassifiedYouTubeMusicShelves(
-        guessYouLike = null,
-        dailyDiscover = null,
-        remaining = emptyList()
-    ),
     val registerKey: (String) -> String,
     val onBiliMusicRankMore: () -> Unit = {},
     val onBiliMusicHotMore: () -> Unit = {},

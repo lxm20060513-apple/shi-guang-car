@@ -49,7 +49,6 @@ import moe.ouom.neriplayer.ui.component.playlist.showPlaylistBatchExportAddedRes
 import moe.ouom.neriplayer.ui.component.playlist.showPlaylistBatchExportCreatedResult
 import moe.ouom.neriplayer.ui.feedback.NeriOverlaySnackbarHost
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.screen.nowplaying.hasCachedLocalDownload
 import moe.ouom.neriplayer.ui.screen.playlist.resolvePlaylistPlaybackStartIndex
@@ -391,7 +390,7 @@ fun MusicServerEntry() {
                         }
                     } else Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            HapticIconButton(onClick = entry::close) {
+                            IconButton(onClick = entry::close) {
                                 Icon(Icons.Outlined.Close, stringResource(CoreCommonR.string.server_close))
                             }
                         }

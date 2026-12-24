@@ -93,7 +93,6 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.data.settings.appearance.UiDensityScalePreference
 import moe.ouom.neriplayer.data.model.auth.SavedCookieAuthState
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthState
 import moe.ouom.neriplayer.data.sync.host.SyncProtocolUpgradeRepository
 import moe.ouom.neriplayer.data.settings.background.BackgroundImageStorage
 import moe.ouom.neriplayer.data.settings.appearance.DEFAULT_ENHANCED_ADVANCED_BLUR_RADIUS_DP
@@ -113,7 +112,6 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.auth.LoginSuccessDialog
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsAccountPlatform
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsBiliAuthDialogs
 import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsNeteaseAuthDialogs
-import moe.ouom.neriplayer.ui.screen.tab.settings.auth.SettingsYouTubeAuthDialogs
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.ThemeModeActionButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.dialog.SettingsGitHubDialogs
 import moe.ouom.neriplayer.ui.screen.tab.settings.dialog.SettingsWebDavDialogs
@@ -123,13 +121,8 @@ import moe.ouom.neriplayer.ui.viewmodel.GitHubSyncViewModel
 import moe.ouom.neriplayer.ui.viewmodel.WebDavSyncViewModel
 import moe.ouom.neriplayer.ui.viewmodel.auth.BiliAuthEvent
 import moe.ouom.neriplayer.ui.viewmodel.auth.BiliAuthViewModel
-import moe.ouom.neriplayer.ui.viewmodel.auth.YouTubeAuthEvent
-import moe.ouom.neriplayer.ui.viewmodel.auth.YouTubeAuthViewModel
 import moe.ouom.neriplayer.ui.viewmodel.debug.NeteaseAuthEvent
 import moe.ouom.neriplayer.ui.viewmodel.debug.NeteaseAuthViewModel
-import moe.ouom.neriplayer.ui.haptic.HapticButton
-import moe.ouom.neriplayer.ui.haptic.HapticOutlinedButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.common.locale.LanguageManager
 import moe.ouom.neriplayer.common.locale.getDisplayName
 import androidx.compose.ui.graphics.Color as ComposeColor
@@ -146,6 +139,9 @@ import moe.ouom.neriplayer.core.startup.permission.StartupNotificationPermission
 import moe.ouom.neriplayer.ui.theme.background.CustomBackground
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 
 private enum class StartupStep {
     Language,
@@ -194,11 +190,9 @@ internal fun shouldShowStartupNotificationPermissionWarning(
 
 internal fun shouldWarnStartupNoPlatformConnected(
     biliState: SavedCookieAuthState,
-    neteaseState: SavedCookieAuthState,
-    youTubeState: YouTubeAuthState
+    neteaseState: SavedCookieAuthState
 ): Boolean = biliState == SavedCookieAuthState.Missing &&
-    neteaseState == SavedCookieAuthState.Missing &&
-    youTubeState == YouTubeAuthState.Missing
+    neteaseState == SavedCookieAuthState.Missing
 
 internal fun hasFinishedStartupNotificationPermissionWarning(
     attempts: Int
@@ -381,9 +375,6 @@ fun StartupOnboardingScreen(
     var showBiliSavedCookieDialog by remember { mutableStateOf(false) }
     var biliSheetTab by rememberSaveable { mutableIntStateOf(0) }
 
-    var showYouTubeSheet by remember { mutableStateOf(false) }
-    var showYouTubeSavedCookieDialog by remember { mutableStateOf(false) }
-    var youTubeSheetTab by rememberSaveable { mutableIntStateOf(0) }
     var showGitHubConfigDialog by remember { mutableStateOf(false) }
     var showClearGitHubConfigDialog by remember { mutableStateOf(false) }
     var showWebDavConfigDialog by remember { mutableStateOf(false) }
@@ -403,8 +394,6 @@ fun StartupOnboardingScreen(
     val neteaseState by neteaseVm.uiState.collectAsStateWithLifecycle()
     val biliVm: BiliAuthViewModel = viewModel()
     val biliState by biliVm.uiState.collectAsStateWithLifecycle()
-    val youTubeVm: YouTubeAuthViewModel = viewModel()
-    val youTubeState by youTubeVm.uiState.collectAsStateWithLifecycle()
     val githubVm: GitHubSyncViewModel = viewModel()
     val githubState by githubVm.uiState.collectAsStateWithLifecycle()
     val webDavVm: WebDavSyncViewModel = viewModel()
@@ -491,11 +480,10 @@ fun StartupOnboardingScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner, neteaseVm, biliVm, youTubeVm) {
+    DisposableEffect(lifecycleOwner, neteaseVm, biliVm) {
         fun refresh() {
             neteaseVm.refreshAuthHealth()
             biliVm.refreshAuthHealth()
-            youTubeVm.refreshAuthHealth()
         }
         refresh()
         val observer = LifecycleEventObserver { _, event ->
@@ -546,20 +534,6 @@ fun StartupOnboardingScreen(
         }
     }
 
-    LaunchedEffect(youTubeVm) {
-        youTubeVm.events.collect { event ->
-            when (event) {
-                is YouTubeAuthEvent.ShowSnack -> inlineMessage = event.message
-                YouTubeAuthEvent.LoginSuccess -> {
-                    showYouTubeSavedCookieDialog = false
-                    inlineMessage = null
-                    showYouTubeSheet = false
-                    loginSuccessTitle = CoreCommonR.string.settings_youtube_login_success
-                    youTubeVm.refreshAuthHealth()
-                }
-            }
-        }
-    }
 
     val baseDensity = LocalDensity.current
     val previewDensity = remember(
@@ -655,8 +629,7 @@ fun StartupOnboardingScreen(
             steps[stepIndex] == StartupStep.Platforms &&
             shouldWarnStartupNoPlatformConnected(
                 biliState = biliState.health.state,
-                neteaseState = neteaseState.health.state,
-                youTubeState = youTubeState.health.state
+                neteaseState = neteaseState.health.state
             )
         ) {
             noPlatformWarningVisible = true
@@ -792,7 +765,6 @@ fun StartupOnboardingScreen(
                     onInlineMessageChange = { inlineMessage = null },
                     biliState = biliState,
                     neteaseState = neteaseState,
-                    youTubeState = youTubeState,
                     isActive = stepIndex == currentStep && !stepTransitionState.isRunning && !finishing,
                     onLogin = { platform ->
                         inlineMessage = null
@@ -804,10 +776,6 @@ fun StartupOnboardingScreen(
                             SettingsAccountPlatform.Netease -> {
                                 neteaseSheetTab = 0
                                 showNeteaseSheet = true
-                            }
-                            SettingsAccountPlatform.YouTube -> {
-                                youTubeSheetTab = 0
-                                showYouTubeSheet = true
                             }
                             SettingsAccountPlatform.QqMusic -> {
                                 genericLoginLauncher.launch(
@@ -832,7 +800,6 @@ fun StartupOnboardingScreen(
                         when (platform) {
                             SettingsAccountPlatform.Bilibili -> showBiliSavedCookieDialog = true
                             SettingsAccountPlatform.Netease -> showNeteaseSavedCookieDialog = true
-                            SettingsAccountPlatform.YouTube -> showYouTubeSavedCookieDialog = true
                             SettingsAccountPlatform.QqMusic -> {
                                 genericLoginLauncher.launch(
                                     moe.ouom.neriplayer.activity.auth.GenericWebLoginActivity.Platform.QQ
@@ -1113,7 +1080,7 @@ fun StartupOnboardingScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         if (stepIndex > 0) {
-                                            HapticTextButton(
+                                            TextButton(
                                                 onClick = {
                                                     transitionToStep(stepIndex - 1)
                                                 },
@@ -1126,7 +1093,7 @@ fun StartupOnboardingScreen(
                                             Spacer(Modifier.weight(1f))
                                         }
 
-                                        HapticButton(
+                                        Button(
                                             onClick = ::goNextStep,
                                             enabled = canNavigateNext,
                                             modifier = Modifier.weight(1.4f),
@@ -1141,7 +1108,7 @@ fun StartupOnboardingScreen(
                                             )
                                         }
                                     }
-                                    HapticTextButton(
+                                    TextButton(
                                         onClick = { finishOnboarding() },
                                         enabled = canNavigateNext,
                                         modifier = Modifier.fillMaxWidth()
@@ -1225,25 +1192,6 @@ fun StartupOnboardingScreen(
                     biliVm.clearCookies()
                 },
                 onBrowserLogin = null
-            )
-            SettingsYouTubeAuthDialogs(
-                showSheet = showYouTubeSheet,
-                initialTab = youTubeSheetTab,
-                onDismissSheet = { showYouTubeSheet = false },
-                inlineMsg = inlineMessage,
-                onInlineMsgChange = { inlineMessage = it },
-                vm = youTubeVm,
-                showSavedCookieDialog = showYouTubeSavedCookieDialog,
-                onDismissSavedCookieDialog = { showYouTubeSavedCookieDialog = false },
-                onOpenSheetAtTab = { tab ->
-                    inlineMessage = null
-                    youTubeSheetTab = tab
-                    showYouTubeSheet = true
-                },
-                onLogout = {
-                    showYouTubeSavedCookieDialog = false
-                    youTubeVm.clearAuth()
-                }
             )
             if (syncUpgradeState.startupRegistrationComplete) {
                 SettingsGitHubDialogs(
@@ -1432,7 +1380,7 @@ private fun PersonalizeContent(
         body = stringResource(AppR.string.onboarding_background_hint)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HapticOutlinedButton(
+            OutlinedButton(
                 onClick = onSelectBackground,
                 modifier = Modifier.weight(1f),
                 shape = OnboardingControlShape,
@@ -1450,7 +1398,7 @@ private fun PersonalizeContent(
                 )
             }
             if (backgroundImageUri != null) {
-                HapticOutlinedButton(
+                OutlinedButton(
                     onClick = onClearBackground,
                     modifier = Modifier.weight(1f),
                     shape = OnboardingControlShape,
@@ -1566,12 +1514,12 @@ private fun StartupNoPlatformWarningDialog(
         },
         confirmButton = {
             ApplyOverlayWindowNavigationBarPolicy()
-            HapticTextButton(onClick = onContinue) {
+            TextButton(onClick = onContinue) {
                 Text(stringResource(AppR.string.onboarding_platforms_no_login_continue))
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(AppR.string.onboarding_platforms_no_login_connect))
             }
         }
@@ -1593,12 +1541,12 @@ private fun StartupEnhancedAdvancedBlurPromptDialog(
         },
         confirmButton = {
             ApplyOverlayWindowNavigationBarPolicy()
-            HapticTextButton(onClick = onEnable) {
+            TextButton(onClick = onEnable) {
                 Text(stringResource(AppR.string.onboarding_enhanced_blur_prompt_enable))
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(AppR.string.onboarding_enhanced_blur_prompt_not_now))
             }
         }
@@ -1638,7 +1586,7 @@ private fun StartupNotificationPermissionWarningDialog(
         },
         confirmButton = {
             ApplyOverlayWindowNavigationBarPolicy()
-            HapticTextButton(onClick = onRequestPermission) {
+            TextButton(onClick = onRequestPermission) {
                 Text(
                     stringResource(
                         if (isFinalWarning) {
@@ -1651,7 +1599,7 @@ private fun StartupNotificationPermissionWarningDialog(
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(
                     stringResource(
                         if (isFinalWarning) {

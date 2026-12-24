@@ -51,9 +51,6 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.SmartDisplay
-import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
@@ -77,7 +74,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledAlertDialog as AlertDialog
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsSwitch
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.MiuixSettingsSectionCard
@@ -135,9 +131,6 @@ fun DebugHomeScreen(
     scrollState: ScrollState,
     alwaysRecordLogsEnabled: Boolean,
     onAlwaysRecordLogsChange: (Boolean) -> Unit,
-    onOpenListenTogetherDebug: () -> Unit,
-    onOpenUsbExclusiveDebug: () -> Unit,
-    onOpenYouTubeDebug: () -> Unit,
     onOpenBiliDebug: () -> Unit,
     onOpenNeteaseDebug: () -> Unit,
     onOpenSearchDebug: () -> Unit,
@@ -178,13 +171,6 @@ fun DebugHomeScreen(
         MiuixSettingsSectionCard {
             Column {
                 DebugRow(
-                    glyph = rememberVectorPainter(Icons.Rounded.SmartDisplay),
-                    hue = DebugRed,
-                    title = stringResource(AppR.string.debug_youtube_probe_title),
-                    description = stringResource(AppR.string.debug_youtube_probe_desc_short),
-                    onClick = onOpenYouTubeDebug
-                )
-                DebugRow(
                     glyph = painterResource(CoreCommonR.drawable.ic_bilibili),
                     hue = DebugPink,
                     title = stringResource(AppR.string.debug_bili_api),
@@ -215,20 +201,6 @@ fun DebugHomeScreen(
         )
         MiuixSettingsSectionCard {
             Column {
-                DebugRow(
-                    glyph = rememberVectorPainter(Icons.Rounded.Headphones),
-                    hue = DebugPink,
-                    title = stringResource(CoreCommonR.string.listen_together_title),
-                    description = stringResource(CoreCommonR.string.listen_together_debug_entry_desc),
-                    onClick = onOpenListenTogetherDebug
-                )
-                DebugRow(
-                    glyph = rememberVectorPainter(Icons.Rounded.Usb),
-                    hue = DebugGreen,
-                    title = stringResource(AppR.string.debug_usb_exclusive_title),
-                    description = stringResource(AppR.string.debug_usb_exclusive_desc_short),
-                    onClick = onOpenUsbExclusiveDebug
-                )
                 DebugRow(
                     glyph = rememberVectorPainter(Icons.Rounded.Description),
                     hue = DebugTeal,
@@ -329,7 +301,6 @@ private fun DebugRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable {
-                    context.performHapticFeedback()
                     onClick()
                 }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -409,7 +380,6 @@ private fun DebugHideButton(onClick: () -> Unit) {
             .clip(CircleShape)
             .background(colors.error.copy(alpha = 0.12f))
             .clickable {
-                context.performHapticFeedback()
                 onClick()
             },
         horizontalArrangement = Arrangement.Center,

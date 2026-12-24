@@ -1,29 +1,21 @@
 package moe.ouom.neriplayer.ui.settings
 
-import moe.ouom.neriplayer.core.player.service.notification.FlymeStatusBarLyricSupport
-
-/** `status_bar_lyrics_enabled`，定义见 AutoSettingsSchema.lyrics.statusBarLyrics。 */
-internal const val STATUS_BAR_LYRICS_SETTING_KEY = "status_bar_lyrics_enabled"
-
-/**
- * 设备能力决定哪些设置项不提供入口 —— 与用户偏好无关。
- *
- * 探测逻辑见 [FlymeStatusBarLyricSupport]：只有魅族框架支持状态栏歌词时，
- * 这个开关才有意义，其余机型上直接不展示。
- */
-internal fun resolveUnavailableSettingKeys(statusBarLyricsSupported: Boolean): Set<String> = buildSet {
-    if (!statusBarLyricsSupported) {
-        add(STATUS_BAR_LYRICS_SETTING_KEY)
-    }
-}
-
 /** 已下线入口的设置项：保留存储值兼容旧配置，但界面与搜索都不再展示。 */
-internal val retiredSettingKeys: Set<String> = setOf("always_use_new_tab_style")
+internal val retiredSettingKeys: Set<String> = setOf(
+    "always_use_new_tab_style",
+    // 车机版已移除 YouTube Music，相关设置保留存储兼容但不展示
+    "youtube_enabled",
+    "youtube_audio_quality",
+    "mobile_data_youtube_audio_quality",
+    "download_youtube_audio_quality",
+    "youtube_playback_source",
+    "lyricon_enabled"
+)
 
 
 /**
- * 车机版瘦身：手机专属设置项不提供入口（保留存储值兼容旧配置，界面与搜索都不展示）。
- * 包括触感反馈、高刷新率、USB 设备接入、预测返回手势、移动数据音质/流量提醒、
+ * 车机版已删除手机专属设置实现；以下 retired 键保留存储兼容旧配置，界面与搜索都不展示。
+ * 包括触感反馈、高刷新率、USB 设备接入/USB 独占播放、预测返回手势、移动数据音质/流量提醒、
  * 状态栏/悬浮窗/灵动岛/锁屏歌词（小米超级岛、ColorOS 锁屏、实时更新通知）、
  * 播放页保持亮屏。蓝牙歌词与蓝牙元数据保留（车载相关）。
  */
@@ -31,6 +23,20 @@ internal val carHiddenSettingKeys: Set<String> = setOf(
     "haptic_feedback_enabled",
     "prefer_high_refresh_rate",
     "usb_device_attach_handling_enabled",
+    "usb_exclusive_playback",
+    "usb_exclusive_device_key",
+    "usb_exclusive_sample_rate_mode",
+    "usb_exclusive_bit_depth_mode",
+    "usb_exclusive_bit_perfect",
+    "usb_exclusive_buffer_profile",
+    "usb_exclusive_unsupported_format_policy",
+    "usb_exclusive_sample_rate_compatibility",
+    "usb_exclusive_bit_depth_compatibility",
+    "usb_exclusive_channel_compatibility",
+    "usb_exclusive_foreground_buffer_ms",
+    "usb_exclusive_background_buffer_ms",
+    "usb_exclusive_volume_risk_threshold_dbfs",
+    "usb_exclusive_floating_keep_alive",
     "predictive_back_preview_enabled",
     "coherent_feedback_enabled",
     "nowplaying_keep_screen_on",
@@ -70,5 +76,4 @@ internal val carHiddenSettingKeys: Set<String> = setOf(
 )
 
 /** 当前设备上不提供入口的设置项；设备能力不会在运行期改变，解析一次即可。 */
-internal val unavailableSettingKeys: Set<String> =
-    resolveUnavailableSettingKeys(FlymeStatusBarLyricSupport.isSupported) + retiredSettingKeys + carHiddenSettingKeys
+internal val unavailableSettingKeys: Set<String> = retiredSettingKeys + carHiddenSettingKeys

@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 /** 顶栏入口；后台会话进行中时叠加进度环，提示用户可以回来查看 */
 @Composable
@@ -31,7 +31,7 @@ internal fun LocalCurationEntryAction(
     val session by coordinator.session.collectAsStateWithLifecycle()
     val running = session?.stage == LocalCurationStage.ANALYZING ||
         session?.stage == LocalCurationStage.APPLYING
-    HapticIconButton(onClick = onClick) {
+    IconButton(onClick = onClick) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.Outlined.AutoAwesome,

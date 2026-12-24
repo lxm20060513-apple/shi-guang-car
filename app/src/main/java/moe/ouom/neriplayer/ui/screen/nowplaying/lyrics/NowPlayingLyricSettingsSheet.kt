@@ -58,11 +58,11 @@ import moe.ouom.neriplayer.data.settings.SettingsRepository
 import moe.ouom.neriplayer.data.settings.lyrics.normalizeLyricFontScale
 import moe.ouom.neriplayer.data.settings.lyrics.scaledLyricFontSize
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetDragBlocker
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsSlider
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import kotlin.math.roundToInt
+import androidx.compose.material3.TextButton
 
 private val LyricOffsetStepMsFloat = LYRIC_DEFAULT_OFFSET_STEP_MS.toFloat()
 
@@ -380,7 +380,7 @@ internal fun LyricBehaviorContent(
             onCommit = onOffsetCommit
         )
         Spacer(Modifier.height(16.dp))
-        HapticTextButton(onClick = onDismiss) {
+        TextButton(onClick = onDismiss) {
             Text(stringResource(CoreCommonR.string.action_done))
         }
     }
@@ -581,7 +581,7 @@ private fun LyricFontSizeDone(
     onDismiss: () -> Unit
 ) {
     Spacer(Modifier.height(16.dp))
-    HapticTextButton(onClick = lyricFontSizeDoneAction(
+    TextButton(onClick = lyricFontSizeDoneAction(
         state,
         onLyricScaleCommit,
         onTranslationScaleCommit,

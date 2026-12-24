@@ -23,7 +23,6 @@ import moe.ouom.neriplayer.data.settings.appearance.isCurrentBuildDimensity
 import moe.ouom.neriplayer.data.local.storage.clearExtraStorageCaches
 import moe.ouom.neriplayer.ui.settings.owner.AppLyricOffsetSettingsOwner
 import moe.ouom.neriplayer.ui.settings.owner.AppSettingsCacheClearOwner
-import moe.ouom.neriplayer.ui.settings.owner.AppUsbExclusiveSettingsActions
 import moe.ouom.neriplayer.ui.settings.owner.formatExtraCacheClearResult
 import moe.ouom.neriplayer.common.format.formatFileSize
 
@@ -168,14 +167,6 @@ internal fun rememberAppPlaybackSettingsActions(
     return remember(listOf(repo, scope, context, resources)) {
         AppPlaybackSettingsActions(repo, scope, context, resources)
     }
-}
-
-@Composable
-internal fun rememberAppUsbExclusiveSettingsActions(
-    repo: SettingsRepository,
-    scope: CoroutineScope
-): AppUsbExclusiveSettingsActions = remember(repo to scope) {
-    AppUsbExclusiveSettingsActions(repo, scope)
 }
 
 @Composable

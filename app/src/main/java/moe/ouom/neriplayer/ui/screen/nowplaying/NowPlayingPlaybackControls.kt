@@ -57,14 +57,9 @@ import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfo
 import moe.ouom.neriplayer.data.model.playback.PlaybackAudioSource
 import moe.ouom.neriplayer.data.model.playback.PlaybackQualityOption
-import moe.ouom.neriplayer.data.model.lyrics.LyricEntry
-import moe.ouom.neriplayer.ui.component.lyrics.LyricSeekHapticFeedback
-import moe.ouom.neriplayer.ui.component.lyrics.rememberLyricSeekHapticFeedback
 import moe.ouom.neriplayer.ui.component.playback.WaveformSlider
 import moe.ouom.neriplayer.ui.component.playback.rememberDelayedPlaybackWaiting
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetDragBlocker
-import moe.ouom.neriplayer.ui.haptic.HapticFeedbackEffect
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import moe.ouom.neriplayer.ui.screen.playback.resolveLyricPreviewTimeMs
 import moe.ouom.neriplayer.ui.screen.playback.shouldReleaseLyricSeekPreview
@@ -181,46 +176,30 @@ internal class NowPlayingProgressOwner(initialPositionMs: Long) {
     }
 
     fun bindSeekActions(
-        onSeekStart: (Long) -> Unit,
-        onSeekMove: (Long) -> Unit,
-        onSeekEnd: () -> Unit,
-        onSeekTo: (Long) -> Unit,
-        onFeedback: (HapticFeedbackEffect) -> Unit
+        onSeekTo: (Long) -> Unit
     ): NowPlayingSeekActionOwner {
         val existing = seekActions
         if (existing != null) {
-            existing.updateCallbacks(onSeekStart, onSeekMove, onSeekEnd, onSeekTo, onFeedback)
+            existing.updateCallbacks(onSeekTo)
             return existing
         }
         return NowPlayingSeekActionOwner(
-            this, onSeekStart, onSeekMove, onSeekEnd, onSeekTo, onFeedback
+            this, onSeekTo
         ).also { seekActions = it }
     }
 }
 
 internal class NowPlayingSeekActionOwner(
     private val progress: NowPlayingProgressOwner,
-    private var onSeekStart: (Long) -> Unit,
-    private var onSeekMove: (Long) -> Unit,
-    private var onSeekEnd: () -> Unit,
-    private var onSeekTo: (Long) -> Unit,
-    private var onFeedback: (HapticFeedbackEffect) -> Unit
+    private var onSeekTo: (Long) -> Unit
 ) {
     private var durationMs = 0L
     private var currentPositionMs = 0L
 
     fun updateCallbacks(
-        onSeekStart: (Long) -> Unit,
-        onSeekMove: (Long) -> Unit,
-        onSeekEnd: () -> Unit,
-        onSeekTo: (Long) -> Unit,
-        onFeedback: (HapticFeedbackEffect) -> Unit
+        onSeekTo: (Long) -> Unit
     ) {
-        this.onSeekStart = onSeekStart
-        this.onSeekMove = onSeekMove
-        this.onSeekEnd = onSeekEnd
         this.onSeekTo = onSeekTo
-        this.onFeedback = onFeedback
     }
 
     fun updatePlayback(durationMs: Long, currentPositionMs: Long) {
@@ -229,20 +208,16 @@ internal class NowPlayingSeekActionOwner(
     }
 
     val onValueChange: (Float) -> Unit = { percentage ->
-        onSeekMove(progress.moveDrag(percentage, durationMs))
+        progress.moveDrag(percentage, durationMs)
     }
     val onValueChangeStarted: (Float) -> Unit = { percentage ->
-        onSeekStart(progress.startDrag(percentage, durationMs))
-        onFeedback(HapticFeedbackEffect.Click)
+        progress.startDrag(percentage, durationMs)
     }
     val onValueChangeFinished: () -> Unit = {
         onSeekTo(progress.finishDrag())
-        onSeekEnd()
-        onFeedback(HapticFeedbackEffect.Confirm)
     }
     val onValueChangeCanceled: () -> Unit = {
         progress.cancelDrag(currentPositionMs)
-        onSeekEnd()
     }
 }
 
@@ -501,8 +476,6 @@ fun VolumeControlSheetContent() {
 internal fun NowPlayingProgressSection(
     songKey: String?,
     durationMs: Long,
-    lyrics: List<LyricEntry>,
-    lyricOffsetMs: Long,
     isPlaying: Boolean,
     isPlaybackWaiting: Boolean,
     playbackSpeed: Float,
@@ -525,7 +498,6 @@ internal fun NowPlayingProgressSection(
     val effectivePreviewPositionMs = owner.previewPositionMs(currentPosition)
     val previewOverridePositionMs = owner.previewOverrideMs(currentPosition)
     val latestOnPreviewPositionChange by rememberUpdatedState(onPreviewPositionChange)
-    val lyricSeekHaptic = rememberLyricSeekHapticFeedback(lyrics, lyricOffsetMs)
     val delayedPlaybackWaiting = rememberDelayedPlaybackWaiting(isPlaybackWaiting)
 
     LaunchedEffect(currentPosition, owner.isDragging, owner.pendingSeekPreviewPositionMs) {
@@ -551,7 +523,6 @@ internal fun NowPlayingProgressSection(
             playbackSpeed = playbackSpeed,
             seekEnabled = seekEnabled,
             activeContentColor = activeContentColor,
-            lyricSeekHaptic = lyricSeekHaptic,
             modifier = Modifier.fillMaxWidth().then(progressRowModifier),
             progressShape = progressShape
         )
@@ -585,7 +556,6 @@ private fun NowPlayingProgressRow(
     playbackSpeed: Float,
     seekEnabled: Boolean,
     activeContentColor: Color,
-    lyricSeekHaptic: LyricSeekHapticFeedback,
     modifier: Modifier,
     progressShape: moe.ouom.neriplayer.ui.component.playback.NowPlayingProgressShape =
         moe.ouom.neriplayer.ui.component.playback.NowPlayingProgressShape.WAVE
@@ -612,7 +582,6 @@ private fun NowPlayingProgressRow(
             playbackSpeed = playbackSpeed,
             seekEnabled = seekEnabled,
             activeContentColor = activeContentColor,
-            lyricSeekHaptic = lyricSeekHaptic,
             modifier = Modifier.weight(1f),
             progressShape = progressShape
         )
@@ -629,23 +598,8 @@ internal fun nowPlayingProgressFraction(positionMs: Long, durationMs: Long): Flo
 
 @Composable
 private fun rememberNowPlayingSeekActions(
-    owner: NowPlayingProgressOwner,
-    lyricSeekHaptic: LyricSeekHapticFeedback
-): NowPlayingSeekActionOwner {
-    return bindNowPlayingSeekActions(owner, lyricSeekHaptic, LocalContext.current)
-}
-
-private fun bindNowPlayingSeekActions(
-    owner: NowPlayingProgressOwner,
-    lyricSeekHaptic: LyricSeekHapticFeedback,
-    context: Context
-): NowPlayingSeekActionOwner = owner.bindSeekActions(
-    lyricSeekHaptic::onSeekStart,
-    lyricSeekHaptic::onSeekMove,
-    lyricSeekHaptic::onSeekEnd,
-    { PlayerManager.seekTo(it) },
-    context::performHapticFeedback
-)
+    owner: NowPlayingProgressOwner
+): NowPlayingSeekActionOwner = owner.bindSeekActions { PlayerManager.seekTo(it) }
 
 @Composable
 private fun NowPlayingSeekSlider(
@@ -660,12 +614,11 @@ private fun NowPlayingSeekSlider(
     playbackSpeed: Float,
     seekEnabled: Boolean,
     activeContentColor: Color,
-    lyricSeekHaptic: LyricSeekHapticFeedback,
     modifier: Modifier,
     progressShape: moe.ouom.neriplayer.ui.component.playback.NowPlayingProgressShape =
         moe.ouom.neriplayer.ui.component.playback.NowPlayingProgressShape.WAVE
 ) {
-    val actions = rememberNowPlayingSeekActions(owner, lyricSeekHaptic)
+    val actions = rememberNowPlayingSeekActions(owner)
     actions.updatePlayback(durationMs, currentPosition)
     WaveformSlider(
         modifier = modifier,

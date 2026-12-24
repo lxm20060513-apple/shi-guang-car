@@ -607,7 +607,6 @@ private fun BoxScope.AppManagedProcessingBanner(
 private data class AppMiniPlayerPlaybackControls(
     val playbackRequested: Boolean,
     val playing: Boolean,
-    val usbPreparing: Boolean,
     val routeMuted: Boolean
 )
 
@@ -615,12 +614,10 @@ private data class AppMiniPlayerPlaybackControls(
 private fun rememberMiniPlayerPlaybackControls(): AppMiniPlayerPlaybackControls {
     val playbackRequested by PlayerManager.playbackControlPlayingFlow.collectAsStateWithLifecycle()
     val playing by PlayerManager.isPlayingFlow.collectAsStateWithLifecycle()
-    val usbPreparing by PlayerManager.usbExclusivePlaybackPreparingFlow.collectAsStateWithLifecycle()
     val routeMuted by PlayerManager.audioRouteMuteSuppressedFlow.collectAsStateWithLifecycle()
     return AppMiniPlayerPlaybackControls(
         playbackRequested = playbackRequested,
         playing = playing,
-        usbPreparing = usbPreparing,
         routeMuted = routeMuted
     )
 }
@@ -747,7 +744,6 @@ private fun AppMiniPlayerOverlay(
                 hasCurrentSong = miniPlayer.hasSong,
                 clearCover = miniPlayer.song.hasKnownEmptyLocalCover(),
                 isPlaying = controls.playbackRequested,
-                playPauseEnabled = !controls.usbPreparing,
                 modifier = Modifier.testTag("appMiniPlayer")
                     .onGloballyPositioned { coordinates ->
                         onBoundsChanged(coordinates.boundsInRoot())
@@ -760,8 +756,7 @@ private fun AppMiniPlayerOverlay(
                 offlineMode = offlineMode,
                 isPlaybackWaiting = resolvePlaybackWaiting(
                     playbackRequested = controls.playbackRequested,
-                    isPlaying = controls.playing,
-                    usbPlaybackPreparing = controls.usbPreparing
+                    isPlaying = controls.playing
                 ),
                 isAudioRouteMuted = controls.routeMuted,
                 tabletControls = tabletControls

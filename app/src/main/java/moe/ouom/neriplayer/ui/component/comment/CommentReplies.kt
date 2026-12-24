@@ -47,12 +47,12 @@ import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.data.model.comments.CommentQuote
 import moe.ouom.neriplayer.data.model.comments.CommentReplyTarget
 import moe.ouom.neriplayer.data.model.comments.SongComment
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.cleanTintedAccent
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 /** 楼中楼头像尺寸: 固定 24dp, 严格小于一级评论头像 (40dp); 预览与展开列表共用同一尺寸 */
 private val ReplyAvatarSize = 24.dp
@@ -253,7 +253,7 @@ internal fun CommentReplyItem(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        HapticTextButton(
+                        TextButton(
                             onClick = onLike,
                             enabled = likeEnabled && !isLiking && !offlineMode,
                             colors = ButtonDefaults.textButtonColors(

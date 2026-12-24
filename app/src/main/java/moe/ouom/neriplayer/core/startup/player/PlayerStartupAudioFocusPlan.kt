@@ -4,8 +4,6 @@ internal data class PlayerStartupAudioFocusPlan(
     val shouldUpdate: Boolean,
     val enabled: Boolean,
     val allowMixedPlayback: Boolean,
-    val usbExclusivePlayback: Boolean,
-    val usbExclusiveNativeActive: Boolean,
     val transportActive: Boolean,
     val reason: String,
     val skipReason: PlayerStartupAudioFocusSkipReason?
@@ -13,8 +11,7 @@ internal data class PlayerStartupAudioFocusPlan(
 
 internal enum class PlayerStartupAudioFocusSkipReason {
     LifecycleNotResumed,
-    PlayerNotInitialized,
-    StableUsbNativePlayback
+    PlayerNotInitialized
 }
 
 internal object PlayerStartupAudioFocusPlanner {
@@ -24,11 +21,8 @@ internal object PlayerStartupAudioFocusPlanner {
         lifecycleResumed: Boolean,
         playerInitialized: Boolean,
         reason: String,
-        usbExclusiveNativePlaybackStable: Boolean,
         preemptAudioFocus: Boolean,
         allowMixedPlayback: Boolean,
-        usbExclusivePlayback: Boolean,
-        usbExclusiveNativeActive: Boolean,
         transportActive: Boolean
     ): PlayerStartupAudioFocusPlan {
         if (!lifecycleResumed) {
@@ -43,18 +37,9 @@ internal object PlayerStartupAudioFocusPlanner {
                 skipReason = PlayerStartupAudioFocusSkipReason.PlayerNotInitialized
             )
         }
-        if (reason == LIFECYCLE_RESUME_REASON && usbExclusiveNativePlaybackStable) {
-            return skipped(
-                reason = reason,
-                skipReason = PlayerStartupAudioFocusSkipReason.StableUsbNativePlayback
-            )
-        }
-
         return foregroundPlan(
             preemptAudioFocus = preemptAudioFocus,
             allowMixedPlayback = allowMixedPlayback,
-            usbExclusivePlayback = usbExclusivePlayback,
-            usbExclusiveNativeActive = usbExclusiveNativeActive,
             transportActive = transportActive,
             reason = reason
         )
@@ -63,16 +48,12 @@ internal object PlayerStartupAudioFocusPlanner {
     fun planBootstrap(
         preemptAudioFocus: Boolean,
         allowMixedPlayback: Boolean,
-        usbExclusivePlayback: Boolean,
-        usbExclusiveNativeActive: Boolean,
         transportActive: Boolean,
         reason: String
     ): PlayerStartupAudioFocusPlan {
         return foregroundPlan(
             preemptAudioFocus = preemptAudioFocus,
             allowMixedPlayback = allowMixedPlayback,
-            usbExclusivePlayback = usbExclusivePlayback,
-            usbExclusiveNativeActive = usbExclusiveNativeActive,
             transportActive = transportActive,
             reason = reason
         )
@@ -80,26 +61,21 @@ internal object PlayerStartupAudioFocusPlanner {
 
     fun shouldReleaseWhenSettingsChangeInactive(
         preemptAudioFocus: Boolean,
-        usbExclusivePlayback: Boolean,
         allowMixedPlayback: Boolean
     ): Boolean {
-        return (!preemptAudioFocus && !usbExclusivePlayback) || allowMixedPlayback
+        return !preemptAudioFocus || allowMixedPlayback
     }
 
     private fun foregroundPlan(
         preemptAudioFocus: Boolean,
         allowMixedPlayback: Boolean,
-        usbExclusivePlayback: Boolean,
-        usbExclusiveNativeActive: Boolean,
         transportActive: Boolean,
         reason: String
     ): PlayerStartupAudioFocusPlan {
         return PlayerStartupAudioFocusPlan(
             shouldUpdate = true,
-            enabled = preemptAudioFocus || usbExclusiveNativeActive,
+            enabled = preemptAudioFocus,
             allowMixedPlayback = allowMixedPlayback,
-            usbExclusivePlayback = usbExclusivePlayback,
-            usbExclusiveNativeActive = usbExclusiveNativeActive,
             transportActive = transportActive,
             reason = reason,
             skipReason = null
@@ -114,13 +90,10 @@ internal object PlayerStartupAudioFocusPlanner {
             shouldUpdate = false,
             enabled = false,
             allowMixedPlayback = true,
-            usbExclusivePlayback = false,
-            usbExclusiveNativeActive = false,
             transportActive = false,
             reason = reason,
             skipReason = skipReason
         )
     }
 
-    private const val LIFECYCLE_RESUME_REASON = "lifecycle_resume"
 }

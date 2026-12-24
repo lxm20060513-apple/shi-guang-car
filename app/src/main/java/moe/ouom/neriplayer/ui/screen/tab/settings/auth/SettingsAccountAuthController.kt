@@ -19,15 +19,12 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.ui.viewmodel.auth.BiliAuthEvent
 import moe.ouom.neriplayer.ui.viewmodel.auth.BiliAuthViewModel
-import moe.ouom.neriplayer.ui.viewmodel.auth.YouTubeAuthEvent
-import moe.ouom.neriplayer.ui.viewmodel.auth.YouTubeAuthViewModel
 import moe.ouom.neriplayer.ui.viewmodel.debug.NeteaseAuthEvent
 import moe.ouom.neriplayer.ui.viewmodel.debug.NeteaseAuthViewModel
 
 internal class SettingsAuthDialogState(
     val biliTab: MutableIntState,
-    val neteaseTab: MutableIntState,
-    val youtubeTab: MutableIntState
+    val neteaseTab: MutableIntState
 ) {
     var showNeteaseSheet by mutableStateOf(false)
     var showNeteaseSavedCookieDialog by mutableStateOf(false)
@@ -35,8 +32,6 @@ internal class SettingsAuthDialogState(
     var confirmPhoneMasked by mutableStateOf<String?>(null)
     var showBiliSheet by mutableStateOf(false)
     var showBiliSavedCookieDialog by mutableStateOf(false)
-    var showYouTubeSheet by mutableStateOf(false)
-    var showYouTubeSavedCookieDialog by mutableStateOf(false)
     var loginSuccessTitleRes by mutableStateOf<Int?>(null)
 
     /** QQ / 酷狗 / 酷我共用的"管理已保存授权"确认对话框；null 表示关闭 */
@@ -50,7 +45,6 @@ internal class SettingsAuthDialogState(
 internal class SettingsAccountAuthController(
     val neteaseVm: NeteaseAuthViewModel,
     val biliVm: BiliAuthViewModel,
-    val youtubeVm: YouTubeAuthViewModel,
     val dialogs: SettingsAuthDialogState,
     private val onInlineMessageChange: State<(UiText?) -> Unit>
 ) {
@@ -86,18 +80,6 @@ internal class SettingsAccountAuthController(
         }
     }
 
-    fun onYouTubeEvent(event: YouTubeAuthEvent) {
-        when (event) {
-            is YouTubeAuthEvent.ShowSnack -> onInlineMessageChange.value(event.message)
-            YouTubeAuthEvent.LoginSuccess -> {
-                dialogs.showYouTubeSavedCookieDialog = false
-                dialogs.showYouTubeSheet = false
-                dialogs.loginSuccessTitleRes = CoreCommonR.string.settings_youtube_login_success
-                onInlineMessageChange.value(null)
-                youtubeVm.refreshAuthHealth()
-            }
-        }
-    }
 
     fun openBiliAtTab(tab: Int) {
         onInlineMessageChange.value(null)
@@ -111,11 +93,6 @@ internal class SettingsAccountAuthController(
         dialogs.showNeteaseSheet = true
     }
 
-    fun openYouTubeAtTab(tab: Int) {
-        onInlineMessageChange.value(null)
-        dialogs.youtubeTab.intValue = tab
-        dialogs.showYouTubeSheet = true
-    }
 
     fun openNeteaseSavedCookieDialog() {
         onInlineMessageChange.value(null)
@@ -127,14 +104,9 @@ internal class SettingsAccountAuthController(
         dialogs.showBiliSavedCookieDialog = true
     }
 
-    fun openYouTubeSavedCookieDialog() {
-        onInlineMessageChange.value(null)
-        dialogs.showYouTubeSavedCookieDialog = true
-    }
 
     fun openNeteaseSheet() = openNeteaseAtTab(0)
     fun openBiliSheet() = openBiliAtTab(0)
-    fun openYouTubeSheet() = openYouTubeAtTab(0)
 
     /** QQ / 酷狗 / 酷我：由 UI 层注入的通用网页登录入口（拉起 GenericWebLoginActivity） */
     var genericLoginLauncher: ((SettingsAccountPlatform) -> Unit)? = null
@@ -213,11 +185,9 @@ internal class SettingsAccountAuthController(
 
     fun dismissNeteaseSheet() { dialogs.showNeteaseSheet = false }
     fun dismissBiliSheet() { dialogs.showBiliSheet = false }
-    fun dismissYouTubeSheet() { dialogs.showYouTubeSheet = false }
     fun dismissNeteaseConfirmDialog() { dialogs.showNeteaseConfirmDialog = false }
     fun dismissNeteaseSavedCookieDialog() { dialogs.showNeteaseSavedCookieDialog = false }
     fun dismissBiliSavedCookieDialog() { dialogs.showBiliSavedCookieDialog = false }
-    fun dismissYouTubeSavedCookieDialog() { dialogs.showYouTubeSavedCookieDialog = false }
     fun dismissLoginSuccess() { dialogs.loginSuccessTitleRes = null }
 
     fun logoutNetease() {
@@ -230,10 +200,6 @@ internal class SettingsAccountAuthController(
         biliVm.clearCookies()
     }
 
-    fun logoutYouTube() {
-        dismissYouTubeSavedCookieDialog()
-        youtubeVm.clearAuth()
-    }
 }
 
 internal class SettingsAccountAuthActions(private val controller: SettingsAccountAuthController) {
@@ -241,7 +207,6 @@ internal class SettingsAccountAuthActions(private val controller: SettingsAccoun
         when (platform) {
             SettingsAccountPlatform.Netease -> openNeteaseSheet()
             SettingsAccountPlatform.Bilibili -> openBiliSheet()
-            SettingsAccountPlatform.YouTube -> openYouTubeSheet()
             SettingsAccountPlatform.QqMusic -> controller.openGenericSheet(platform)
             SettingsAccountPlatform.Kugou -> controller.openGenericSheet(platform)
             SettingsAccountPlatform.Kuwo -> controller.openGenericSheet(platform)
@@ -253,7 +218,6 @@ internal class SettingsAccountAuthActions(private val controller: SettingsAccoun
         when (platform) {
             SettingsAccountPlatform.Netease -> openNeteaseSavedCookieDialog()
             SettingsAccountPlatform.Bilibili -> openBiliSavedCookieDialog()
-            SettingsAccountPlatform.YouTube -> openYouTubeSavedCookieDialog()
             SettingsAccountPlatform.QqMusic -> controller.openGenericSavedDialog(platform)
             SettingsAccountPlatform.Kugou -> controller.openGenericSavedDialog(platform)
             SettingsAccountPlatform.Kuwo -> controller.openGenericSavedDialog(platform)
@@ -274,12 +238,6 @@ internal class SettingsAccountAuthActions(private val controller: SettingsAccoun
     val openBiliSheet: () -> Unit = controller::openBiliSheet
     val openBiliSavedCookieDialog: () -> Unit = controller::openBiliSavedCookieDialog
     val logoutBili: () -> Unit = controller::logoutBili
-    val dismissYouTubeSheet: () -> Unit = controller::dismissYouTubeSheet
-    val dismissYouTubeSavedCookieDialog: () -> Unit = controller::dismissYouTubeSavedCookieDialog
-    val openYouTubeAtTab: (Int) -> Unit = controller::openYouTubeAtTab
-    val openYouTubeSavedCookieDialog: () -> Unit = controller::openYouTubeSavedCookieDialog
-    val openYouTubeSheet: () -> Unit = controller::openYouTubeSheet
-    val logoutYouTube: () -> Unit = controller::logoutYouTube
     val dismissLoginSuccess: () -> Unit = controller::dismissLoginSuccess
 }
 
@@ -292,9 +250,6 @@ private class SettingsAuthEventEffects(
     val bili: suspend CoroutineScope.() -> Unit = {
         controller.biliVm.events.collect(controller::onBiliEvent)
     }
-    val youtube: suspend CoroutineScope.() -> Unit = {
-        controller.youtubeVm.events.collect(controller::onYouTubeEvent)
-    }
 }
 
 @Composable
@@ -303,21 +258,18 @@ internal fun rememberSettingsAccountAuthController(
 ): SettingsAccountAuthController {
     val neteaseVm: NeteaseAuthViewModel = viewModel()
     val biliVm: BiliAuthViewModel = viewModel()
-    val youtubeVm: YouTubeAuthViewModel = viewModel()
     val biliTab = rememberSaveable { mutableIntStateOf(0) }
     val neteaseTab = rememberSaveable { mutableIntStateOf(0) }
-    val youtubeTab = rememberSaveable { mutableIntStateOf(0) }
-    val dialogState = remember { SettingsAuthDialogState(biliTab, neteaseTab, youtubeTab) }
+    val dialogState = remember { SettingsAuthDialogState(biliTab, neteaseTab) }
     val latestInlineMessageChange = rememberUpdatedState(onInlineMessageChange)
-    val controller = remember(neteaseVm, biliVm, youtubeVm, dialogState) {
+    val controller = remember(neteaseVm, biliVm, dialogState) {
         SettingsAccountAuthController(
-            neteaseVm, biliVm, youtubeVm, dialogState, latestInlineMessageChange
+            neteaseVm, biliVm, dialogState, latestInlineMessageChange
         )
     }
     val effects = SettingsAuthEventEffects(controller)
     LaunchedEffect(neteaseVm, block = effects.netease)
     LaunchedEffect(biliVm, block = effects.bili)
-    LaunchedEffect(youtubeVm, block = effects.youtube)
     return controller
 }
 
@@ -329,7 +281,6 @@ internal fun SettingsAccountAuthDialogs(
 ) {
     SettingsNeteaseAccountAuthDialogs(controller, inlineMessage, onInlineMessageChange)
     SettingsBiliAccountAuthDialogs(controller, inlineMessage, onInlineMessageChange)
-    SettingsYouTubeAccountAuthDialogs(controller, inlineMessage, onInlineMessageChange)
     SettingsGenericAccountAuthDialogs(controller, onInlineMessageChange)
     SettingsAccountLoginSuccessDialog(controller)
 }
@@ -381,26 +332,6 @@ private fun SettingsBiliAccountAuthDialogs(
     )
 }
 
-@Composable
-private fun SettingsYouTubeAccountAuthDialogs(
-    controller: SettingsAccountAuthController,
-    inlineMessage: UiText?,
-    onInlineMessageChange: (UiText?) -> Unit
-) {
-    val dialogs = controller.dialogs
-    SettingsYouTubeAuthDialogs(
-        showSheet = dialogs.showYouTubeSheet,
-        initialTab = dialogs.youtubeTab.intValue,
-        onDismissSheet = controller.actions.dismissYouTubeSheet,
-        inlineMsg = inlineMessage,
-        onInlineMsgChange = onInlineMessageChange,
-        vm = controller.youtubeVm,
-        showSavedCookieDialog = dialogs.showYouTubeSavedCookieDialog,
-        onDismissSavedCookieDialog = controller.actions.dismissYouTubeSavedCookieDialog,
-        onOpenSheetAtTab = controller.actions.openYouTubeAtTab,
-        onLogout = controller.actions.logoutYouTube
-    )
-}
 
 @Composable
 private fun SettingsAccountLoginSuccessDialog(controller: SettingsAccountAuthController) {

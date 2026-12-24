@@ -141,8 +141,6 @@ import moe.ouom.neriplayer.ui.viewmodel.playlist.LocalPlaylistDetailViewModel
 import moe.ouom.neriplayer.ui.viewmodel.playlist.LocalPlaylistDetailUiState
 import moe.ouom.neriplayer.ui.viewmodel.playlist.LocalMetadataProcessingState
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.util.format.formatTotalDuration
 import moe.ouom.neriplayer.util.media.CoverArtColorCache
 import moe.ouom.neriplayer.util.platform.tryLaunch
@@ -160,6 +158,8 @@ import moe.ouom.neriplayer.R as AppR
 import moe.ouom.neriplayer.ui.component.playlist.PlaylistNameError
 import moe.ouom.neriplayer.ui.i18n.UiText
 import moe.ouom.neriplayer.ui.i18n.asString
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 internal enum class LocalFilesSongTab {
     MANUALLY_ADDED,
@@ -439,7 +439,7 @@ fun LocalPlaylistDetailScreen(
                         TopAppBar(
                             title = { Text(stringResource(CoreCommonR.string.playlist_title)) },
                             navigationIcon = {
-                                HapticIconButton(onClick = onBack) {
+                                IconButton(onClick = onBack) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.ArrowBack,
                                         contentDescription = stringResource(CoreCommonR.string.action_back)
@@ -768,7 +768,7 @@ fun LocalPlaylistDetailScreen(
                 AlertDialog(
                     onDismissRequest = { showLocalScanModeDialog = false },
                     confirmButton = {
-                        HapticTextButton(
+                        TextButton(
                             onClick = {
                                 showLocalScanModeDialog = false
                                 launchFolderScanPicker()
@@ -776,7 +776,7 @@ fun LocalPlaylistDetailScreen(
                         ) { Text(stringResource(CoreCommonR.string.local_playlist_scan_folder)) }
                     },
                     dismissButton = {
-                        HapticTextButton(
+                        TextButton(
                             onClick = {
                                 showLocalScanModeDialog = false
                                 val hasPermission = ContextCompat.checkSelfPermission(

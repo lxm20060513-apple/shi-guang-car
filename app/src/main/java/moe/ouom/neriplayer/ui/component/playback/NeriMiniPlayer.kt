@@ -123,7 +123,6 @@ import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.util.media.copyBitmapForRetainedDisplay
 import moe.ouom.neriplayer.util.media.fastScrollableImageRequest
 import moe.ouom.neriplayer.util.media.RetainedPlaybackCoverBitmapCache
@@ -136,6 +135,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.material3.IconButton
 
 object NeriMiniPlayerDefaults {
     val Height = 72.dp
@@ -1203,7 +1203,7 @@ fun NeriMiniPlayer(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (showSkipControlsEffective) {
-                                HapticIconButton(
+                                IconButton(
                                     onClick = onPrevious,
                                     modifier = Modifier
                                         .size(NeriMiniPlayerDefaults.ControlButtonSize)
@@ -1241,7 +1241,7 @@ fun NeriMiniPlayer(
                                 )
                             }
                             if (showSkipControlsEffective) {
-                                HapticIconButton(
+                                IconButton(
                                     onClick = onNext,
                                     modifier = Modifier
                                         .size(NeriMiniPlayerDefaults.ControlButtonSize)

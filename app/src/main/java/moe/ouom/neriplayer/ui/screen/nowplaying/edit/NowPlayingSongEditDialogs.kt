@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.music.SongSearchInfo
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledAlertDialog as AlertDialog
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
+import androidx.compose.material3.TextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +48,7 @@ internal fun EditSongLocalMetadataWriteBackConfirmDialog(
         title = { Text(stringResource(CoreCommonR.string.local_song_metadata_write_confirm_title)) },
         text = { Text(stringResource(CoreCommonR.string.local_song_metadata_write_confirm_message)) },
         confirmButton = {
-            HapticTextButton(
+            TextButton(
                 enabled = !isSaving,
                 onClick = onWriteToLocal
             ) {
@@ -56,12 +56,12 @@ internal fun EditSongLocalMetadataWriteBackConfirmDialog(
             }
         },
         neutralButton = {
-            HapticTextButton(enabled = !isSaving, onClick = onSaveInAppOnly) {
+            TextButton(enabled = !isSaving, onClick = onSaveInAppOnly) {
                 Text(stringResource(CoreCommonR.string.local_song_metadata_write_confirm_app_only))
             }
         },
         dismissButton = {
-            HapticTextButton(enabled = !isSaving, onClick = onCancel) {
+            TextButton(enabled = !isSaving, onClick = onCancel) {
                 Text(stringResource(CoreCommonR.string.action_cancel))
             }
         }
@@ -81,7 +81,7 @@ internal fun EditSongLyricsSourceChoiceDialog(
         title = { Text(stringResource(CoreCommonR.string.local_lyrics_source_choice_title)) },
         text = { Text(stringResource(CoreCommonR.string.local_lyrics_source_choice_message)) },
         confirmButton = {
-            HapticTextButton(enabled = enabled, onClick = onChooseSidecar) {
+            TextButton(enabled = enabled, onClick = onChooseSidecar) {
                 Text(stringResource(CoreCommonR.string.local_lyrics_source_sidecar))
             }
         },
@@ -93,7 +93,7 @@ internal fun EditSongLyricsSourceChoiceDialog(
 
 @Composable
 private fun EditSongEmbeddedLyricsChoiceButton(loading: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    HapticTextButton(enabled = canChooseEmbeddedLyricsSource(loading, enabled), onClick = onClick) {
+    TextButton(enabled = canChooseEmbeddedLyricsSource(loading, enabled), onClick = onClick) {
         EditSongEmbeddedLyricsChoiceLabel(loading)
     }
 }
@@ -123,12 +123,12 @@ internal fun EditSongFillLyricsWriteBackDialog(
         title = { Text(stringResource(CoreCommonR.string.local_song_metadata_write_confirm_title)) },
         text = { Text(stringResource(CoreCommonR.string.local_lyrics_fill_write_confirm_message)) },
         confirmButton = {
-            HapticTextButton(enabled = enabled, onClick = onWriteToLocal) {
+            TextButton(enabled = enabled, onClick = onWriteToLocal) {
                 Text(stringResource(CoreCommonR.string.local_song_metadata_write_confirm_write))
             }
         },
         dismissButton = {
-            HapticTextButton(enabled = enabled, onClick = onSaveInAppOnly) {
+            TextButton(enabled = enabled, onClick = onSaveInAppOnly) {
                 Text(stringResource(CoreCommonR.string.local_song_metadata_write_confirm_app_only))
             }
         }
@@ -256,7 +256,7 @@ fun FillOptionsDialog(
             }
         },
         confirmButton = {
-            HapticTextButton(
+            TextButton(
                 onClick = { onConfirm(fillCover, fillTitle, fillArtist, fillLyrics) },
                 enabled = enabled
             ) {
@@ -264,7 +264,7 @@ fun FillOptionsDialog(
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(CoreCommonR.string.action_cancel))
             }
         }

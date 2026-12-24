@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import moe.ouom.neriplayer.common.R as CoreCommonR
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.component.motion.AnimatedFavoriteIcon
 import moe.ouom.neriplayer.ui.screen.nowplaying.LocalNowPlayingLyricsBoundsTransform
 import moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingFavoriteIconColor
 import moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingLyricsSharedTransitionElement
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 internal data class NowPlayingFavoritePresentation(
     val icon: ImageVector,
@@ -138,7 +138,7 @@ internal fun NowPlayingCoverBackButton(
     modifier: Modifier = Modifier
 ) {
     with(sharedTransitionScope) {
-        HapticIconButton(
+        IconButton(
             onClick = onNavigateUp,
             modifier = modifier.testTag("nowPlayingBackButton").size(buttonSize)
                 .sharedBounds(
@@ -193,7 +193,7 @@ internal fun NowPlayingCoverTopActions(
                 animatedVisibilityScope = animatedVisibilityScope,
                 onClick = onComment
             )
-            HapticIconButton(
+            IconButton(
                 onClick = onCarousel,
                 modifier = Modifier.size(buttonSize).testTag("nowPlayingCarouselButton")
             ) {
@@ -203,7 +203,7 @@ internal fun NowPlayingCoverTopActions(
                     modifier = Modifier.size(iconSize)
                 )
             }
-            HapticIconButton(
+            IconButton(
                 onClick = onMoreOptions,
                 modifier = Modifier.size(buttonSize)
                     .sharedBounds(
@@ -240,7 +240,7 @@ private fun NowPlayingFavoriteButton(
         defaultTint = MaterialTheme.colorScheme.onSurface
     )
     with(sharedTransitionScope) {
-        HapticIconButton(
+        IconButton(
             onClick = onClick,
             enabled = enabled,
             modifier = Modifier.size(buttonSize)
@@ -273,7 +273,7 @@ private fun NowPlayingCommentButton(
 ) {
     if (!available) return
     with(sharedTransitionScope) {
-        HapticIconButton(
+        IconButton(
             onClick = onClick,
             modifier = Modifier.size(buttonSize)
                 .sharedBounds(

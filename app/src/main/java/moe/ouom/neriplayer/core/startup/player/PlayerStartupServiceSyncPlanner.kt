@@ -21,15 +21,13 @@ internal object PlayerStartupServiceSyncPlanner {
         forceForeground: Boolean,
         serviceReady: Boolean,
         hasItems: Boolean,
-        hasLocalCurrentSong: Boolean,
-        usbExclusivePlaybackActive: Boolean
+        hasLocalCurrentSong: Boolean
     ): PlayerStartupServiceSyncPlan {
         val shouldSkip = shouldSkipLocalPlaybackSyncServiceStart(
             source = source,
             serviceReady = serviceReady,
             hasItems = hasItems,
-            hasLocalCurrentSong = hasLocalCurrentSong,
-            usbExclusivePlaybackActive = usbExclusivePlaybackActive
+            hasLocalCurrentSong = hasLocalCurrentSong
         )
         return PlayerStartupServiceSyncPlan(
             shouldStartService = !shouldSkip,

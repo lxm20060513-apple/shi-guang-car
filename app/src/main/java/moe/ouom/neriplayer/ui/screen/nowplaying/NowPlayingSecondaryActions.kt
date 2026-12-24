@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.SpeakerGroup
@@ -67,7 +65,6 @@ import moe.ouom.neriplayer.data.model.comments.CommentSource
 import moe.ouom.neriplayer.data.model.bilibili.skip.BiliVideoSkipTargetOption
 import moe.ouom.neriplayer.platform.bilibili.api.client.BiliClient
 import moe.ouom.neriplayer.data.model.music.SongSearchInfo
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.player.metadata.SongMetadataApplyOptions
 import moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfo
@@ -89,7 +86,6 @@ import moe.ouom.neriplayer.ui.component.playback.SongMetadataSearchContent
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledModalBottomSheet as ModalBottomSheet
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
 import moe.ouom.neriplayer.ui.feedback.NeriOverlaySnackbarHost
-import moe.ouom.neriplayer.ui.screen.debug.ListenTogetherRoomPanel
 import moe.ouom.neriplayer.ui.screen.nowplaying.actions.BiliCcSubtitleContent
 import moe.ouom.neriplayer.ui.screen.nowplaying.actions.BiliVideoSkipIntervalsContent
 import moe.ouom.neriplayer.ui.screen.nowplaying.actions.MoreOptionsMainContent
@@ -225,11 +221,6 @@ internal fun isBiliUploaderNavigationSource(song: SongItem): Boolean {
     )
 }
 
-internal fun isYouTubeMusicArtistNavigationSource(song: SongItem): Boolean {
-    return song.artist.isNotBlank() && (
-        song.channelId.equals("youtubeMusic", ignoreCase = true) || isYouTubeMusicSong(song)
-        )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -262,36 +253,6 @@ internal fun NeteaseArtistPickerSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun YouTubeMusicCreatorPickerSheet(
-    creators: List<YouTubeMusicCreatorSummary>,
-    onDismiss: () -> Unit,
-    onSelect: (YouTubeMusicCreatorSummary) -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .bottomSheetScrollGuard()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = 16.dp)
-        ) {
-            Text(
-                text = stringResource(CoreCommonR.string.youtube_creator_choose_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
-            )
-            creators.forEach { creator ->
-                YouTubeCreatorPickerRow(creator, onSelect)
-            }
-        }
-    }
-}
 
 @Composable
 private fun NeteaseArtistPickerRow(
@@ -301,23 +262,10 @@ private fun NeteaseArtistPickerRow(
     ArtistPickerListItem(artist.name, null, Modifier.artistSelectionModifier(artist, onSelect))
 }
 
-@Composable
-private fun YouTubeCreatorPickerRow(
-    creator: YouTubeMusicCreatorSummary,
-    onSelect: (YouTubeMusicCreatorSummary) -> Unit
-) {
-    ArtistPickerListItem(
-        creator.title,
-        creatorSupportingContent(creator.subtitle),
-        Modifier.artistSelectionModifier(creator, onSelect)
-    )
-}
 
 private fun <T> Modifier.artistSelectionModifier(value: T, onSelect: (T) -> Unit): Modifier =
     clickable { onSelect(value) }
 
-private fun creatorSupportingContent(subtitle: String): (@Composable () -> Unit)? =
-    if (subtitle.isBlank()) null else { { Text(subtitle) } }
 
 @Composable
 private fun ArtistPickerListItem(
@@ -341,7 +289,6 @@ internal enum class MoreOptionsPage {
     EDIT_INFO,
     BILI_VIDEO_SKIP,
     BILI_CC_SUBTITLE,
-    LISTEN_TOGETHER,
     ENCYCLOPEDIA
 }
 
@@ -387,7 +334,7 @@ internal class MoreOptionsSheetOwner(
         private set
 
     val sheetGesturesEnabled: Boolean
-        get() = page != MoreOptionsPage.LISTEN_TOGETHER && !isEditSongSaving && !isMetadataApplicationBusy
+        get() = !isEditSongSaving && !isMetadataApplicationBusy
 
     val onBack: () -> Unit = ::back
     val onDismissRequest: () -> Unit = ::dismiss
@@ -501,7 +448,6 @@ private class MoreOptionsMainActions(
     val onOpenFontSize: () -> Unit = { owner.open(MoreOptionsPage.FONT_SIZE) }
     val onOpenBiliVideoSkip: () -> Unit = { owner.open(MoreOptionsPage.BILI_VIDEO_SKIP) }
     val onOpenBiliCcSubtitle: () -> Unit = { owner.open(MoreOptionsPage.BILI_CC_SUBTITLE) }
-    val onOpenListenTogether: () -> Unit = { owner.open(MoreOptionsPage.LISTEN_TOGETHER) }
     val onOpenEncyclopedia: () -> Unit = { owner.open(MoreOptionsPage.ENCYCLOPEDIA) }
     val onShowDetails: () -> Unit = { owner.dismiss { onShowSongDetails(originalSong) } }
     val onShowQuality: () -> Unit = { owner.dismiss(onShowQualitySwitch) }
@@ -664,7 +610,6 @@ private fun MoreOptionsPages(
         currentLyricFontScale, currentTranslationFontScale,
         currentPlaybackAudioInfo, snackbarHostState, owner, mainActions
     )
-    MoreOptionsListenTogetherPage(targetState)
     MoreOptionsBiliVideoSkipPage(targetState, actualSong, owner, biliClient)
     MoreOptionsBiliCcSubtitlePage(targetState, actualSong, owner, biliClient)
     MoreOptionsSearchPage(targetState, viewModel, actualSong, offlineMode, owner)
@@ -804,27 +749,6 @@ internal fun MoreOptionsAnimatedPage(
         },
         content = { targetState -> content(targetState) }
     )
-}
-
-@Composable
-private fun MoreOptionsListenTogetherPage(
-    targetState: MoreOptionsPage
-) {
-    if (targetState != MoreOptionsPage.LISTEN_TOGETHER) return
-    val listenTogetherScrollState = rememberScrollState()
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .bottomSheetScrollGuard()
-            .verticalScroll(listenTogetherScrollState)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .windowInsetsPadding(WindowInsets.navigationBars)
-    ) {
-        ListenTogetherRoomPanel(
-            modifier = Modifier.fillMaxWidth(),
-            showBaseUrlEditor = false
-        )
-    }
 }
 
 @Composable
@@ -1198,7 +1122,6 @@ private fun MoreOptionsMainPageContent(
         onOpenFontSize = actions.onOpenFontSize,
         onOpenBiliVideoSkip = actions.onOpenBiliVideoSkip,
         onOpenBiliCcSubtitle = actions.onOpenBiliCcSubtitle,
-        onOpenListenTogether = actions.onOpenListenTogether,
         onOpenEncyclopedia = actions.onOpenEncyclopedia,
         onShowSongDetails = actions.onShowDetails,
         onShowQualitySwitch = actions.onShowQuality,

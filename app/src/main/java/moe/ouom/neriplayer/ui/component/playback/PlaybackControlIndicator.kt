@@ -172,10 +172,9 @@ internal fun resolvePlaybackControlContentDescription(
 
 internal fun resolvePlaybackWaiting(
     playbackRequested: Boolean,
-    isPlaying: Boolean,
-    usbPlaybackPreparing: Boolean
+    isPlaying: Boolean
 ): Boolean {
-    return playbackRequested && (!isPlaying || usbPlaybackPreparing)
+    return playbackRequested && !isPlaying
 }
 
 /** 按图标风格解析播放键图标；OUTLINED 与改动前完全一致。 */

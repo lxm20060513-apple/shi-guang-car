@@ -77,7 +77,6 @@ import moe.ouom.neriplayer.data.settings.AutoSettingsSchema
 import moe.ouom.neriplayer.data.settings.autoSettingFlow
 import moe.ouom.neriplayer.data.settings.download.normalizeDownloadBiliAudioQuality
 import moe.ouom.neriplayer.data.settings.download.normalizeDownloadNeteaseAudioQuality
-import moe.ouom.neriplayer.data.settings.download.normalizeDownloadYouTubeAudioQuality
 import moe.ouom.neriplayer.data.settings.download.readDownloadFollowPlaybackAudioQualityStartupValue
 import moe.ouom.neriplayer.data.settings.download.setDownloadFollowPlaybackAudioQuality
 import moe.ouom.neriplayer.data.settings.download.updateDownloadFollowPlaybackAudioQualityStartupValue
@@ -292,7 +291,6 @@ private fun SettingsDownloadExpandedContent(
 
 private enum class DownloadAudioQualityPlatform {
     NETEASE,
-    YOUTUBE,
     BILI
 }
 
@@ -368,14 +366,10 @@ private fun DownloadAudioQualitySettings(
     val repository = rememberAutoSettingSpecRepository()
     val scope = rememberCoroutineScope()
     val neteaseSetting = AutoSettingsSchema.download.downloadNeteaseAudioQuality
-    val youtubeSetting = AutoSettingsSchema.download.downloadYouTubeAudioQuality
     val biliSetting = AutoSettingsSchema.download.downloadBiliAudioQuality
     val neteaseQuality by remember(repository, neteaseSetting) {
         repository.flow(neteaseSetting)
     }.collectAsState(initial = neteaseSetting.defaultValue)
-    val youtubeQuality by remember(repository, youtubeSetting) {
-        repository.flow(youtubeSetting)
-    }.collectAsState(initial = youtubeSetting.defaultValue)
     val biliQuality by remember(repository, biliSetting) {
         repository.flow(biliSetting)
     }.collectAsState(initial = biliSetting.defaultValue)
@@ -406,23 +400,6 @@ private fun DownloadAudioQualitySettings(
                     }
                 ),
                 onClick = { dialogPlatform = DownloadAudioQualityPlatform.NETEASE },
-                highlightTargetId = highlightTargetId,
-                highlightPulse = highlightPulse,
-                onHighlightFinished = onHighlightFinished
-            )
-
-            DownloadAudioQualityListItem(
-                setting = youtubeSetting,
-                value = normalizeDownloadYouTubeAudioQuality(youtubeQuality),
-                valueLabel = stringResource(
-                    when (normalizeDownloadYouTubeAudioQuality(youtubeQuality)) {
-                        "low" -> CoreCommonR.string.settings_audio_quality_low
-                        "medium" -> CoreCommonR.string.settings_audio_quality_medium
-                        "high" -> CoreCommonR.string.settings_audio_quality_high
-                        else -> CoreCommonR.string.quality_very_high
-                    }
-                ),
-                onClick = { dialogPlatform = DownloadAudioQualityPlatform.YOUTUBE },
                 highlightTargetId = highlightTargetId,
                 highlightPulse = highlightPulse,
                 onHighlightFinished = onHighlightFinished
@@ -473,23 +450,6 @@ private fun DownloadAudioQualitySettings(
                 )
             }
 
-            DownloadAudioQualityPlatform.YOUTUBE -> {
-                QualityOptionsDialog(
-                    title = stringResource(CoreCommonR.string.settings_download_youtube_audio_quality),
-                    selectedValue = normalizeDownloadYouTubeAudioQuality(youtubeQuality),
-                    options = listOf(
-                        "low" to stringResource(CoreCommonR.string.settings_audio_quality_low),
-                        "medium" to stringResource(CoreCommonR.string.settings_audio_quality_medium),
-                        "high" to stringResource(CoreCommonR.string.settings_audio_quality_high),
-                        "very_high" to stringResource(CoreCommonR.string.quality_very_high)
-                    ),
-                    onDismiss = { dialogPlatform = null },
-                    onSelect = { value ->
-                        dialogPlatform = null
-                        scope.launch { repository.set(youtubeSetting, value) }
-                    }
-                )
-            }
 
             DownloadAudioQualityPlatform.BILI -> {
                 QualityOptionsDialog(

@@ -117,14 +117,11 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.toFavoriteBrowseId
 import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliPlaylistDetailViewModel
 import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliVideoItem
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticFloatingActionButton
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.util.format.formatDurationSec
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.ui.util.copyMessageRes
 import moe.ouom.neriplayer.ui.util.copyPlainTextSafely
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.core.player.PlayerManager
 import androidx.compose.runtime.saveable.rememberSaveable
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
@@ -475,12 +472,12 @@ fun BiliPlaylistDetailScreen(
                             )
                         },
                         navigationIcon = {
-                            HapticIconButton(onClick = onBack) {
+                            IconButton(onClick = onBack) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(CoreCommonR.string.action_back))
                             }
                         },
                         actions = {
-                            HapticIconButton(onClick = {
+                            IconButton(onClick = {
                                 showSearch = !showSearch
                                 if (!showSearch) {
                                     searchQuery = ""
@@ -489,7 +486,7 @@ fun BiliPlaylistDetailScreen(
                                 }
                             }) { Icon(Icons.Filled.Search, contentDescription = stringResource(CoreCommonR.string.search_video)) }
 
-                            HapticIconButton(onClick = { vm.refresh() }) {
+                            IconButton(onClick = { vm.refresh() }) {
                                 Icon(
                                     Icons.Filled.Refresh,
                                     contentDescription = stringResource(CoreCommonR.string.action_refresh)
@@ -497,7 +494,7 @@ fun BiliPlaylistDetailScreen(
                             }
 
                             // 收藏按钮
-                            HapticIconButton(onClick = {
+                            IconButton(onClick = {
                                 scope.launch {
                                     val header = ui.header ?: playlist
                                     if (isFavorite) {
@@ -528,7 +525,7 @@ fun BiliPlaylistDetailScreen(
                             }
 
                             if (hasDownloadManagerEntry) {
-                                HapticIconButton(onClick = { showDownloadManager = true }) {
+                                IconButton(onClick = { showDownloadManager = true }) {
                                     Icon(
                                         Icons.Outlined.Download,
                                         contentDescription = stringResource(CoreCommonR.string.download_manager),
@@ -559,12 +556,12 @@ fun BiliPlaylistDetailScreen(
                         )
                     },
                         navigationIcon = {
-                            HapticIconButton(onClick = { exitSelection() }) {
+                            IconButton(onClick = { exitSelection() }) {
                                 Icon(Icons.Filled.Close, contentDescription = stringResource(CoreCommonR.string.action_exit_multi_select))
                             }
                         },
                         actions = {
-                            HapticIconButton(
+                            IconButton(
                                 onClick = {
                                     if (selectedIds.isNotEmpty()) {
                                         val selectedSongs = ui.videos
@@ -834,7 +831,7 @@ fun BiliPlaylistDetailScreen(
                     )
 
                     if (currentVideoIndex >= 0) {
-                        HapticFloatingActionButton(
+                        FloatingActionButton(
                             onClick = {
                                 scope.launch {
                                     listState.animateScrollToItem(
@@ -1021,12 +1018,12 @@ fun BiliPlaylistDetailScreen(
                             )
                         },
                                     navigationIcon = {
-                                        HapticIconButton(onClick = { exitPartsSelection() }) {
+                                        IconButton(onClick = { exitPartsSelection() }) {
                                             Icon(Icons.Filled.Close, contentDescription = stringResource(CoreCommonR.string.action_exit_multi_select))
                                         }
                                     },
                                     actions = {
-                                        HapticIconButton(onClick = {
+                                        IconButton(onClick = {
                                             selectedParts = if (allSelected) {
                                                 emptySet()
                                             } else {
@@ -1038,7 +1035,7 @@ fun BiliPlaylistDetailScreen(
                                                 contentDescription = if (allSelected) stringResource(CoreCommonR.string.action_deselect_all) else stringResource(CoreCommonR.string.action_select_all)
                                             )
                                         }
-                                        HapticIconButton(
+                                        IconButton(
                                             onClick = {
                                                 if (selectedParts.isNotEmpty()) {
                                                     scope.launch { partsSheetState.hide() }.invokeOnCompletion {
@@ -1197,7 +1194,7 @@ internal fun VideoRow(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
-                onClick = hapticRowAction(context, if (selectionMode) onToggleSelect else onClick),
+                onClick = if (selectionMode) onToggleSelect else onClick,
                 onLongClick = onLongPress
             )
             .padding(horizontal = 16.dp, vertical = 10.dp),

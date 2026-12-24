@@ -26,12 +26,9 @@ package moe.ouom.neriplayer.ui.screen.tab.settings
 import android.os.Build
 import moe.ouom.neriplayer.ui.settings.SettingRowIcon
 import moe.ouom.neriplayer.data.ltw.validation.format
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
@@ -84,17 +81,13 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.SettingsAud
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.lyrics.SettingsLyricsSection
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.appearance.SettingsMotionSection
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.SettingsPlaybackSection
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.traffic.SettingsTrafficManagementSection
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.ThemeModeActionButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.ThemeSeedListItem
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.usb.UsbExclusiveSettingsSection
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.YouTubePlaybackSourceSetting
 import moe.ouom.neriplayer.ui.screen.tab.settings.dialog.SettingsGitHubDialogs
 import moe.ouom.neriplayer.ui.screen.tab.settings.dialog.SettingsPreferenceDialogs
 import moe.ouom.neriplayer.ui.screen.tab.settings.dialog.SettingsWebDavDialogs
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsSwitch
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.LocalSettingsPageNavigator
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.XiaomiSuperIslandSettingsPage
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.LyricsPageCards
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.ExternalLyricsPageCards
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.MiuixSettingsHeader
@@ -107,7 +100,6 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.page.settingsHighlightTarget
 import moe.ouom.neriplayer.ui.feedback.AppFeedback
 import moe.ouom.neriplayer.ui.screen.about.LocalAboutPageNavigator
 import moe.ouom.neriplayer.ui.screen.tab.settings.about.SettingsAboutPageContent
-import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.SettingsUiStyleSelector
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.BackgroundImagePickerPort
 import moe.ouom.neriplayer.ui.screen.tab.settings.audio.AudioEffectsSettingsPage
 import moe.ouom.neriplayer.ui.screen.tab.settings.appearance.EnforceNowPlayingBackgroundExclusion
@@ -136,9 +128,6 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.backup.settingsBackupPageItems
 import moe.ouom.neriplayer.ui.screen.tab.settings.download.directory.DownloadDirectoryDialogs
 import moe.ouom.neriplayer.ui.screen.tab.settings.download.directory.rememberDownloadDirectorySettingsController
 import moe.ouom.neriplayer.ui.screen.tab.settings.home.rememberSettingsHomeStartPresentation
-import moe.ouom.neriplayer.ui.screen.tab.settings.listentogether.SettingsListenTogetherDialogs
-import moe.ouom.neriplayer.ui.screen.tab.settings.listentogether.SettingsListenTogetherSection
-import moe.ouom.neriplayer.ui.screen.tab.settings.listentogether.rememberSettingsListenTogetherController
 import moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsPageHost
 import moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsPageScaffold
 import moe.ouom.neriplayer.ui.screen.tab.settings.navigation.rememberSettingsNavigationState
@@ -176,22 +165,15 @@ internal fun SettingsScreen(
     val lyricsActions = bindings.lyricsActions
     val qualityActions = bindings.qualityActions
     val playbackActions = bindings.playbackActions
-    val usbActions = bindings.usbActions
     val homeActions = bindings.homeActions
     val storageActions = bindings.storageActions
     val environment = bindings.environment
     val repository = bindings.repository
-    val listenTogether = bindings.listenTogether
 
     val context = LocalContext.current
     val composeResources = LocalResources.current
     val scope = rememberCoroutineScope()
     val autoSettingsRepository = remember(context) { AutoSettingsRepository(context) }
-    val listenTogetherSettings = rememberSettingsListenTogetherController(
-        preferences = listenTogether.preferences,
-        sessionManager = listenTogether.sessionManager,
-        onMessage = { AppFeedback.showToast(context = context, message = it) }
-    )
     val backgroundImageDraft = rememberSettingsBackgroundImageDraft(
         imageUri = appearanceState.visualBackground.backgroundImageUri,
         committedBlur = appearanceState.visualBackground.backgroundImageBlur,
@@ -212,11 +194,7 @@ internal fun SettingsScreen(
 
     // 各种对话框和弹窗的显示状态 //
     var showQualityDialog by remember { mutableStateOf(false) }
-    var showYouTubeQualityDialog by remember { mutableStateOf(false) }
     var showBiliQualityDialog by remember { mutableStateOf(false) }
-    var showMobileDataNeteaseQualityDialog by remember { mutableStateOf(false) }
-    var showMobileDataYouTubeQualityDialog by remember { mutableStateOf(false) }
-    var showMobileDataBiliQualityDialog by remember { mutableStateOf(false) }
     var showDefaultStartDestinationDialog by remember { mutableStateOf(false) }
 
     var showColorPickerDialog by remember { mutableStateOf(false) }
@@ -254,11 +232,7 @@ internal fun SettingsScreen(
     val qualityPresentation = rememberSettingsQualityPresentation(
         context = context,
         neteaseValue = playbackState.defaultAudioQuality.preferredQuality,
-        youtubeValue = playbackState.defaultAudioQuality.youtubePreferredQuality,
         biliValue = playbackState.defaultAudioQuality.biliPreferredQuality,
-        mobileNeteaseValue = playbackState.mobileAudioQuality.mobileDataNeteaseAudioQuality,
-        mobileYouTubeValue = playbackState.mobileAudioQuality.mobileDataYouTubeAudioQuality,
-        mobileBiliValue = playbackState.mobileAudioQuality.mobileDataBiliAudioQuality
     )
 
     val homeStartPresentation = rememberSettingsHomeStartPresentation(
@@ -279,7 +253,6 @@ internal fun SettingsScreen(
     val navigation = rememberSettingsNavigationState(
         listState = listState,
         dynamicColor = appearanceState.theme.dynamicColorEnabled,
-        mobileDataFollowDefaultAudioQuality = playbackState.defaultAudioQuality.mobileDataFollowDefaultAudioQuality,
         backgroundImageUri = appearanceState.visualBackground.backgroundImageUri,
         internationalEnabled = otherState.internationalizationEnabled
     )
@@ -466,7 +439,6 @@ internal fun SettingsScreen(
                         SettingsPage.AudioEffects to {
                             item(key = "${selectedPage.name}:content") {
                                 AudioEffectsSettingsPage(
-                                    usbExclusive = playbackState.playbackOutput.usbExclusivePlayback,
                                     modifier = Modifier.animateItem()
                                 )
                             }
@@ -729,8 +701,6 @@ internal fun SettingsScreen(
                                         autoSettingsRepository = autoSettingsRepository,
                                         settingsRepository = repository,
                                         scope = scope,
-                                        floatingLyricsPreferences = lyricsState.lyricPresentation.floatingLyricsPreferences,
-                                        onFloatingLyricsPreferencesChange = lyricsActions.onFloatingLyricsPreferencesChange,
                                         lyricsAppearanceContent = {
                                             SettingsLyricsAppearanceContent(
                                                 autoSettingsRepository = autoSettingsRepository,
@@ -782,8 +752,6 @@ internal fun SettingsScreen(
                                         autoSettingsRepository = autoSettingsRepository,
                                         settingsRepository = repository,
                                         scope = scope,
-                                        floatingLyricsPreferences = lyricsState.lyricPresentation.floatingLyricsPreferences,
-                                        onFloatingLyricsPreferencesChange = lyricsActions.onFloatingLyricsPreferencesChange,
                                         lyricsAppearanceContent = {
                                             SettingsLyricsAppearanceContent(
                                                 autoSettingsRepository = autoSettingsRepository,
@@ -907,45 +875,6 @@ internal fun SettingsScreen(
                             }
                         },
 
-                        SettingsPage.UsbExclusive to {
-                            item(key = "${selectedPage.name}:content") {
-                                val floatingKeepAlive by repository.usbExclusiveFloatingKeepAliveFlow
-                                    .collectAsStateWithLifecycle(initialValue = false)
-                                UsbExclusiveSettingsSection(
-                                    usbExclusivePlayback = playbackState.playbackOutput.usbExclusivePlayback,
-                                    onUsbExclusivePlaybackChange = playbackActions.onUsbExclusivePlaybackChange,
-                                    preferences = playbackState.usbExclusivePreferences,
-                                    onDeviceKeyChange = usbActions.onDeviceKeyChange,
-                                    onSampleRateModeChange = usbActions.onSampleRateModeChange,
-                                    onBitDepthModeChange = usbActions.onBitDepthModeChange,
-                                    onBitPerfectChange = usbActions.onBitPerfectChange,
-                                    onBufferProfileChange = usbActions.onBufferProfileChange,
-                                    onUnsupportedFormatPolicyChange = usbActions.onUnsupportedFormatPolicyChange,
-                                    onSampleRateCompatibilityChange = usbActions.onSampleRateCompatibilityChange,
-                                    onBitDepthCompatibilityChange = usbActions.onBitDepthCompatibilityChange,
-                                    onChannelCompatibilityChange = usbActions.onChannelCompatibilityChange,
-                                    onForegroundBufferMsChange = usbActions.onForegroundBufferMsChange,
-                                    onBackgroundBufferMsChange = usbActions.onBackgroundBufferMsChange,
-                                    onVolumeRiskThresholdDbfsChange = usbActions.onVolumeRiskThresholdDbfsChange,
-                                    floatingKeepAliveEnabled = floatingKeepAlive,
-                                    onFloatingKeepAliveChange = { enabled ->
-                                        scope.launch { repository.setUsbExclusiveFloatingKeepAlive(enabled) }
-                                    },
-                                    modifier = Modifier.animateItem()
-                                )
-                            }
-                        },
-
-                        SettingsPage.XiaomiSuperIsland to {
-                            item(key = "${selectedPage.name}:content") {
-                                XiaomiSuperIslandSettingsPage(
-                                    autoSettingsRepository = autoSettingsRepository,
-                                    settingsRepository = repository,
-                                    modifier = Modifier.animateItem()
-                                )
-                            }
-                        },
-
                         SettingsPage.LxSources to {
                             item(key = "${selectedPage.name}:content") {
                                 moe.ouom.neriplayer.ui.screen.tab.settings.component.playback.SettingsLxSourceSection(
@@ -957,12 +886,6 @@ internal fun SettingsScreen(
 
                         SettingsPage.PlaybackSource to {
                             miuixSettingsSectionCardItem(key = "${selectedPage.name}:content") {
-                                YouTubePlaybackSourceSetting(
-                                    repository = repository,
-                                    highlightTargetId = settingsHighlightTargetId,
-                                    highlightPulse = settingsHighlightPulse,
-                                    onHighlightFinished = onSettingsHighlightFinished
-                                )
                                 AutoSettingsListItem(
                                     setting = AutoSettingsMetadata.requireSetting(
                                         AutoSettingsKeys.NETEASE_LOCAL_SOURCE_FALLBACK
@@ -1028,46 +951,13 @@ internal fun SettingsScreen(
                                     qualityLabel = qualityPresentation.neteaseLabel,
                                     preferredQuality = playbackState.defaultAudioQuality.preferredQuality,
                                     onQualityChange = qualityActions.onQualityChange,
-                                    youtubeQualityLabel = qualityPresentation.youtubeLabel,
-                                    youtubePreferredQuality = playbackState.defaultAudioQuality.youtubePreferredQuality,
-                                    onYouTubeQualityChange = qualityActions.onYouTubeQualityChange,
                                     biliQualityLabel = qualityPresentation.biliLabel,
                                     biliPreferredQuality = playbackState.defaultAudioQuality.biliPreferredQuality,
                                     onBiliQualityChange = qualityActions.onBiliQualityChange,
-                                    mobileDataFollowDefaultAudioQuality = playbackState.defaultAudioQuality.mobileDataFollowDefaultAudioQuality,
-                                    onMobileDataFollowDefaultAudioQualityChange =
-                                        qualityActions.onMobileDataFollowDefaultAudioQualityChange,
-                                    mobileDataNeteaseQualityLabel = qualityPresentation.mobileNeteaseLabel,
-                                    mobileDataNeteaseAudioQuality = qualityPresentation.mobileNeteaseValue,
-                                    onMobileDataNeteaseAudioQualityChange =
-                                        qualityActions.onMobileDataNeteaseAudioQualityChange,
-                                    mobileDataYouTubeQualityLabel = qualityPresentation.mobileYouTubeLabel,
-                                    mobileDataYouTubeAudioQuality = qualityPresentation.mobileYouTubeValue,
-                                    onMobileDataYouTubeAudioQualityChange =
-                                        qualityActions.onMobileDataYouTubeAudioQualityChange,
-                                    mobileDataBiliQualityLabel = qualityPresentation.mobileBiliLabel,
-                                    mobileDataBiliAudioQuality = qualityPresentation.mobileBiliValue,
-                                    onMobileDataBiliAudioQualityChange = qualityActions.onMobileDataBiliAudioQualityChange,
                                     showQualityDialog = showQualityDialog,
                                     onShowQualityDialogChange = { showQualityDialog = it },
-                                    showYouTubeQualityDialog = showYouTubeQualityDialog,
-                                    onShowYouTubeQualityDialogChange = {
-                                        showYouTubeQualityDialog = it
-                                    },
                                     showBiliQualityDialog = showBiliQualityDialog,
                                     onShowBiliQualityDialogChange = { showBiliQualityDialog = it },
-                                    showMobileDataNeteaseQualityDialog = showMobileDataNeteaseQualityDialog,
-                                    onShowMobileDataNeteaseQualityDialogChange = {
-                                        showMobileDataNeteaseQualityDialog = it
-                                    },
-                                    showMobileDataYouTubeQualityDialog = showMobileDataYouTubeQualityDialog,
-                                    onShowMobileDataYouTubeQualityDialogChange = {
-                                        showMobileDataYouTubeQualityDialog = it
-                                    },
-                                    showMobileDataBiliQualityDialog = showMobileDataBiliQualityDialog,
-                                    onShowMobileDataBiliQualityDialogChange = {
-                                        showMobileDataBiliQualityDialog = it
-                                    },
                                     highlightTargetId = settingsHighlightTargetId,
                                     highlightPulse = settingsHighlightPulse,
                                     onHighlightFinished = onSettingsHighlightFinished
@@ -1146,12 +1036,6 @@ internal fun SettingsScreen(
                             )
                         },
 
-                        SettingsPage.TrafficManagement to {
-                            miuixSettingsSectionCardItem("${selectedPage.name}:content") {
-                                SettingsTrafficManagementSection()
-                            }
-                        },
-
                         SettingsPage.Backup to {
                             settingsBackupPageItems(
                                 controller = backupTransfer,
@@ -1171,17 +1055,6 @@ internal fun SettingsScreen(
                                 highlightPulse = settingsHighlightPulse,
                                 onHighlightFinished = onSettingsHighlightFinished
                             )
-                        },
-
-                        SettingsPage.ListenTogether to {
-                            miuixSettingsSectionCardItem("${selectedPage.name}:content") {
-                                SettingsListenTogetherSection(
-                                    controller = listenTogetherSettings,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(Color.Transparent)
-                                )
-                            }
                         },
 
                         SettingsPage.About to {
@@ -1248,8 +1121,6 @@ internal fun SettingsScreen(
         uiDensityScale = appearanceState.visualBackground.uiDensityScale,
         onUiDensityScaleChange = appearanceActions.onUiDensityScaleChange
     )
-
-    SettingsListenTogetherDialogs(listenTogetherSettings)
 
     SettingsGitHubDialogs(
         showGitHubConfigDialog = showGitHubConfigDialog,

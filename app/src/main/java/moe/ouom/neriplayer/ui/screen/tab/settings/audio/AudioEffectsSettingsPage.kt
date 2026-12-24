@@ -97,7 +97,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
 
 @Composable
-internal fun AudioEffectsSettingsPage(usbExclusive: Boolean, modifier: Modifier = Modifier) {
+internal fun AudioEffectsSettingsPage(modifier: Modifier = Modifier) {
     val settings by PlayerManager.audioEffectsSettingsFlow.collectAsStateWithLifecycle()
     val route by PlayerManager.audioOutputRouteFlow.collectAsStateWithLifecycle()
     val stats by PlayerManager.audioEffectsStatsFlow.collectAsStateWithLifecycle()
@@ -117,7 +117,6 @@ internal fun AudioEffectsSettingsPage(usbExclusive: Boolean, modifier: Modifier 
                 profile = profile,
                 route = route,
                 soundState = soundState,
-                usbExclusive = usbExclusive,
                 sectionEnabled = sectionEnabled,
                 editor = editor,
                 pickerState = pickerState,
@@ -174,7 +173,6 @@ private fun AudioEffectsSectionContent(
     profile: AudioEffectsProfile,
     route: AudioOutputRoute,
     soundState: PlaybackSoundState,
-    usbExclusive: Boolean,
     sectionEnabled: Boolean,
     editor: AudioEffectsEditor,
     pickerState: SectionPickerState,
@@ -195,7 +193,7 @@ private fun AudioEffectsSectionContent(
         AudioEffectsSection.DYNAMICS -> listOf({ AudioEffectsDynamicsCard(sound, editor) })
         AudioEffectsSection.SPEAKER -> listOf({ AudioEffectsSpeakerCard(settings, editor) })
         AudioEffectsSection.SPEED -> listOf(
-            { AudioEffectsSpeedCard(soundState, settings, usbExclusive, editor) },
+            { AudioEffectsSpeedCard(soundState, settings, editor) },
             { AudioEffectsPitchCard(soundState, settings, editor) }
         )
         AudioEffectsSection.ADVANCED -> listOf({ AudioEffectsAdvancedCard(settings, route, editor) })

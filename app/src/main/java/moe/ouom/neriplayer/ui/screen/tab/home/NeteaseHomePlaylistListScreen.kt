@@ -62,7 +62,6 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepository
 import moe.ouom.neriplayer.ui.feedback.NeriOverlaySnackbarHost
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.util.currentWindowWidthDp
 import moe.ouom.neriplayer.ui.viewmodel.tab.HomeViewModel
@@ -72,6 +71,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.IconButton
 
 /**
  * 「某个分类下的更多歌单」列表页。
@@ -157,7 +157,7 @@ fun NeteaseHomePlaylistListScreen(
                 )
             },
             navigationIcon = {
-                HapticIconButton(onClick = onBack) {
+                IconButton(onClick = onBack) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(CoreCommonR.string.cd_back)
@@ -165,7 +165,7 @@ fun NeteaseHomePlaylistListScreen(
                 }
             },
             actions = {
-                HapticIconButton(
+                IconButton(
                     enabled = !offlineMode && !loading && !refreshing,
                     onClick = { refreshToken += 1 }
                 ) {

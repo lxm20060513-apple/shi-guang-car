@@ -55,7 +55,6 @@ import moe.ouom.neriplayer.data.model.bilibili.music.BiliMusicRankType
 import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.di.AppContainer
-import moe.ouom.neriplayer.platform.youtube.api.transport.stableYouTubeMusicId
 import moe.ouom.neriplayer.data.playlist.usage.PlaylistUsageRepository
 import moe.ouom.neriplayer.data.playlist.usage.resolveLocalPlaylistUsageId
 import moe.ouom.neriplayer.data.model.stats.UsageEntry
@@ -66,7 +65,6 @@ import moe.ouom.neriplayer.ui.screen.playlist.LocalArtistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.NeteaseAlbumDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.NeteasePlaylistDetailScreen
-import moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.tab.home.HomeScreen
 import moe.ouom.neriplayer.ui.screen.tab.home.NeteaseHomePlaylistListScreen
 import moe.ouom.neriplayer.ui.screen.tab.home.NeteaseHomeSongListScreen
@@ -83,12 +81,10 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomePlaylistSource
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomeSongSource
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliVideoItem
 import moe.ouom.neriplayer.ui.util.restoreBiliPlaylist
 import moe.ouom.neriplayer.ui.util.restoreAlbumSummary
 import moe.ouom.neriplayer.ui.util.restorePlaylistSummary
-import moe.ouom.neriplayer.ui.util.restoreYouTubeMusicPlaylist
 import moe.ouom.neriplayer.ui.util.SAVED_TYPE_KEY
 import moe.ouom.neriplayer.ui.util.biliPlaylistKindOrDefault
 import moe.ouom.neriplayer.ui.util.restoreSavedByType
@@ -118,9 +114,6 @@ internal sealed class HomeSelectedItem {
     }
     data class Bili(val playlist: BiliPlaylist) : HomeSelectedItem() {
         override fun saveState() = hashMapOf(SAVED_TYPE_KEY to "bili", "playlist" to playlist.toSaveMap())
-    }
-    data class YouTubeMusic(val playlist: YouTubeMusicPlaylist) : HomeSelectedItem() {
-        override fun saveState() = hashMapOf(SAVED_TYPE_KEY to "ytmusic", "playlist" to playlist.toSaveMap())
     }
     // Bilibili 音乐模块的详情页复用首页同一个 HomeViewModel，因此这里不需要携带额外参数。
     // 榜单类型（热门榜 / 原创榜）不放在这里：它是详情页内部可切换的展示状态，若并入导航身份，
@@ -517,24 +510,6 @@ fun HomeHostScreen(
                                     }
                                     openHomeSelectedItem(HomeSelectedItem.Netease(pl))
                                 },
-                                onYouTubeMusicPlaylistClick = { pl ->
-                                    skipDetailCloseAnimation = false
-                                    captureHomeScrollPosition()
-                                    AppContainer.launchBackgroundIo {
-                                        AppContainer.playlistUsageRepo.recordOpen(
-                                            id = stableYouTubeMusicId(
-                                                pl.playlistId.ifBlank { pl.browseId }
-                                            ),
-                                            name = pl.title,
-                                            picUrl = pl.coverUrl,
-                                            trackCount = pl.trackCount,
-                                            source = "youtubeMusic",
-                                            browseId = pl.browseId,
-                                            playlistId = pl.playlistId
-                                        )
-                                    }
-                                    openHomeSelectedItem(HomeSelectedItem.YouTubeMusic(pl))
-                                },
                                 onOpenRecent = { entry ->
                                     skipDetailCloseAnimation = false
                                     captureHomeScrollPosition()
@@ -667,14 +642,6 @@ fun HomeHostScreen(
                                 )
                             }
 
-                            is HomeSelectedItem.YouTubeMusic -> {
-                                YouTubeMusicPlaylistDetailScreen(
-                                    playlist = current.playlist,
-                                    onBack = { selected = null },
-                                    onSongClick = onSongClick,
-                                    offlineMode = offlineMode
-                                )
-                            }
 
                             is HomeSelectedItem.BiliMusicRank -> {
                                 BiliMusicRankDetailScreen(
@@ -766,7 +733,6 @@ private val homeSelectedItemRestorers: Map<String, (Map<String, Any?>) -> HomeSe
     "neteaseAlbum" to { saved -> restoreAlbumSummary(saved.savedMap("album"))?.let(HomeSelectedItem::NeteaseAlbumList) },
     "netease" to { saved -> restorePlaylistSummary(saved.savedMap("playlist"))?.let(HomeSelectedItem::Netease) },
     "bili" to { saved -> restoreBiliPlaylist(saved.savedMap("playlist"))?.let(HomeSelectedItem::Bili) },
-    "ytmusic" to { saved -> restoreYouTubeMusicPlaylist(saved.savedMap("playlist"))?.let(HomeSelectedItem::YouTubeMusic) },
     "biliMusicRank" to { _ -> HomeSelectedItem.BiliMusicRank },
     "biliMusicHot" to { _ -> HomeSelectedItem.BiliMusicHot },
     "neteaseSongSection" to { saved ->
@@ -820,8 +786,7 @@ private val recentSelectedItemFactories: Map<String, (UsageEntry) -> HomeSelecte
     "neteasealbum" to ::recentNeteaseAlbumItem,
     "local" to { entry -> HomeSelectedItem.Local(entry.id) },
     PlaylistUsageRepository.SOURCE_LOCAL_ARTIST.lowercase() to { entry -> HomeSelectedItem.LocalArtist(entry.name) },
-    "bili" to ::recentBiliItem,
-    "youtubemusic" to ::recentYouTubeMusicItem
+    "bili" to ::recentBiliItem
 )
 
 private fun recentNeteaseItem(entry: UsageEntry): HomeSelectedItem = HomeSelectedItem.Netease(
@@ -856,23 +821,5 @@ private fun recentBiliItem(entry: UsageEntry): HomeSelectedItem = HomeSelectedIt
     )
 )
 
-private fun recentYouTubeMusicItem(entry: UsageEntry): HomeSelectedItem? {
-    val browseId = recentYouTubeMusicBrowseId(entry) ?: return null
-    return HomeSelectedItem.YouTubeMusic(
-        YouTubeMusicPlaylist(
-            browseId = browseId,
-            playlistId = entry.playlistId.orEmpty().ifBlank { browseId.removePrefix(YOUTUBE_PLAYLIST_BROWSE_PREFIX) },
-            title = entry.name,
-            subtitle = "",
-            coverUrl = entry.picUrl.orEmpty(),
-            trackCount = entry.trackCount
-        )
-    )
-}
 
-private fun recentYouTubeMusicBrowseId(entry: UsageEntry): String? =
-    entry.browseId?.takeIf(String::isNotBlank)
-        ?: entry.playlistId?.takeIf(String::isNotBlank)
-            ?.let { YOUTUBE_PLAYLIST_BROWSE_PREFIX + it.removePrefix(YOUTUBE_PLAYLIST_BROWSE_PREFIX) }
 
-private const val YOUTUBE_PLAYLIST_BROWSE_PREFIX = "VL"

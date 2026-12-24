@@ -33,13 +33,13 @@ import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.data.model.comments.CommentError
 import moe.ouom.neriplayer.data.model.comments.CommentReplyTarget
 import moe.ouom.neriplayer.data.model.comments.commentLengthLimit
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.neriSearchFieldColors
 import moe.ouom.neriplayer.ui.theme.neriSearchFieldShape
 import moe.ouom.neriplayer.ui.viewmodel.CommentListStatus
 import moe.ouom.neriplayer.ui.viewmodel.CommentUiState
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 @Composable
 internal fun CommentComposer(
@@ -87,7 +87,7 @@ internal fun CommentComposer(
                     Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge
                 )
-                HapticIconButton(onClick = { onReply(null) }, enabled = !ui.isSending) {
+                IconButton(onClick = { onReply(null) }, enabled = !ui.isSending) {
                     Icon(Icons.Outlined.Close, stringResource(AppR.string.comment_cancel_reply))
                 }
             }
@@ -118,7 +118,7 @@ internal fun CommentComposer(
                     { Text(stringResource(AppR.string.comment_length_format, ui.draft.length, limit)) }
                 } else null
             )
-            HapticIconButton(
+            IconButton(
                 onClick = onSend,
                 enabled = sendEnabled,
                 modifier = Modifier.testTag("comment-send").then(

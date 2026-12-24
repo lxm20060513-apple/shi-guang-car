@@ -64,10 +64,10 @@ import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.stableKey
 import moe.ouom.neriplayer.ui.viewmodel.playlist.LocalMetadataProcessingState
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.util.format.formatDuration
 import java.io.File
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 @Composable
 internal fun NeteaseRemotePlaylistPickerDialog(
     playlists: List<NeteaseRemotePlaylist>,
@@ -151,7 +151,7 @@ internal fun NeteaseRemotePlaylistPickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            HapticTextButton(
+            TextButton(
                 onClick = onDismissRequest
             ) {
                 Text(stringResource(CoreCommonR.string.action_cancel))

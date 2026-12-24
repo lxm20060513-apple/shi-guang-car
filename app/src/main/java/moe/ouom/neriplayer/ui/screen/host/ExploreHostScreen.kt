@@ -55,12 +55,9 @@ import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
 import moe.ouom.neriplayer.platform.bilibili.playback.resolver.buildBiliSongAlbum
 import moe.ouom.neriplayer.data.model.BiliUploaderSummary
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSection
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.platform.youtube.api.transport.stableYouTubeMusicId
 import moe.ouom.neriplayer.platform.search.api.PlatformCollectionKind
 import moe.ouom.neriplayer.ui.navigation.animateMainTabDetailCloseRootRevealFraction
 import moe.ouom.neriplayer.ui.navigation.clipMainTabDetailCloseRoot
@@ -70,20 +67,16 @@ import moe.ouom.neriplayer.ui.effect.glass.animateAdvancedGlassSceneMotion
 import moe.ouom.neriplayer.ui.navigation.rememberMainTabSceneRestoredEntry
 import moe.ouom.neriplayer.ui.screen.artist.NeteaseArtistDetailScreen
 import moe.ouom.neriplayer.ui.screen.artist.PlatformArtistDetailScreen
-import moe.ouom.neriplayer.ui.screen.artist.YouTubeMusicCreatorDetailScreen
-import moe.ouom.neriplayer.ui.screen.artist.YouTubeMusicCreatorItemsScreen
 import moe.ouom.neriplayer.ui.screen.playlist.BiliPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.NeteaseAlbumDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.NeteasePlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.PlatformCollectionDetailScreen
-import moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.tab.explore.ExploreScreen
 import moe.ouom.neriplayer.ui.navigation.shouldSuppressRestoredMainTabHostEntry
 import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliVideoItem
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 import moe.ouom.neriplayer.util.media.CoverArtColorCache
 
 // 探索页选中项
@@ -95,18 +88,6 @@ internal sealed class ExploreSelectedItem {
         val album: AlbumSummary
     ) : ExploreSelectedItem()
     data class Bilibili(val playlist: BiliPlaylist) : ExploreSelectedItem()
-    data class YouTubeMusic(
-        val playlist: YouTubeMusicPlaylist,
-        val parentCreator: YouTubeMusicCreatorSummary? = null
-    ) : ExploreSelectedItem()
-    data class YouTubeMusicCreator(
-        val creator: YouTubeMusicCreatorSummary,
-        val parentCreator: YouTubeMusicCreatorSummary? = null
-    ) : ExploreSelectedItem()
-    data class YouTubeMusicCreatorItems(
-        val creator: YouTubeMusicCreatorSummary,
-        val section: YouTubeMusicCreatorSection
-    ) : ExploreSelectedItem()
 
     /** 平台歌手页（QQ音乐 / 酷狗 / 酷我） */
     data class PlatformArtist(
@@ -130,19 +111,11 @@ internal sealed class ExploreSelectedItem {
     ) : ExploreSelectedItem()
 }
 
-internal fun youtubeMusicCreatorDetailStateKey(
-    creator: YouTubeMusicCreatorSummary
-): String {
-    return "youtube_music_creator_detail_${creator.browseId}"
-}
 
 private val ExploreSelectedItem?.navigationDepth: Int
     get() = when (this) {
         null -> 0
         is ExploreSelectedItem.NeteaseArtistAlbum -> 2
-        is ExploreSelectedItem.YouTubeMusicCreatorItems -> 2
-        is ExploreSelectedItem.YouTubeMusic -> if (parentCreator == null) 1 else 2
-        is ExploreSelectedItem.YouTubeMusicCreator -> if (parentCreator == null) 1 else 2
         is ExploreSelectedItem.PlatformCollection -> if (parentArtist == null) 1 else 2
         else -> 1
     }
@@ -153,19 +126,6 @@ internal fun resolveExploreSelectedDetailBackTarget(
     return when (selected) {
         is ExploreSelectedItem.NeteaseArtistAlbum -> {
             ExploreSelectedItem.NeteaseArtist(selected.artist)
-        }
-        is ExploreSelectedItem.YouTubeMusicCreatorItems -> {
-            ExploreSelectedItem.YouTubeMusicCreator(selected.creator)
-        }
-        is ExploreSelectedItem.YouTubeMusic -> {
-            selected.parentCreator?.let { creator ->
-                ExploreSelectedItem.YouTubeMusicCreator(creator)
-            }
-        }
-        is ExploreSelectedItem.YouTubeMusicCreator -> {
-            selected.parentCreator?.let { creator ->
-                ExploreSelectedItem.YouTubeMusicCreator(creator)
-            }
         }
         is ExploreSelectedItem.PlatformCollection -> selected.parentArtist
         else -> null
@@ -318,7 +278,6 @@ fun ExploreHostScreen(
             contentKey = { item ->
                 when (item) {
                     is ExploreSelectedItem.NeteaseArtist -> "netease_artist_${item.artist.id}"
-                    is ExploreSelectedItem.YouTubeMusicCreator -> youtubeMusicCreatorDetailStateKey(item.creator)
                     is ExploreSelectedItem.PlatformArtist ->
                         "platform_artist_${item.sourceTag}_${item.rawId}"
                     is ExploreSelectedItem.PlatformCollection ->
@@ -416,29 +375,6 @@ fun ExploreHostScreen(
                                         )
                                     }
                                     openExploreSelectedItem(ExploreSelectedItem.Bilibili(playlist))
-                                },
-                                onYouTubeMusicPlaylistClick = { pl ->
-                                    captureExploreScrollPosition()
-                                    AppContainer.launchBackgroundIo {
-                                        AppContainer.playlistUsageRepo.recordOpen(
-                                            id = stableYouTubeMusicId(
-                                                pl.playlistId.ifBlank { pl.browseId }
-                                            ),
-                                            name = pl.title,
-                                            picUrl = pl.coverUrl,
-                                            trackCount = pl.trackCount,
-                                            source = "youtubeMusic",
-                                            browseId = pl.browseId,
-                                            playlistId = pl.playlistId
-                                        )
-                                    }
-                                    openExploreSelectedItem(ExploreSelectedItem.YouTubeMusic(pl))
-                                },
-                                onYouTubeCreatorClick = { creator ->
-                                    captureExploreScrollPosition()
-                                    openExploreSelectedItem(
-                                        ExploreSelectedItem.YouTubeMusicCreator(creator)
-                                    )
                                 },
                                 onBiliUploaderClick = { uploader ->
                                     captureExploreScrollPosition()
@@ -587,65 +523,8 @@ fun ExploreHostScreen(
                                 )
                             }
 
-                            is ExploreSelectedItem.YouTubeMusic -> {
-                                YouTubeMusicPlaylistDetailScreen(
-                                    playlist = current.playlist,
-                                    onBack = ::closeSelectedDetail,
-                                    onSongClick = onSongClick,
-                                    offlineMode = offlineMode
-                                )
-                            }
 
-                            is ExploreSelectedItem.YouTubeMusicCreator -> {
-                                detailStateHolder.SaveableStateProvider(
-                                    key = youtubeMusicCreatorDetailStateKey(current.creator)
-                                ) {
-                                    YouTubeMusicCreatorDetailScreen(
-                                        creator = current.creator,
-                                        onBack = ::closeSelectedDetail,
-                                        onSongClick = onSongClick,
-                                        onPlaylistClick = { playlist ->
-                                            openExploreSelectedItem(
-                                                ExploreSelectedItem.YouTubeMusic(
-                                                    playlist = playlist.copy(
-                                                        creatorName = playlist.creatorName.ifBlank {
-                                                            current.creator.title
-                                                        }
-                                                    ),
-                                                    parentCreator = current.creator
-                                                )
-                                            )
-                                        },
-                                        onCreatorClick = { creator ->
-                                            openExploreSelectedItem(
-                                                ExploreSelectedItem.YouTubeMusicCreator(
-                                                    creator = creator,
-                                                    parentCreator = current.creator
-                                                )
-                                            )
-                                        },
-                                        onSectionMoreClick = { section ->
-                                            openExploreSelectedItem(
-                                                ExploreSelectedItem.YouTubeMusicCreatorItems(
-                                                    creator = current.creator,
-                                                    section = section
-                                                )
-                                            )
-                                        },
-                                        offlineMode = offlineMode
-                                    )
-                                }
-                            }
 
-                            is ExploreSelectedItem.YouTubeMusicCreatorItems -> {
-                                YouTubeMusicCreatorItemsScreen(
-                                    section = current.section,
-                                    creatorName = current.creator.title,
-                                    onBack = ::closeSelectedDetail,
-                                    onSongClick = onSongClick,
-                                    offlineMode = offlineMode
-                                )
-                            }
                         }
                     }
                 }

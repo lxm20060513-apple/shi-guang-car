@@ -57,12 +57,11 @@ import moe.ouom.neriplayer.platform.search.api.PlatformSearchType
 import moe.ouom.neriplayer.ui.viewmodel.tab.BilibiliExploreSearchType
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseExploreSearchType
 import moe.ouom.neriplayer.ui.viewmodel.tab.SearchSource
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeExploreSearchType
 
 /**
  * 搜索分类切换栏。
  *
- * 网易云、YouTube 与免登录平台（QQ音乐/酷狗/汽水）各自的分类不同，
+ * 网易云、B站与免登录平台（QQ音乐/酷狗/汽水）各自的分类不同，
  * 这里按当前来源渲染对应的分类行，平台之间切换时用滑动过渡衔接。
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
@@ -71,10 +70,8 @@ internal fun ExploreSearchTypeBar(
     source: SearchSource?,
     selectedNeteaseSearchType: NeteaseExploreSearchType,
     selectedBilibiliSearchType: BilibiliExploreSearchType = BilibiliExploreSearchType.SONG,
-    selectedYouTubeSearchType: YouTubeExploreSearchType,
     onNeteaseSearchTypeClick: (NeteaseExploreSearchType) -> Unit,
     onBilibiliSearchTypeClick: (BilibiliExploreSearchType) -> Unit = {},
-    onYouTubeSearchTypeClick: (YouTubeExploreSearchType) -> Unit,
     selectedPlatformSearchType: PlatformSearchType = PlatformSearchType.SONG,
     platformSearchTypes: List<PlatformSearchType> = emptyList(),
     onPlatformSearchTypeClick: (PlatformSearchType) -> Unit = {},
@@ -95,11 +92,7 @@ internal fun ExploreSearchTypeBar(
                     )
                 ) + slideInVertically(
                     initialOffsetY = { height ->
-                        if (targetState == SearchSource.YOUTUBE_MUSIC) {
-                            height / EXPLORE_SEARCH_TYPE_BAR_SLIDE_DIVISOR
-                        } else {
-                            -height / EXPLORE_SEARCH_TYPE_BAR_SLIDE_DIVISOR
-                        }
+                        -height / EXPLORE_SEARCH_TYPE_BAR_SLIDE_DIVISOR
                     },
                     animationSpec = tween(
                         durationMillis = EXPLORE_SEARCH_TYPE_BAR_ENTER_DURATION_MS,
@@ -127,11 +120,7 @@ internal fun ExploreSearchTypeBar(
                     )
                 ) + slideOutVertically(
                     targetOffsetY = { height ->
-                        if (targetState == SearchSource.YOUTUBE_MUSIC) {
-                            -height / EXPLORE_SEARCH_TYPE_BAR_SLIDE_DIVISOR
-                        } else {
-                            height / EXPLORE_SEARCH_TYPE_BAR_SLIDE_DIVISOR
-                        }
+                        height / EXPLORE_SEARCH_TYPE_BAR_SLIDE_DIVISOR
                     },
                     animationSpec = tween(
                         durationMillis = EXPLORE_SEARCH_TYPE_BAR_EXIT_DURATION_MS,
@@ -216,31 +205,6 @@ internal fun ExploreSearchTypeBar(
                 }
             }
 
-            SearchSource.YOUTUBE_MUSIC -> {
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .testTag(EXPLORE_YOUTUBE_SEARCH_TYPE_BAR_TAG),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    itemsIndexed(YouTubeExploreSearchType.entries) { _, type ->
-                        ExploreTagChip(
-                            label = youtubeSearchTypeLabel(type),
-                            icon = youtubeSearchTypeIcon(type),
-                            selected = selectedYouTubeSearchType == type,
-                            onClick = {
-                                if (source == displayedSource) {
-                                    onYouTubeSearchTypeClick(type)
-                                }
-                            },
-                            selectedAlpha = selectedAlpha,
-                            unselectedAlpha = unselectedAlpha,
-                            borderAlpha = borderAlpha
-                        )
-                    }
-                }
-            }
 
             SearchSource.QQ_MUSIC,
             SearchSource.KUGOU,
@@ -293,22 +257,7 @@ internal fun neteaseSearchTypeIcon(type: NeteaseExploreSearchType): ImageVector 
     }
 }
 
-@Composable
-internal fun youtubeSearchTypeLabel(type: YouTubeExploreSearchType): String {
-    return when (type) {
-        YouTubeExploreSearchType.SONG -> stringResource(CoreCommonR.string.explore_search_type_song)
-        YouTubeExploreSearchType.VIDEO -> stringResource(CoreCommonR.string.explore_search_type_video)
-        YouTubeExploreSearchType.CREATOR -> stringResource(CoreCommonR.string.explore_search_type_creator)
-    }
-}
 
-internal fun youtubeSearchTypeIcon(type: YouTubeExploreSearchType): ImageVector {
-    return when (type) {
-        YouTubeExploreSearchType.SONG -> Icons.Outlined.MusicNote
-        YouTubeExploreSearchType.VIDEO -> Icons.Filled.PlayCircle
-        YouTubeExploreSearchType.CREATOR -> Icons.Filled.AccountCircle
-    }
-}
 
 @Composable
 internal fun bilibiliSearchTypeLabel(type: BilibiliExploreSearchType): String {
@@ -365,7 +314,6 @@ internal fun isExploreSearchTypeBarSourceSwap(
 private val EXPLORE_SEARCH_TYPE_BAR_SOURCES = setOf(
     SearchSource.NETEASE,
     SearchSource.BILIBILI,
-    SearchSource.YOUTUBE_MUSIC,
     SearchSource.QQ_MUSIC,
     SearchSource.KUGOU,
     // 汽水三个分类都接通：歌曲走公开聚合搜索（仅第一页），歌单/歌手走 PC 搜索
@@ -382,5 +330,4 @@ private const val EXPLORE_SEARCH_TYPE_BAR_SLIDE_DIVISOR = 5
 internal const val EXPLORE_SEARCH_TYPE_BAR_CONTAINER_TAG = "explore_search_type_bar"
 internal const val EXPLORE_NETEASE_SEARCH_TYPE_BAR_TAG = "explore_netease_search_type_bar"
 internal const val EXPLORE_BILIBILI_SEARCH_TYPE_BAR_TAG = "explore_bilibili_search_type_bar"
-internal const val EXPLORE_YOUTUBE_SEARCH_TYPE_BAR_TAG = "explore_youtube_search_type_bar"
 internal const val EXPLORE_PLATFORM_SEARCH_TYPE_BAR_TAG = "explore_platform_search_type_bar"

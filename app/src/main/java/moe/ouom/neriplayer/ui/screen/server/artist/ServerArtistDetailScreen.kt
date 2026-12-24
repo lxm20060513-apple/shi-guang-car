@@ -51,7 +51,6 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.platform.subsonic.repository.ServerAlbum
 import moe.ouom.neriplayer.platform.subsonic.repository.ServerArtist
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.screen.artist.CreatorDetailAdaptiveLayout
 import moe.ouom.neriplayer.ui.screen.artist.CreatorDetailProfileCard
@@ -60,6 +59,7 @@ import moe.ouom.neriplayer.ui.screen.playlist.rememberPlaylistSearchResults
 import moe.ouom.neriplayer.ui.screen.server.ServerAlbumRow
 import moe.ouom.neriplayer.ui.screen.server.ServerBrowseMessage
 import moe.ouom.neriplayer.ui.viewmodel.server.ServerArtistDetailViewModel
+import androidx.compose.material3.IconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,15 +112,15 @@ fun ServerArtistDetailScreen(
             TopAppBar(
                 title = { Text(artist.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    HapticIconButton(onClick = ::back) {
+                    IconButton(onClick = ::back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(CoreCommonR.string.action_back))
                     }
                 },
                 actions = {
-                    HapticIconButton(onClick = { if (showSearch) back() else showSearch = true }) {
+                    IconButton(onClick = { if (showSearch) back() else showSearch = true }) {
                         Icon(Icons.Filled.Search, stringResource(CoreCommonR.string.server_search_artist_albums_hint))
                     }
-                    HapticIconButton(onClick = vm::refresh, enabled = !loading) {
+                    IconButton(onClick = vm::refresh, enabled = !loading) {
                         Icon(Icons.Outlined.Refresh, stringResource(CoreCommonR.string.server_refresh))
                     }
                 },

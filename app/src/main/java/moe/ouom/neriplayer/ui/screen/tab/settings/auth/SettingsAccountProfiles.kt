@@ -13,12 +13,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.core.di.AppContainer
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAccountProfile
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
 import moe.ouom.neriplayer.platform.netease.api.client.NeteaseClient
-import moe.ouom.neriplayer.platform.youtube.api.auth.normalized
-import moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClient
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
 import okio.ByteString.Companion.encodeUtf8
 import org.json.JSONObject
 
@@ -57,30 +52,6 @@ private fun authorizationIdentity(cookies: Map<String, String>): String =
         "${key.length}:$key${value.length}:$value"
     }.encodeUtf8().sha256().hex()
 
-internal class SettingsYouTubeAccountAuthorizationSnapshot(auth: YouTubeAuthBundle) {
-    private val values = auth.normalized()
-    val savedAt: Long = values.savedAt
-    val identity: String = listOf(
-        authorizationIdentity(values.cookies),
-        values.authorization,
-        values.xGoogAuthUser,
-        values.origin,
-        values.userAgent,
-        values.savedAt.toString()
-    ).joinToString(separator = "") { "${it.length}:$it" }.encodeUtf8().sha256().hex()
-
-    fun matches(auth: YouTubeAuthBundle): Boolean = identity == SettingsYouTubeAccountAuthorizationSnapshot(auth).identity
-
-    suspend fun loadProfile(client: YouTubeAccountProfileClient): YouTubeAccountProfile? =
-        client.getAccountProfile(values)
-
-    override fun equals(other: Any?): Boolean =
-        other is SettingsYouTubeAccountAuthorizationSnapshot && identity == other.identity
-
-    override fun hashCode(): Int = identity.hashCode()
-
-    override fun toString(): String = "SettingsYouTubeAccountAuthorizationSnapshot"
-}
 
 internal data class SettingsAccountProfileState(
     val profile: SettingsAccountProfile? = null,
@@ -184,26 +155,7 @@ internal suspend fun loadQishuiAccountProfile(
         settingsAccountProfile(profile.nickname, profile.avatarUrl.orEmpty())
     }
 
-internal suspend fun loadYouTubeAccountProfile(
-    authorization: SettingsYouTubeAccountAuthorizationSnapshot
-): SettingsAccountProfile? = loadYouTubeAccountProfileIfCurrent(
-    authorization = authorization,
-    readCurrentAuth = AppContainer.youtubeAuthRepo::getAuthOnce,
-    isEnabled = YouTubeFeatureGate::isEnabled
-) { authorization.loadProfile(AppContainer.youtubeAccountProfileClient) }
 
-internal suspend fun loadYouTubeAccountProfileIfCurrent(
-    authorization: SettingsYouTubeAccountAuthorizationSnapshot,
-    readCurrentAuth: () -> YouTubeAuthBundle,
-    isEnabled: () -> Boolean,
-    loadProfile: suspend () -> YouTubeAccountProfile?
-): SettingsAccountProfile? {
-    if (!isEnabled() || !authorization.matches(readCurrentAuth())) return null
-    val profile = loadProfile() ?: return null
-    currentCoroutineContext().ensureActive()
-    if (!isEnabled() || !authorization.matches(readCurrentAuth())) return null
-    return settingsAccountProfile(profile.nickname, profile.avatarUrl.orEmpty())
-}
 
 internal fun parseNeteaseAccountProfile(raw: String): SettingsAccountProfile? {
     val root = JSONObject(raw)

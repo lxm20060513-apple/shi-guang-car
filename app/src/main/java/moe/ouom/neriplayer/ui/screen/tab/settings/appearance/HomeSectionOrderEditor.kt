@@ -43,8 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableColumn
@@ -89,14 +87,13 @@ internal fun ReorderableListItemScope.HomeReorderHandleIcon(
     index: Int,
     onReorder: (List<String>) -> Unit
 ) {
-    val haptics = LocalHapticFeedback.current
     var expanded by remember(title) { mutableStateOf(false) }
     Box {
         IconButton(
             onClick = { expanded = true },
             modifier = Modifier.draggableHandle(
                 dragGestureDetector = DragGestureDetector.LongPress,
-                onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+                onDragStarted = {}
             )
         ) {
             Icon(

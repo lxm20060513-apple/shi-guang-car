@@ -21,8 +21,8 @@ import moe.ouom.neriplayer.data.stats.PlaybackStatsPage
 import moe.ouom.neriplayer.data.stats.PlaybackStatsQuery
 import moe.ouom.neriplayer.data.stats.PlaybackStatsRepository
 import moe.ouom.neriplayer.data.stats.PlaybackStatsSummary
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 internal data class StatsPageRequest(val cursor: PlaybackStatsCursor? = null, val before: Boolean = false, val offset: Int = 0, val retry: Int = 0)
 internal data class StatsPageState(
@@ -77,10 +77,10 @@ private fun loadStatsPages(
 internal fun StatsPageNavigation(state: StatsPageState, request: StatsPageRequest, change: (StatsPageRequest) -> Unit) {
     val idle = !state.loading && !state.failed
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        HapticTextButton(enabled = idle && hasPreviousStatsPage(state, request), onClick = {
+        TextButton(enabled = idle && hasPreviousStatsPage(state, request), onClick = {
             change(previousStatsPageRequest(state, request))
         }) { Text(stringResource(AppR.string.stats_previous_page)) }
-        HapticTextButton(enabled = idle && state.page.nextCursor != null, onClick = {
+        TextButton(enabled = idle && state.page.nextCursor != null, onClick = {
             change(nextStatsPageRequest(state, request))
         }) { Text(stringResource(AppR.string.stats_next_page)) }
     }

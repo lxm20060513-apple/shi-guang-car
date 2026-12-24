@@ -57,7 +57,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.theme.NeriMotion
 import moe.ouom.neriplayer.ui.viewmodel.tab.SearchSource
 
@@ -72,7 +71,6 @@ private fun sourceAccentColor(source: SearchSource): Color = when (source) {
     SearchSource.KUWO -> Color(0xFFEF9F27)
     SearchSource.MIGU -> Color(0xFFD4537E)
     SearchSource.BILIBILI -> Color(0xFFF09595)
-    SearchSource.YOUTUBE_MUSIC -> Color(0xFFA32D2D)
     SearchSource.QISHUI -> Color(0xFF1D9E75)
     SearchSource.LINK_RECOGNITION -> Color(0xFF888780)
 }
@@ -136,7 +134,6 @@ internal fun SearchSourceChipRow(
                     .border(width = 0.5.dp, color = chipBorderColor, shape = SourceChipShape)
                     .semantics { role = Role.Button }
                     .clickable {
-                        context.performHapticFeedback()
                         if (!selected) onSelected(index)
                     }
                     .padding(horizontal = 14.dp),

@@ -57,24 +57,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.ui.screen.artist.NeteaseArtistDetailScreen
 import moe.ouom.neriplayer.ui.screen.artist.BiliUploaderDetailScreen
-import moe.ouom.neriplayer.ui.screen.artist.YouTubeMusicCreatorNavigationScreen
 import moe.ouom.neriplayer.ui.screen.playlist.LocalArtistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.HotPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.NeteaseAlbumDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.NeteasePlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.BiliPlaylistDetailScreen
-import moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.tab.library.LibraryTab
 import moe.ouom.neriplayer.ui.screen.tab.library.LibraryScreen
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.BiliUploaderSummary
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.ui.navigation.biliUploaderSourceRoute
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylist
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliVideoItem
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.stats.PlaybackStatsPeriod
@@ -82,7 +78,6 @@ import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.data.local.media.displayCoverUrl
 import moe.ouom.neriplayer.data.playlist.usage.PlaylistUsageRepository
-import moe.ouom.neriplayer.platform.youtube.api.transport.stableYouTubeMusicId
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSceneMotion
 import moe.ouom.neriplayer.ui.effect.glass.advancedGlassHostNavigationTransition
@@ -101,7 +96,6 @@ import moe.ouom.neriplayer.ui.util.toSaveMap
 import moe.ouom.neriplayer.ui.util.restoreBiliPlaylist
 import moe.ouom.neriplayer.ui.util.restoreAlbumSummary
 import moe.ouom.neriplayer.ui.util.restorePlaylistSummary
-import moe.ouom.neriplayer.ui.util.restoreYouTubeMusicPlaylist
 import moe.ouom.neriplayer.util.media.CoverArtColorCache
 import moe.ouom.neriplayer.platform.subsonic.repository.ServerAlbum as MusicServerAlbum
 import moe.ouom.neriplayer.platform.subsonic.repository.ServerArtist as MusicServerArtist
@@ -192,33 +186,12 @@ sealed class LibrarySelectedItem : Parcelable {
         override fun saveState() = hashMapOf(SAVED_TYPE_KEY to "bili", "playlist" to playlist.toSaveMap())
     }
     @Parcelize
-    data class YouTubeMusic(val playlist: YouTubeMusicPlaylist) : LibrarySelectedItem() {
-        override fun saveState() = hashMapOf(SAVED_TYPE_KEY to "ytmusic", "playlist" to playlist.toSaveMap())
-    }
-    @Parcelize
     data class BiliUploader(val uploader: BiliUploaderSummary) : LibrarySelectedItem() {
         override fun saveState() = hashMapOf(
             SAVED_TYPE_KEY to "biliArtist",
             "mid" to uploader.mid,
             "name" to uploader.name,
             "avatar" to uploader.avatarUrl
-        )
-    }
-    @Parcelize
-    data class YouTubeCreator(
-        val browseId: String,
-        val title: String,
-        val subtitle: String,
-        val coverUrl: String
-    ) : LibrarySelectedItem() {
-        fun summary() = YouTubeMusicCreatorSummary(browseId, title, subtitle, coverUrl)
-
-        override fun saveState() = hashMapOf(
-            SAVED_TYPE_KEY to "youtubeArtist",
-            "browseId" to browseId,
-            "title" to title,
-            "subtitle" to subtitle,
-            "coverUrl" to coverUrl
         )
     }
 }
@@ -271,7 +244,6 @@ private enum class LibraryScrollSource {
     Favorite,
     NeteasePlaylist,
     NeteaseAlbum,
-    YouTubeMusic,
     Bili
 }
 
@@ -416,7 +388,6 @@ fun LibraryHostScreen(
     val favoriteListSaver: Saver<LazyListState, *> = LazyListState.Saver
     val neteaseAlbumSaver: Saver<LazyListState, *> = LazyListState.Saver
     val neteaseListSaver: Saver<LazyListState, *> = LazyListState.Saver
-    val youtubeMusicListSaver: Saver<LazyListState, *> = LazyListState.Saver
     val biliListSaver: Saver<LazyListState, *> = LazyListState.Saver
     val qqMusicListSaver: Saver<LazyListState, *> = LazyListState.Saver
     val kugouMusicListSaver: Saver<LazyListState, *> = LazyListState.Saver
@@ -432,9 +403,6 @@ fun LibraryHostScreen(
         LazyListState(firstVisibleItemIndex = 0, firstVisibleItemScrollOffset = 0)
     }
     val neteaseAlbumState = rememberSaveable(saver = neteaseAlbumSaver) {
-        LazyListState(firstVisibleItemIndex = 0, firstVisibleItemScrollOffset = 0)
-    }
-    val youtubeMusicListState = rememberSaveable(saver = youtubeMusicListSaver) {
         LazyListState(firstVisibleItemIndex = 0, firstVisibleItemScrollOffset = 0)
     }
     val biliListState = rememberSaveable(saver = biliListSaver) {
@@ -455,7 +423,6 @@ fun LibraryHostScreen(
         LibraryScrollSource.Favorite -> favoriteListState
         LibraryScrollSource.NeteasePlaylist -> neteaseListState
         LibraryScrollSource.NeteaseAlbum -> neteaseAlbumState
-        LibraryScrollSource.YouTubeMusic -> youtubeMusicListState
         LibraryScrollSource.Bili -> biliListState
     }
 
@@ -523,7 +490,6 @@ fun LibraryHostScreen(
             contentKey = { scene ->
                 when (val item = scene.item) {
                     is LibrarySelectedItem.NeteaseArtist -> "netease_artist_${item.artist.id}"
-                    is LibrarySelectedItem.YouTubeCreator -> youtubeMusicCreatorDetailStateKey(item.summary())
                     is LibrarySelectedItem.BiliUploader -> "bili_uploader_${item.uploader.mid}"
                     is LibrarySelectedItem.ServerArtist -> serverArtistDetailKey(item.summary())
                     else -> item
@@ -589,7 +555,6 @@ fun LibraryHostScreen(
                                     scope.launch { favoriteListState.scrollToItem(0) }
                                     scope.launch { neteaseListState.scrollToItem(0) }
                                     scope.launch { neteaseAlbumState.scrollToItem(0) }
-                                    scope.launch { youtubeMusicListState.scrollToItem(0) }
                                     scope.launch { biliListState.scrollToItem(0) }
                                     scope.launch { qqMusicListState.scrollToItem(0) }
                                     scope.launch { kugouMusicListState.scrollToItem(0) }
@@ -599,7 +564,6 @@ fun LibraryHostScreen(
                                 { favoriteListState.firstVisibleItemTopPx() },
                                 { neteaseListState.firstVisibleItemTopPx() },
                                 { neteaseAlbumState.firstVisibleItemTopPx() },
-                                { youtubeMusicListState.firstVisibleItemTopPx() },
                                 { biliListState.firstVisibleItemTopPx() },
                                 { qqMusicListState.firstVisibleItemTopPx() },
                                 { kugouMusicListState.firstVisibleItemTopPx() },
@@ -612,7 +576,6 @@ fun LibraryHostScreen(
                             favoriteListState = favoriteListState,
                             neteaseAlbumState = neteaseAlbumState,
                             neteaseListState = neteaseListState,
-                            youtubeMusicListState = youtubeMusicListState,
                             biliListState = biliListState,
                             qqMusicListState = qqMusicListState,
                             kugouMusicListState = kugouMusicListState,
@@ -699,36 +662,6 @@ fun LibraryHostScreen(
                             onBiliUploaderClick = { uploader ->
                                 captureLibraryScrollPosition(LibraryScrollSource.Favorite)
                                 openLibrarySelectedItem(LibrarySelectedItem.BiliUploader(uploader))
-                            },
-                            onYouTubeMusicCreatorClick = { creator ->
-                                captureLibraryScrollPosition(LibraryScrollSource.Favorite)
-                                openLibrarySelectedItem(
-                                    LibrarySelectedItem.YouTubeCreator(
-                                        creator.browseId, creator.title, creator.subtitle, creator.coverUrl
-                                    )
-                                )
-                            },
-                            onYouTubeMusicPlaylistClick = { playlist ->
-                                skipDetailCloseAnimation = false
-                                captureLibraryScrollPosition(
-                                    sourceForFavoriteAwareDestination(
-                                        LibraryScrollSource.YouTubeMusic
-                                    )
-                                )
-                                openLibrarySelectedItem(LibrarySelectedItem.YouTubeMusic(playlist))
-                                AppContainer.launchBackgroundIo {
-                                    AppContainer.playlistUsageRepo.recordOpen(
-                                        id = stableYouTubeMusicId(
-                                            playlist.playlistId.ifBlank { playlist.browseId }
-                                        ),
-                                        name = playlist.title,
-                                        picUrl = playlist.coverUrl,
-                                        trackCount = playlist.trackCount,
-                                        source = "youtubeMusic",
-                                        browseId = playlist.browseId,
-                                        playlistId = playlist.playlistId
-                                    )
-                                }
                             },
                             onQQMusicPlaylistClick = onOpenAccountPlaylist,
                             onBiliPlaylistClick = { playlist ->
@@ -886,40 +819,6 @@ fun LibraryHostScreen(
                             )
                         }
 
-                        is LibrarySelectedItem.YouTubeMusic -> {
-                            YouTubeMusicPlaylistDetailScreen(
-                                playlist = current.playlist,
-                                onBack = { closeSelectedDetail() },
-                                onSongClick = onSongClick,
-                                offlineMode = offlineMode
-                            )
-                        }
-                        is LibrarySelectedItem.YouTubeCreator -> {
-                            libraryStateHolder.SaveableStateProvider(
-                                key = youtubeMusicCreatorDetailStateKey(current.summary())
-                            ) {
-                                YouTubeMusicCreatorNavigationScreen(
-                                    creator = current.summary(),
-                                    onBack = { closeSelectedDetail() },
-                                    onSongClick = onSongClick,
-                                    onPlaylistClick = { playlist ->
-                                        creatorParents = creatorParents + current
-                                        openLibrarySelectedItem(LibrarySelectedItem.YouTubeMusic(playlist))
-                                    },
-                                    onCreatorClick = { creator ->
-                                        if (creator.browseId != current.browseId) {
-                                            creatorParents = creatorParents + current
-                                            openLibrarySelectedItem(
-                                                LibrarySelectedItem.YouTubeCreator(
-                                                    creator.browseId, creator.title, creator.subtitle, creator.coverUrl
-                                                )
-                                            )
-                                        }
-                                    },
-                                    offlineMode = offlineMode
-                                )
-                            }
-                        }
                         is LibrarySelectedItem.BiliUploader -> {
                             libraryStateHolder.SaveableStateProvider(
                                 "bili_uploader_${current.uploader.mid}"
@@ -992,9 +891,7 @@ private val librarySelectedItemRestorers: Map<String, (Map<String, Any?>) -> Lib
     "neteaseArtist" to { saved -> saved.savedNeteaseArtist()?.let(LibrarySelectedItem::NeteaseArtist) },
     "neteaseArtistAlbum" to ::restoreNeteaseArtistAlbumItem,
     "bili" to { saved -> restoreBiliPlaylist(saved.savedMap("playlist"))?.let(LibrarySelectedItem::Bili) },
-    "ytmusic" to { saved -> restoreYouTubeMusicPlaylist(saved.savedMap("playlist"))?.let(LibrarySelectedItem::YouTubeMusic) },
-    "biliArtist" to ::restoreBiliUploaderItem,
-    "youtubeArtist" to ::restoreYouTubeCreatorItem
+    "biliArtist" to ::restoreBiliUploaderItem
 )
 
 private fun restoreServerAlbumItem(saved: Map<String, Any?>): LibrarySelectedItem? {
@@ -1027,16 +924,6 @@ private fun restoreBiliUploaderItem(saved: Map<String, Any?>): LibrarySelectedIt
     return LibrarySelectedItem.BiliUploader(BiliUploaderSummary(mid, name, saved.savedString("avatar").orEmpty()))
 }
 
-private fun restoreYouTubeCreatorItem(saved: Map<String, Any?>): LibrarySelectedItem? {
-    val browseId = saved.savedNonBlankString("browseId") ?: return null
-    val title = saved.savedNonBlankString("title") ?: return null
-    return LibrarySelectedItem.YouTubeCreator(
-        browseId = browseId,
-        title = title,
-        subtitle = saved.savedString("subtitle").orEmpty(),
-        coverUrl = saved.savedString("coverUrl").orEmpty()
-    )
-}
 
 private fun Map<String, Any?>.savedNeteaseArtist(): NeteaseArtistSummary? {
     val id = savedNumber("artistId")?.toLong()?.takeIf { it > 0L } ?: return null

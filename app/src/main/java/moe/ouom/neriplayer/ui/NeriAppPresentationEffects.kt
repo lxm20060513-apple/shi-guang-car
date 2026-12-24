@@ -1,11 +1,9 @@
 package moe.ouom.neriplayer.ui
 
-import android.view.WindowManager
-import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -15,15 +13,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.core.player.audio.reactive.AudioReactive
 import moe.ouom.neriplayer.data.model.settings.appearance.UiStyle
-import moe.ouom.neriplayer.data.settings.AutoSettingsSchema
 import moe.ouom.neriplayer.data.settings.SettingsRepository
 import moe.ouom.neriplayer.ui.animation.SharedCoverFlightState
 import moe.ouom.neriplayer.ui.theme.NeriMotionStyle
 
 internal data class AppStylePreferences(
     val uiStyle: UiStyle,
-    val liquidGlassEnabled: Boolean,
-    val predictiveBackPreviewEnabled: Boolean
+    val liquidGlassEnabled: Boolean
 )
 
 internal data class NowPlayingBackgroundMode(val dynamic: Boolean, val audioReactive: Boolean)
@@ -44,13 +40,9 @@ internal fun rememberAppStylePreferences(
 ): AppStylePreferences {
     val uiStyle by repo.uiStyleFlow.collectAsStateWithLifecycle(initialValue = initialUiStyle)
     val liquidGlassEnabled by repo.liquidGlassEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
-    val predictiveBackPreviewEnabled by repo.predictiveBackPreviewEnabledFlow
-        .collectAsStateWithLifecycle(
-            initialValue = AutoSettingsSchema.motion.predictiveBackPreviewEnabled.defaultValue
-        )
     SideEffect { NeriMotionStyle.clean = uiStyle == UiStyle.Clean }
     return AppStylePreferences(
-        uiStyle, liquidGlassEnabled, predictiveBackPreviewEnabled
+        uiStyle, liquidGlassEnabled
     )
 }
 
@@ -89,8 +81,7 @@ internal fun Modifier.nowPlayingBackdropRecede(flight: SharedCoverFlightState): 
 internal fun NowPlayingPresentationEffects(
     showNowPlaying: Boolean,
     lifecycleResumed: Boolean,
-    audioReactiveEnabled: Boolean,
-    keepScreenOn: Boolean
+    audioReactiveEnabled: Boolean
 ) {
     DisposableEffect(showNowPlaying, audioReactiveEnabled, lifecycleResumed) {
         AudioReactive.enabled = showNowPlaying && audioReactiveEnabled && lifecycleResumed
@@ -102,28 +93,4 @@ internal fun NowPlayingPresentationEffects(
         onDispose { PlayerManager.updateInteractiveNowPlayingVisible(false) }
     }
 
-    NowPlayingKeepScreenOnEffect(showNowPlaying, lifecycleResumed, keepScreenOn)
-}
-
-@Composable
-internal fun NowPlayingKeepScreenOnEffect(
-    showNowPlaying: Boolean,
-    lifecycleResumed: Boolean,
-    keepScreenOn: Boolean
-) {
-    val activity = LocalActivity.current
-    DisposableEffect(activity, showNowPlaying, keepScreenOn, lifecycleResumed) {
-        val window = activity?.window
-        val keepScreenOnFlag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-        val shouldKeepScreenOn = showNowPlaying && keepScreenOn && lifecycleResumed
-        val wasKeepScreenOn = window?.attributes?.flags?.and(keepScreenOnFlag) == keepScreenOnFlag
-        if (shouldKeepScreenOn) {
-            window?.addFlags(keepScreenOnFlag)
-        }
-        onDispose {
-            if (shouldKeepScreenOn && !wasKeepScreenOn) {
-                window?.clearFlags(keepScreenOnFlag)
-            }
-        }
-    }
 }

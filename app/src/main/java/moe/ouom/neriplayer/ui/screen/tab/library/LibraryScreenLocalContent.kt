@@ -120,8 +120,6 @@ import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.util.rememberPlaylistDisplayCoverUrl
 import moe.ouom.neriplayer.util.media.fastScrollableImageRequest
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.screen.playlist.reorder.LocalPlaylistReorderableItem
 import moe.ouom.neriplayer.ui.screen.playlist.reorder.localPlaylistDetectReorder
 import moe.ouom.neriplayer.ui.screen.playlist.reorder.localPlaylistReorderable
@@ -136,6 +134,8 @@ import org.burnoutcrew.reorderable.ItemPosition
 import moe.ouom.neriplayer.R as AppR
 import moe.ouom.neriplayer.ui.component.playlist.PlaylistNameError
 import moe.ouom.neriplayer.ui.i18n.asString
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 @Composable
 internal fun LocalPlaylistList(
     playlists: List<LocalPlaylist>,
@@ -435,7 +435,7 @@ internal fun LocalPlaylistList(
                             containerColor = Color.Transparent
                         ),
                         leadingContent = {
-                            HapticIconButton(onClick = { exitSelection() }) {
+                            IconButton(onClick = { exitSelection() }) {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
                                     contentDescription = stringResource(CoreCommonR.string.action_exit_multi_select)
@@ -444,7 +444,7 @@ internal fun LocalPlaylistList(
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                HapticTextButton(
+                                TextButton(
                                     onClick = {
                                         selectedIds = if (allSelected) {
                                             emptySet()
@@ -464,7 +464,7 @@ internal fun LocalPlaylistList(
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
-                                HapticTextButton(
+                                TextButton(
                                     enabled = selectedIds.isNotEmpty(),
                                     onClick = { deleteSelected() }
                                 ) {
@@ -563,7 +563,7 @@ internal fun LocalPlaylistList(
                         )
                     },
                     confirmButton = {
-                        HapticTextButton(
+                        TextButton(
                             onClick = {
                                 val idsToDelete = selectedIds.toList()
                                 exitSelection()
@@ -572,7 +572,7 @@ internal fun LocalPlaylistList(
                         ) { Text(stringResource(CoreCommonR.string.action_delete)) }
                     },
                     dismissButton = {
-                        HapticTextButton(
+                        TextButton(
                             onClick = { showDeleteSelectedConfirm = false }
                         ) { Text(stringResource(CoreCommonR.string.action_cancel)) }
                     }
@@ -794,7 +794,7 @@ internal fun LocalPlaylistList(
                                 }
                             } else if (!selectionMode && !isSystemPlaylist) {
                                 Box {
-                                    HapticIconButton(onClick = { showMenu = true }) {
+                                    IconButton(onClick = { showMenu = true }) {
                                         Icon(
                                             imageVector = Icons.Filled.MoreVert,
                                             contentDescription = stringResource(CoreCommonR.string.common_more_options)
@@ -913,7 +913,7 @@ internal fun LocalPlaylistList(
                             Text(stringResource(CoreCommonR.string.library_delete_playlist_confirm, displayName))
                         },
                         confirmButton = {
-                            HapticTextButton(
+                            TextButton(
                                 onClick = {
                                     val playlistId = pl.id
                                     showDeleteDialog = false
@@ -922,7 +922,7 @@ internal fun LocalPlaylistList(
                             ) { Text(stringResource(CoreCommonR.string.action_delete)) }
                         },
                         dismissButton = {
-                            HapticTextButton(
+                            TextButton(
                                 onClick = { showDeleteDialog = false }
                             ) { Text(stringResource(CoreCommonR.string.action_cancel)) }
                         }
@@ -1080,7 +1080,7 @@ internal fun LocalArtistSearchAndSortRow(
             colors = neriSearchFieldColors(),
             trailingIcon = {
                 if (query.isNotEmpty()) {
-                    HapticIconButton(onClick = { onQueryChange("") }) {
+                    IconButton(onClick = { onQueryChange("") }) {
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(CoreCommonR.string.action_clear)
@@ -1092,7 +1092,7 @@ internal fun LocalArtistSearchAndSortRow(
         )
         }
         Box {
-            HapticIconButton(onClick = { menuExpanded = true }) {
+            IconButton(onClick = { menuExpanded = true }) {
                 Icon(
                     imageVector = Icons.Filled.MoreVert,
                     contentDescription = stringResource(CoreCommonR.string.library_local_artist_sort)
@@ -1207,7 +1207,7 @@ internal fun LibraryInlineSearchField(
         colors = neriSearchFieldColors(),
         trailingIcon = {
             if (query.isNotEmpty()) {
-                HapticIconButton(onClick = { onQueryChange("") }) {
+                IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(CoreCommonR.string.action_clear)

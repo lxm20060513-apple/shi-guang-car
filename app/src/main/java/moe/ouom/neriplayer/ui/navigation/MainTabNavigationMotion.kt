@@ -30,8 +30,6 @@ private val TRANSPARENT_MAIN_TAB_DETAIL_ROUTES = setOf(
     Destinations.NeteaseArtistDetail.route,
     Destinations.BiliPlaylistDetail.route,
     Destinations.BiliUploaderDetail.route,
-    Destinations.YouTubeMusicCreatorDetail.route,
-    Destinations.YouTubeMusicPlaylistDetail.route,
     Destinations.LocalPlaylistDetail.route,
     Destinations.Recent.route,
     Destinations.PlaybackStats.route,
@@ -40,9 +38,6 @@ private val TRANSPARENT_MAIN_TAB_DETAIL_ROUTES = setOf(
 )
 private val DEBUG_NAVIGATION_DEPTH_BY_ROUTE = mapOf(
     Destinations.Debug.route to 0,
-    Destinations.DebugListenTogether.route to 1,
-    Destinations.DebugUsbExclusive.route to 1,
-    Destinations.DebugYouTube.route to 1,
     Destinations.DebugBili.route to 1,
     Destinations.DebugNetease.route to 1,
     Destinations.DebugSearch.route to 1,
@@ -59,7 +54,6 @@ internal fun transparentNavigationDepth(route: String?): Int {
     if (debugDepth != null) return debugDepth
     return when {
         route == Destinations.NeteaseAlbumDetail.route ||
-            route == Destinations.YouTubeMusicPlaylistDetail.route ||
             route == Destinations.DownloadProgress.route -> 2
         route in TRANSPARENT_MAIN_TAB_DETAIL_ROUTES -> 1
         else -> 0

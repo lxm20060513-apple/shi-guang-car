@@ -28,7 +28,6 @@ import moe.ouom.neriplayer.data.identity.sameIdentityAs
 import moe.ouom.neriplayer.data.identity.stableKey
 import android.app.Application
 import android.content.ClipData
-import android.content.Context
 import android.content.res.Resources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
@@ -131,7 +130,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -167,19 +165,17 @@ import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
-import moe.ouom.neriplayer.ui.haptic.HapticFloatingActionButton
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.feedback.NeriOverlaySnackbarHost
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.util.format.formatDuration
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.util.search.playlistSearchValues
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.FloatingActionButton
 
 internal fun isNeteaseCollectionHeaderForRoute(
     header: NeteaseCollectionHeader?,
@@ -600,7 +596,7 @@ fun DetailScreen(
                                 )
                             },
                             navigationIcon = {
-                                HapticIconButton(onClick = onBack) {
+                                IconButton(onClick = onBack) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.ArrowBack,
                                         contentDescription = stringResource(CoreCommonR.string.cd_back)
@@ -608,7 +604,7 @@ fun DetailScreen(
                                 }
                             },
                             actions = {
-                                HapticIconButton(onClick = {
+                                IconButton(onClick = {
                                     showSearch = !showSearch
                                     if (!showSearch) {
                                         searchQuery = ""
@@ -618,7 +614,7 @@ fun DetailScreen(
                                 }) { Icon(Icons.Filled.Search, contentDescription = stringResource(CoreCommonR.string.cd_search_songs)) }
 
                                 // 收藏按钮
-                                HapticIconButton(onClick = {
+                                IconButton(onClick = {
                                     scope.launch {
                                         if (isFavorite) {
                                             favoriteRepo.removeFavorite(playlistId, playlistSource)
@@ -644,7 +640,7 @@ fun DetailScreen(
                                 }
 
                                 if (onRefresh != null) {
-                                    HapticIconButton(
+                                    IconButton(
                                         enabled = !offlineMode && !ui.loading,
                                         onClick = onRefresh
                                     ) {
@@ -657,7 +653,7 @@ fun DetailScreen(
                                 }
 
                                 if (hasDownloadManagerEntry) {
-                                    HapticIconButton(onClick = { showDownloadManager = true }) {
+                                    IconButton(onClick = { showDownloadManager = true }) {
                                         Icon(
                                             Icons.Outlined.Download,
                                             contentDescription = stringResource(CoreCommonR.string.cd_download_manager),
@@ -689,12 +685,12 @@ fun DetailScreen(
                         )
                     },
                             navigationIcon = {
-                                HapticIconButton(onClick = { exitSelection() }) {
+                                IconButton(onClick = { exitSelection() }) {
                                     Icon(Icons.Filled.Close, contentDescription = stringResource(CoreCommonR.string.cd_exit_select))
                                 }
                             },
                             actions = {
-                                HapticIconButton(
+                                IconButton(
                                     onClick = {
                                         if (selectedIds.isNotEmpty()) {
                                             val selectedSongs =
@@ -969,7 +965,7 @@ fun DetailScreen(
                         )
 
                         if (currentIndex >= 0) {
-                            HapticFloatingActionButton(
+                            FloatingActionButton(
                                 onClick = {
                                     scope.launch {
                                         listState.animateScrollToItem(
@@ -1152,7 +1148,7 @@ internal fun SongRow(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
-                onClick = hapticRowAction(context, if (selectionMode) onToggleSelect else onClick),
+                onClick = if (selectionMode) onToggleSelect else onClick,
                 onLongClick = onLongPress
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -1386,11 +1382,6 @@ private fun SongRowMoreMenu(
             )
         }
     }
-}
-
-internal fun hapticRowAction(context: Context, action: () -> Unit): () -> Unit = {
-    context.performHapticFeedback()
-    action()
 }
 
 internal fun copySongInfoAction(

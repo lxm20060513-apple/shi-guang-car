@@ -86,9 +86,9 @@ import androidx.core.graphics.toColorInt
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.navigation.SettingsTransitionOrigin
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.settingsHighlightTarget
+import androidx.compose.material3.IconButton
 
 private val SettingsItemShape = RoundedCornerShape(18.dp)
 
@@ -297,7 +297,7 @@ internal fun ThemeModeActionButton(
             MaterialTheme.colorScheme.surfaceVariant
         }
     ) {
-        HapticIconButton(
+        IconButton(
             onClick = {
                 latestOnToggleRequest.value(
                     centerInWindow ?: Offset.Zero,
@@ -374,7 +374,7 @@ internal fun InlineMessage(text: String, onClose: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
-            HapticIconButton(onClick = onClose) {
+            IconButton(onClick = onClose) {
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = stringResource(CoreCommonR.string.action_close)

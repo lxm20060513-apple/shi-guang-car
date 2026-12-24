@@ -49,7 +49,6 @@ import moe.ouom.neriplayer.R as AppR
 internal enum class SettingsAccountPlatform(val key: String, val iconRes: Int, val titleRes: Int) {
     Netease("netease", CoreCommonR.drawable.ic_netease_cloud_music, AppR.string.platform_netease),
     Bilibili("bilibili", CoreCommonR.drawable.ic_bilibili, AppR.string.platform_bilibili),
-    YouTube("youtube", CoreCommonR.drawable.ic_youtube, CoreCommonR.string.common_youtube),
     QqMusic("qq", R.drawable.ic_qq_music, CoreCommonR.string.settings_qq_music),
     // 登录入口已下线，但枚举保留：账号直连、Cookie 仓库等底层代码仍引用这两项
     Kugou("kugou", R.drawable.ic_kugou, CoreCommonR.string.platform_kugou),
@@ -92,7 +91,6 @@ internal fun SettingsAccountCardsContent(
                 } else when (account.platform) {
                     SettingsAccountPlatform.Netease -> "manual:netease_login"
                     SettingsAccountPlatform.Bilibili -> "manual:bili_login"
-                    SettingsAccountPlatform.YouTube -> "manual:youtube_login"
                     // 这三个平台的登录入口已下线，枚举仅供底层代码引用，不参与高亮与点击
                     SettingsAccountPlatform.QqMusic -> null
                     SettingsAccountPlatform.Kugou -> null

@@ -123,9 +123,6 @@ import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.component.download.SongDownloadSubtitle
 import moe.ouom.neriplayer.ui.feedback.NeriSnackbarHost
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
 import moe.ouom.neriplayer.util.format.formatDuration
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
@@ -133,6 +130,7 @@ import moe.ouom.neriplayer.ui.screen.playlist.shouldRequestPlaylistSearchFocus
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -334,7 +332,6 @@ fun RecentScreen(
                                 }
                             },
                             onClick = {
-                                context.performHapticFeedback()
                                 if (selectionMode) {
                                     toggleSelect(songKey)
                                 } else {
@@ -430,13 +427,13 @@ fun RecentScreen(
             title = { Text(stringResource(CoreCommonR.string.recent_clear)) },
             text = { Text(stringResource(CoreCommonR.string.recent_clear_confirm)) },
             confirmButton = {
-                HapticTextButton(onClick = {
+                TextButton(onClick = {
                     repo.clear()
                     showClearConfirm = false
                 }) { Text(stringResource(CoreCommonR.string.action_clear)) }
             },
             dismissButton = {
-                HapticTextButton(onClick = { showClearConfirm = false }) { Text(stringResource(CoreCommonR.string.action_cancel)) }
+                TextButton(onClick = { showClearConfirm = false }) { Text(stringResource(CoreCommonR.string.action_cancel)) }
             }
         )
     }
@@ -459,7 +456,7 @@ fun RecentScreen(
             title = { Text(stringResource(AppR.string.dialog_confirm_delete)) },
             text = { Text(deleteMessage) },
             confirmButton = {
-                HapticTextButton(onClick = {
+                TextButton(onClick = {
                     if (pendingDeleteSongs.isNotEmpty()) {
                         repo.removeSongs(pendingDeleteSongs)
                         if (selectionMode) {
@@ -471,7 +468,7 @@ fun RecentScreen(
                 }) { Text(stringResource(CoreCommonR.string.action_delete)) }
             },
             dismissButton = {
-                HapticTextButton(onClick = { showDeleteConfirm = false }) {
+                TextButton(onClick = { showDeleteConfirm = false }) {
                     Text(stringResource(CoreCommonR.string.action_cancel))
                 }
             }
@@ -511,7 +508,7 @@ internal fun RecentBrowseTopBar(
             )
         },
         navigationIcon = {
-            HapticIconButton(onClick = onBack) {
+            IconButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(CoreCommonR.string.cd_back)
@@ -519,7 +516,7 @@ internal fun RecentBrowseTopBar(
             }
         },
         actions = {
-            HapticIconButton(onClick = onToggleSearch) {
+            IconButton(onClick = onToggleSearch) {
                 Icon(
                     Icons.Filled.Search,
                     contentDescription = stringResource(CoreCommonR.string.cd_search)
@@ -527,7 +524,7 @@ internal fun RecentBrowseTopBar(
             }
 
             // 全部播放
-            HapticIconButton(
+            IconButton(
                 onClick = {
                     if (displayedSongs.isNotEmpty()) onSongClick(displayedSongs, 0)
                 },
@@ -540,7 +537,7 @@ internal fun RecentBrowseTopBar(
             }
 
             // 随机播放
-            HapticIconButton(
+            IconButton(
                 onClick = {
                     if (displayedSongs.isNotEmpty()) {
                         val idx = Random.nextInt(displayedSongs.size)
@@ -556,7 +553,7 @@ internal fun RecentBrowseTopBar(
             }
 
             // 清空
-            HapticIconButton(
+            IconButton(
                 onClick = { if (hasHistory) onRequestClear() },
                 enabled = hasHistory
             ) {
@@ -597,7 +594,7 @@ internal fun RecentSelectionTopBar(
             )
         },
         navigationIcon = {
-            HapticIconButton(onClick = onExitSelection) {
+            IconButton(onClick = onExitSelection) {
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = stringResource(CoreCommonR.string.cd_exit_select)
@@ -606,7 +603,7 @@ internal fun RecentSelectionTopBar(
         },
         actions = {
             // 全选/取消全选
-            HapticTextButton(onClick = {
+            TextButton(onClick = {
                 onSelectedKeysChange(
                     if (allSelected) {
                         emptySet()
@@ -626,7 +623,7 @@ internal fun RecentSelectionTopBar(
 
             Spacer(Modifier.width(8.dp))
 
-            HapticIconButton(
+            IconButton(
                 enabled = selectedKeys.isNotEmpty(),
                 onClick = {
                     val selectedSongs =
@@ -643,7 +640,7 @@ internal fun RecentSelectionTopBar(
             Spacer(Modifier.width(8.dp))
 
             // 播放所选
-            HapticTextButton(
+            TextButton(
                 enabled = selectedKeys.isNotEmpty(),
                 onClick = {
                     val list =

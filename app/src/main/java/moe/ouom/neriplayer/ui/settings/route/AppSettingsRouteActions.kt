@@ -12,7 +12,6 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.download.ManagedDownloadStorage
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.data.model.settings.appearance.AdvancedBlurQuality
-import moe.ouom.neriplayer.data.model.settings.lyrics.FloatingLyricsPreferences
 import moe.ouom.neriplayer.data.model.settings.lyrics.LyricFontScaleTarget
 import moe.ouom.neriplayer.data.model.settings.home.HomeMajorSectionIds
 import moe.ouom.neriplayer.data.settings.SettingsRepository
@@ -191,10 +190,6 @@ internal class AppLyricSettingsActions(
             }
         }
 
-    val onFloatingLyricsPreferencesChange: (FloatingLyricsPreferences) -> Unit = { preferences ->
-            scope.launch { repo.setFloatingLyricsPreferences(preferences) }
-        }
-
     val onLyricFontScaleChange: (LyricFontScaleTarget, Float) -> Unit = { target: LyricFontScaleTarget, scale ->
             scope.launch { repo.setLyricFontScale(target, scale) }
         }
@@ -206,35 +201,8 @@ internal class AppAudioQualitySettingsActions(
 ) {
     val onQualityChange: (String) -> Unit = { scope.launch { repo.setAudioQuality(it) } }
 
-    val onYouTubeQualityChange: (String) -> Unit = {
-            scope.launch { repo.setYouTubeAudioQuality(it) }
-        }
-
     val onBiliQualityChange: (String) -> Unit = { scope.launch { repo.setBiliAudioQuality(it) } }
 
-    val onMobileDataFollowDefaultAudioQualityChange: (Boolean) -> Unit = { enabled ->
-            scope.launch {
-                repo.setMobileDataFollowDefaultAudioQuality(enabled)
-            }
-        }
-
-    val onMobileDataNeteaseAudioQualityChange: (String) -> Unit = { quality ->
-            scope.launch {
-                repo.setMobileDataNeteaseAudioQuality(quality)
-            }
-        }
-
-    val onMobileDataYouTubeAudioQualityChange: (String) -> Unit = { quality ->
-            scope.launch {
-                repo.setMobileDataYouTubeAudioQuality(quality)
-            }
-        }
-
-    val onMobileDataBiliAudioQualityChange: (String) -> Unit = { quality ->
-            scope.launch {
-                repo.setMobileDataBiliAudioQuality(quality)
-            }
-        }
 }
 
 internal class AppPlaybackSettingsActions(
@@ -313,12 +281,6 @@ internal class AppPlaybackSettingsActions(
 
     val onStopOnBluetoothDisconnectChange: (Boolean) -> Unit = { enabled ->
             scope.launch { repo.setStopOnBluetoothDisconnect(enabled) }
-        }
-
-    val onUsbExclusivePlaybackChange: (Boolean) -> Unit = { enabled ->
-            if (PlayerManager.beginUsbExclusiveToggleTransitionFromUi(enabled)) {
-                scope.launch { repo.setUsbExclusivePlayback(enabled) }
-            }
         }
 
     val onAllowMixedPlaybackChange: (Boolean) -> Unit = { enabled ->

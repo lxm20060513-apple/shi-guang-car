@@ -38,7 +38,6 @@ import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.playlist.FavoritePlaylist
 import moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepository
-import moe.ouom.neriplayer.ui.haptic.HapticButton
 import java.io.IOException
 import moe.ouom.neriplayer.R as AppR
 import moe.ouom.neriplayer.ui.i18n.UiText
@@ -107,7 +106,7 @@ internal fun CreatorFollowButton(
             MaterialTheme.colorScheme.onPrimary
         }
         Column(modifier = modifier) {
-            HapticButton(
+            Button(
                 onClick = {
                     if (!updating) {
                         updating = true

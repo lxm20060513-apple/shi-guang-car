@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledAlertDialog
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
+import androidx.compose.material3.TextButton
 
 @Composable
 internal fun SyncProtocolUpgradeDialog(
@@ -77,12 +77,12 @@ internal fun SyncProtocolUpgradeDialog(
             }
         },
         confirmButton = {
-            HapticTextButton(onClick = onConfirm, enabled = state.canConfirm) {
+            TextButton(onClick = onConfirm, enabled = state.canConfirm) {
                 Text(stringResource(CoreCommonR.string.sync_upgrade_confirm))
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = onDefer, enabled = !state.isSaving) {
+            TextButton(onClick = onDefer, enabled = !state.isSaving) {
                 Text(stringResource(CoreCommonR.string.sync_upgrade_defer))
             }
         }

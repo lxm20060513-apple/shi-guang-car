@@ -155,7 +155,6 @@ internal fun resolveAudioEffectsStatus(stats: AudioEffectsRuntimeStats): AudioEf
     }
     val res = when (stats.inactiveReason) {
         AudioEffectsInactiveReason.NEUTRAL -> AppR.string.audio_effects_status_neutral
-        AudioEffectsInactiveReason.USB_EXCLUSIVE -> AppR.string.audio_effects_status_usb
         AudioEffectsInactiveReason.UNSUPPORTED_FORMAT -> AppR.string.audio_effects_status_unsupported
         AudioEffectsInactiveReason.NATIVE_UNAVAILABLE -> AppR.string.audio_effects_status_native_unavailable
         AudioEffectsInactiveReason.DISABLED, null -> AppR.string.audio_effects_status_disabled

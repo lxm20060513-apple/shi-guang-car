@@ -21,8 +21,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.data.model.comments.CommentError
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 /**
  * 评论错误 -> 本地化文案资源。
@@ -95,7 +95,7 @@ internal fun CommentErrorBlock(error: CommentError, onRetry: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
-        HapticTextButton(onClick = onRetry) {
+        TextButton(onClick = onRetry) {
             Text(stringResource(AppR.string.comment_retry))
         }
     }
@@ -134,7 +134,7 @@ internal fun CommentLoadMoreErrorRow(error: CommentError, onRetry: () -> Unit) {
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center
         )
-        HapticTextButton(onClick = onRetry) {
+        TextButton(onClick = onRetry) {
             Text(stringResource(AppR.string.comment_retry))
         }
     }

@@ -65,12 +65,12 @@ import moe.ouom.neriplayer.data.local.media.displayArtist
 import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.playback.queue.PlayerQueueDisplayItem
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.theme.NeriMotion
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.material3.IconButton
 
 /**
  * 3D 封面轮播：队列里的封面沿水平方向排开，中心加左右各 3 张同屏。
@@ -338,7 +338,7 @@ internal fun NowPlayingCoverCarousel(
                     modifier = Modifier.padding(start = 12.dp)
                 )
                 Spacer(Modifier.weight(1f))
-                HapticIconButton(onClick = { dismiss() }) {
+                IconButton(onClick = { dismiss() }) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(CoreCommonR.string.action_close),

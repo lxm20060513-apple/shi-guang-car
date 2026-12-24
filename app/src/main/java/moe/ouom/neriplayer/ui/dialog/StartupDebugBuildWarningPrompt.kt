@@ -28,7 +28,7 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.startup.debug.DebugBuildWarningRepository
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledAlertDialog
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
+import androidx.compose.material3.TextButton
 
 @Composable
 internal fun startupDebugBuildWarningPrompt(
@@ -108,7 +108,7 @@ private fun DebugBuildWarningDialog(
             }
         },
         confirmButton = {
-            HapticTextButton(onClick = onConfirm, enabled = !saving) {
+            TextButton(onClick = onConfirm, enabled = !saving) {
                 Text(stringResource(CoreCommonR.string.action_confirm))
             }
         },

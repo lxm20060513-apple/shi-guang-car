@@ -2,12 +2,8 @@ package moe.ouom.neriplayer.ui.settings.route
 
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.flow.MutableStateFlow
-import moe.ouom.neriplayer.data.listentogether.ListenTogetherPreferences
 import moe.ouom.neriplayer.data.settings.SettingsRepository
 import moe.ouom.neriplayer.data.model.settings.appearance.ThemeMode
-import moe.ouom.neriplayer.data.ltw.ListenTogetherSessionManager
-import moe.ouom.neriplayer.api.ltw.http.ListenTogetherApi
-import moe.ouom.neriplayer.ui.settings.owner.AppUsbExclusiveSettingsActions
 import moe.ouom.neriplayer.common.locale.LanguageManager
 import moe.ouom.neriplayer.navigation.Destinations
 
@@ -36,19 +32,13 @@ internal class AppSettingsHostEnvironment(
 
 internal class AppSettingsHostBindings(
     val repository: SettingsRepository,
-    val listenTogether: AppSettingsListenTogetherDependencies,
     val state: AppSettingsRouteState,
     val appearanceActions: AppAppearanceSettingsActions,
     val lyricsActions: AppLyricSettingsActions,
     val qualityActions: AppAudioQualitySettingsActions,
     val playbackActions: AppPlaybackSettingsActions,
-    val usbActions: AppUsbExclusiveSettingsActions,
     val homeActions: AppHomeSettingsActions,
     val storageActions: AppStorageSettingsActions,
     val environment: AppSettingsHostEnvironment
 )
 
-internal class AppSettingsListenTogetherDependencies(
-    val preferences: ListenTogetherPreferences,
-    val sessionManager: ListenTogetherSessionManager
-)

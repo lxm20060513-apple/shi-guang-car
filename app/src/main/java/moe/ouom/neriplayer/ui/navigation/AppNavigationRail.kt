@@ -63,7 +63,6 @@ import moe.ouom.neriplayer.ui.component.navigation.resolveBottomBarSelectionAlph
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
 import moe.ouom.neriplayer.ui.effect.glass.LocalAdvancedGlassController
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.resolveBottomBarLayoutInsets
 import moe.ouom.neriplayer.ui.util.isCarLandscapeWindow
 import moe.ouom.neriplayer.util.platform.PHONE_SMALLEST_SCREEN_WIDTH_DP
@@ -230,7 +229,6 @@ internal fun AppNavigationRail(
                                 }
                             )
                             .clickable {
-                                context.performHapticFeedback()
                                 onMainTabSelected(destination.route)
                             }
                             .padding(horizontal = 12.dp)

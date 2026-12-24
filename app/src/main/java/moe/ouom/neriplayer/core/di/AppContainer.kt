@@ -33,8 +33,6 @@ import moe.ouom.neriplayer.platform.subsonic.auth.SubsonicAccounts
  * Created: 2025/8/19
  */
 
-import moe.ouom.neriplayer.platform.youtube.api.auth.hasEffectiveAuth
-import moe.ouom.neriplayer.platform.youtube.api.auth.normalized
 import kotlinx.coroutines.flow.first
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
 import moe.ouom.neriplayer.data.download.SmartDownloadScheduler
@@ -46,8 +44,6 @@ import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -92,38 +88,21 @@ import moe.ouom.neriplayer.platform.search.api.client.mint.MintMiguBrowseApi
 import moe.ouom.neriplayer.platform.search.api.client.mint.MintNeteaseBrowseApi
 import moe.ouom.neriplayer.platform.search.api.client.mint.MintQqBrowseApi
 import moe.ouom.neriplayer.platform.lyrics.search.SearchManager
-import moe.ouom.neriplayer.platform.youtube.api.client.YouTubeMusicClient
-import moe.ouom.neriplayer.platform.youtube.api.client.YouTubeAccountProfileClient
-import moe.ouom.neriplayer.platform.youtube.repository.YouTubeMusicPlaybackRepository
-import moe.ouom.neriplayer.platform.youtube.api.bootstrap.YouTubePlaybackBootstrapCoordinator
 import moe.ouom.neriplayer.core.download.ManagedDownloadStorage
 import moe.ouom.neriplayer.core.player.download.AudioDownloadManager
-import moe.ouom.neriplayer.core.startup.app.InstrumentationTestRuntime
-import moe.ouom.neriplayer.data.listentogether.ListenTogetherPreferences
 import moe.ouom.neriplayer.data.local.playlist.LocalPlaylistRepository
 import moe.ouom.neriplayer.platform.bilibili.auth.BiliCookieRepository
 import moe.ouom.neriplayer.platform.netease.auth.NeteaseCookieRepository
-import moe.ouom.neriplayer.network.weblogin.ForegroundWebLoginGuard
-import moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthAutoRefreshManager
-import moe.ouom.neriplayer.platform.youtube.auth.YouTubeAuthRepository
-import moe.ouom.neriplayer.platform.youtube.auth.mergeYouTubeAuthCookieUpdates
-import moe.ouom.neriplayer.data.auth.youtube.YouTubeAuthRotationWorker
-import moe.ouom.neriplayer.data.model.youtube.auth.YOUTUBE_MUSIC_ORIGIN
 import moe.ouom.neriplayer.data.history.PlayHistoryRepository
 import moe.ouom.neriplayer.platform.bilibili.cache.BiliCacheRepositories
 import moe.ouom.neriplayer.data.local.platform.bilibili.BiliVideoSkipRepositoryProvider
 import moe.ouom.neriplayer.platform.netease.NeteasePlaylistCacheRepository
 import moe.ouom.neriplayer.platform.netease.encyclopedia.NeteaseSongEncyclopediaRepository
 import moe.ouom.neriplayer.platform.netease.encyclopedia.SongEncyclopediaRepository
-import moe.ouom.neriplayer.platform.youtube.playlist.YouTubeMusicPlaylistCacheRepository
 import moe.ouom.neriplayer.data.playlist.usage.LocalPlaylistPlaybackStatsRepository
 import moe.ouom.neriplayer.data.playlist.usage.PlaylistUsageRepository
 import moe.ouom.neriplayer.data.stats.PlaybackStatsRepository
 import moe.ouom.neriplayer.data.sync.CoverUrlMapper
-import moe.ouom.neriplayer.data.traffic.TrafficStatsRepository
-import moe.ouom.neriplayer.api.ltw.http.ListenTogetherApi
-import moe.ouom.neriplayer.data.ltw.ListenTogetherSessionManager
-import moe.ouom.neriplayer.api.ltw.ws.ListenTogetherWebSocketClient
 import moe.ouom.neriplayer.data.settings.dataStore
 import moe.ouom.neriplayer.data.settings.bootstrap.persistBootstrapSettingsSnapshot
 import moe.ouom.neriplayer.data.settings.playback.persistPlaybackPreferenceSnapshot
@@ -132,14 +111,6 @@ import moe.ouom.neriplayer.data.settings.bootstrap.readBootstrapSettingsSnapshot
 import moe.ouom.neriplayer.data.settings.SettingsRepository
 import moe.ouom.neriplayer.data.settings.bootstrap.toBootstrapSettingsSnapshot
 import moe.ouom.neriplayer.data.settings.playback.toPlaybackPreferenceSnapshot
-import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeInnertubeRequestHeaders
-import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubePageRequestHeaders
-import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeStreamRequestHeaders
-import moe.ouom.neriplayer.platform.youtube.api.transport.isTrustedYouTubeHost
-import moe.ouom.neriplayer.platform.youtube.api.transport.isYouTubeGoogleVideoHost
-import moe.ouom.neriplayer.platform.youtube.api.transport.isYouTubeInnertubeHost
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureDisabledException
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.platform.comments.CommentMemoryCache
 import moe.ouom.neriplayer.data.model.comments.CommentPlatform
@@ -149,7 +120,6 @@ import moe.ouom.neriplayer.platform.comments.repository.NeteaseCommentRepository
 import moe.ouom.neriplayer.network.proxy.DynamicProxySelector
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.util.concurrent.TimeUnit
 import kotlin.LazyThreadSafetyMode
 
@@ -217,62 +187,8 @@ internal fun resolveInitialManagedDownloadSettings(
     }
 }
 
-internal fun handleYouTubeAuthStateChanged(
-    bundle: moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle,
-    clearBootstrapCache: () -> Unit,
-    clearPlaybackAuthBoundCaches: (Boolean) -> Unit,
-    evictConnections: () -> Unit,
-    youtubeEnabled: Boolean = true,
-    warmBootstrapAsync: () -> Unit
-) {
-    if (!youtubeEnabled) {
-        return
-    }
-    clearBootstrapCache()
-    // 只移除旧请求引用, 避免 auth 恢复成功时把当前播放请求自己取消掉
-    clearPlaybackAuthBoundCaches(false)
-    evictConnections()
-    warmYouTubePlaybackIfEnabled(
-        youtubeEnabled = youtubeEnabled,
-        warmBootstrapAsync = warmBootstrapAsync
-    )
-}
 
-/**
- * 未登录也要预热
- *
- * bootstrap 和 player.js 这两笔匿名播放照样要付, 而且匿名用户没有任何别的流程会顺带
- * 把它们捂热; 以前卡在登录判断上, 结果最需要预热的那批人反而一次都热不到
- */
-internal fun warmYouTubePlaybackIfEnabled(
-    youtubeEnabled: Boolean = true,
-    backgroundWarmupAllowed: Boolean = !InstrumentationTestRuntime.isActive,
-    warmBootstrapAsync: () -> Unit
-) {
-    if (youtubeEnabled && backgroundWarmupAllowed && !ForegroundWebLoginGuard.isActive) {
-        warmBootstrapAsync()
-    }
-}
 
-private data class YouTubeAuthWarmBootstrapKey(
-    val hasEffectiveAuth: Boolean,
-    val authorization: String,
-    val xGoogAuthUser: String,
-    val origin: String,
-    val userAgent: String,
-)
-
-private fun moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle.toWarmBootstrapKey():
-    YouTubeAuthWarmBootstrapKey {
-    val normalized = normalized()
-    return YouTubeAuthWarmBootstrapKey(
-        hasEffectiveAuth = normalized.hasEffectiveAuth(),
-        authorization = normalized.authorization,
-        xGoogAuthUser = normalized.xGoogAuthUser,
-        origin = normalized.origin,
-        userAgent = normalized.userAgent
-    )
-}
 
 /** 将设置发射同步到启动缓存，启动页重读当前真值以排除延迟的旧发射 */
 internal suspend fun persistStartupSettingsSnapshots(context: Context, preferences: Preferences) {
@@ -294,7 +210,6 @@ object AppContainer {
     internal fun isInitialized(): Boolean = initialized
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private const val YOUTUBE_DOWNLOAD_PLAYBACK_CALL_TIMEOUT_MS = 20_000L
 
     val subsonicAccounts by lazy { SubsonicAccounts(application) }
     val subsonicRepository by lazy {
@@ -307,10 +222,8 @@ object AppContainer {
 
     // 基础 Repo
     val settingsRepo by lazy { SettingsRepository(application) }
-    val listenTogetherPreferences by lazy { ListenTogetherPreferences(application) }
     val neteaseCookieRepo by lazy { NeteaseCookieRepository(application) }
     val biliCookieRepo by lazy { BiliCookieRepository(application) }
-    val youtubeAuthRepo by lazy { YouTubeAuthRepository(application) }
 
     // QQ / 酷狗 / 酷我：网页登录 cookie 仓库，登录态用于个人歌单与账号直连音源。
     // 关键键任一命中即视为已登录（网页登录与客户端 cookie 键不同）
@@ -353,28 +266,8 @@ object AppContainer {
             PlatformCookieNormalizers::qishui
         )
     }
-    internal val youtubeAuthAutoRefreshManager by lazy {
-        YouTubeAuthAutoRefreshManager(
-            httpClientProvider = { sharedOkHttpClient },
-            context = application,
-            authStore = youtubeAuthRepo
-        )
-    }
 
-    internal suspend fun changeYouTubeAuth(updateAuth: () -> Unit) {
-        withYouTubeAuthChange(
-            updateAuth = updateAuth,
-            stopRefresh = youtubeAuthAutoRefreshManager::cancelAndAwaitRefresh,
-            clearWebState = {
-                moe.ouom.neriplayer.data.auth.web.clearWebViewLoginState(
-                    application,
-                    moe.ouom.neriplayer.data.auth.web.WebLoginPlatform.YOUTUBE
-                )
-            }
-        )
-    }
 
-    private val youtubePlaybackBootstrapCoordinator = YouTubePlaybackBootstrapCoordinator()
 
 
     val playHistoryRepo by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
@@ -398,9 +291,6 @@ object AppContainer {
             scope = scope
         )
     }
-    val trafficStatsRepo by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        TrafficStatsRepository.getInstance(application)
-    }
     val playlistUsageRepo by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         PlaylistUsageRepository.getInstance(application)
     }
@@ -416,9 +306,6 @@ object AppContainer {
     val neteasePlaylistCacheRepo by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         NeteasePlaylistCacheRepository(application)
     }
-    val youtubeMusicPlaylistCacheRepo by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        YouTubeMusicPlaylistCacheRepository(application)
-    }
 
 
     // 共享 OkHttpClient: 受 DynamicProxySelector 管理
@@ -426,69 +313,6 @@ object AppContainer {
         val clientBuilder = OkHttpClient.Builder()
             .proxySelector(DynamicProxySelector)
             .addInterceptor(SubsonicResourceInterceptor { subsonicAccounts })
-            .addInterceptor { chain ->
-                val request = chain.request()
-                val host = request.url.host.lowercase()
-                if (!isYouTubeHost(host)) {
-                    return@addInterceptor chain.proceed(request)
-                }
-                if (!YouTubeFeatureGate.isEnabled()) {
-                    throw YouTubeFeatureDisabledException()
-                }
-
-                val authSnapshot = youtubeAuthRepo.captureAuthSnapshot()
-                val auth = authSnapshot.auth
-                val originalHeaders = linkedMapOf<String, String>().apply {
-                    request.headers.names().forEach { name ->
-                        request.header(name)?.let { value -> put(name, value) }
-                    }
-                }
-                val resolvedHeaders = when {
-                    isYouTubeGoogleVideoHost(host) -> auth.buildYouTubeStreamRequestHeaders(
-                        original = originalHeaders,
-                        refererOrigin = request.header("Referer")
-                            .orEmpty()
-                            .removeSuffix("/")
-                            .ifBlank {
-                                request.header("Origin")
-                                    .orEmpty()
-                                    .removeSuffix("/")
-                            }
-                            .ifBlank { auth.origin.ifBlank { YOUTUBE_MUSIC_ORIGIN } },
-                        streamUrl = request.url.toString()
-                    )
-                    isYouTubeInnertubeRequest(request) -> auth.buildYouTubeInnertubeRequestHeaders(
-                        original = originalHeaders,
-                        authorizationOrigin = auth.origin.ifBlank { YOUTUBE_MUSIC_ORIGIN },
-                        includeAuthorization = true
-                    )
-                    else -> auth.buildYouTubePageRequestHeaders(
-                        original = originalHeaders
-                    )
-                }
-                val builder = request.newBuilder()
-                request.headers.names().forEach { name ->
-                    builder.removeHeader(name)
-                }
-                resolvedHeaders.forEach { (name, value) ->
-                    builder.header(name, value)
-                }
-                val response = chain.proceed(builder.build())
-                val setCookieHeaders = response.headers.values("Set-Cookie")
-                if (setCookieHeaders.isNotEmpty()) {
-                    runCatching {
-                        youtubeAuthRepo.updateAuthIfCurrent(authSnapshot) { current ->
-                            mergeYouTubeAuthCookieUpdates(
-                                base = current,
-                                setCookieHeaders = setCookieHeaders
-                            )
-                        }
-                    }.onFailure { error ->
-                        NPLogger.w("AppContainer", "Failed to merge YouTube Set-Cookie headers", error)
-                    }
-                }
-                response
-            }
         configureSharedOkHttpClient(clientBuilder).build()
     }
 
@@ -521,79 +345,14 @@ object AppContainer {
     }
     internal val biliSponsorBlockRepository by lazy { BiliSponsorBlockRepository(sharedOkHttpClient) }
     internal val biliVideoSkipRepository by lazy { BiliVideoSkipRepositoryProvider.getInstance(application) }
-    /**
-     * YouTube 搜索/引导专用客户端：继承共享客户端的认证拦截器、代理、连接池与超时，
-     * 叠加重定向 Cookie 处理（每跳合并 Cookie + 收集 Set-Cookie + 重定向上限），
-     * 修复「Too many follow-up requests: 21」重定向循环。仅对 YouTube host 生效。
-     */
-    private val youtubeRedirectCookie = RedirectCookieInterceptor()
-    private val youtubeInnertubeHttpClient by lazy {
-        sharedOkHttpClient.newBuilder()
-            .addInterceptor(youtubeRedirectCookie.Init())
-            .addNetworkInterceptor(youtubeRedirectCookie.Hop(maxRedirects = 8))
-            .build()
-    }
 
-    private val youtubeMusicClientDelegate = lazy {
-        YouTubeMusicClient(
-            authRepo = youtubeAuthRepo,
-            okHttpClient = youtubeInnertubeHttpClient,
-            authAutoRefreshManager = youtubeAuthAutoRefreshManager
-        )
-    }
-    val youtubeMusicClient: YouTubeMusicClient
-        get() = youtubeMusicClientDelegate.value
 
-    // 资料请求保留授权快照，不经过会更新账号 Cookie 的共享拦截器
-    private val youtubeAccountProfileHttpClientDelegate = lazy {
-        val clientBuilder = OkHttpClient.Builder()
-            .proxySelector(DynamicProxySelector)
-            .followRedirects(false)
-            .addInterceptor { chain ->
-                if (!YouTubeFeatureGate.isEnabled()) {
-                    throw YouTubeFeatureDisabledException()
-                }
-                chain.proceed(chain.request())
-            }
-        configureSharedOkHttpClient(clientBuilder).build()
-    }
-    val youtubeAccountProfileClient by lazy {
-        YouTubeAccountProfileClient(youtubeAccountProfileHttpClientDelegate.value)
-    }
 
     // 功能 Repo 和 API
     val biliPlaybackRepository by lazy {
         val dataSource = BiliClientAudioDataSource(biliClient)
         BiliPlaybackRepository(dataSource) { settingsRepo.biliAudioQualityFlow.first() }
     }
-    private val youtubeMusicPlaybackRepositoryDelegate = lazy {
-        YouTubeMusicPlaybackRepository(
-            okHttpClient = sharedOkHttpClient,
-            audioQualityProvider = { settingsRepo.youtubeAudioQualityFlow.first() },
-            playbackSourceProvider = { settingsRepo.youtubePlaybackSourceFlow.first() },
-            authProvider = youtubeAuthRepo::getAuthOnce,
-            authAutoRefreshManager = youtubeAuthAutoRefreshManager,
-            applicationContext = application,
-            bootstrapCoordinator = youtubePlaybackBootstrapCoordinator
-        )
-    }
-    val youtubeMusicPlaybackRepository: YouTubeMusicPlaybackRepository
-        get() = youtubeMusicPlaybackRepositoryDelegate.value
-    private val youtubeMusicDownloadPlaybackRepositoryDelegate = lazy {
-        YouTubeMusicPlaybackRepository(
-            okHttpClient = sharedOkHttpClient.newBuilder()
-                .callTimeout(YOUTUBE_DOWNLOAD_PLAYBACK_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                .build(),
-            audioQualityProvider = { settingsRepo.youtubeAudioQualityFlow.first() },
-            playbackSourceProvider = { settingsRepo.youtubePlaybackSourceFlow.first() },
-            authProvider = youtubeAuthRepo::getAuthOnce,
-            authAutoRefreshManager = youtubeAuthAutoRefreshManager,
-            applicationContext = application,
-            bootstrapCoordinator = youtubePlaybackBootstrapCoordinator
-        )
-    }
-    val youtubeMusicDownloadPlaybackRepository: YouTubeMusicPlaybackRepository
-        get() = youtubeMusicDownloadPlaybackRepositoryDelegate.value
 
     val cloudMusicSearchApi by lazy {
         CloudMusicSearchApi(neteaseClient, sharedOkHttpClient, debugLogging = BuildConfig.DEBUG)
@@ -712,43 +471,11 @@ object AppContainer {
             kugouLyricsClient = kugouLyricsClient,
             lrcLibClient = lrcLibClient,
             amllTtmlClient = amllTtmlClient,
-            youtubeMusicClient = youtubeMusicClient
-        )
-    }
-    val listenTogetherApi by lazy { ListenTogetherApi(sharedOkHttpClient) }
-    private val listenTogetherOkHttpClient by lazy {
-        sharedOkHttpClient.newBuilder()
-            .pingInterval(15, TimeUnit.SECONDS)
-            .build()
-    }
-    val listenTogetherWebSocketClient by lazy { ListenTogetherWebSocketClient(listenTogetherOkHttpClient) }
-    val listenTogetherSessionManager by lazy {
-        ListenTogetherSessionManager(
-            api = listenTogetherApi,
-            webSocketClient = listenTogetherWebSocketClient,
-            playback = moe.ouom.neriplayer.core.player.ltw.PlayerManagerListenTogetherHost,
-            platform = moe.ouom.neriplayer.core.di.ltw.AppListenTogetherPlatform,
-            songMapper = moe.ouom.neriplayer.core.player.ltw.PlayerListenTogetherSongMapper
         )
     }
 
     fun launchBackgroundIo(block: suspend CoroutineScope.() -> Unit) = scope.launch(block = block)
 
-    fun pauseYouTubeBackgroundWebWorkForForegroundLogin() {
-        if (!::application.isInitialized) {
-            return
-        }
-        if (youtubeMusicPlaybackRepositoryDelegate.isInitialized()) {
-            youtubeMusicPlaybackRepositoryDelegate.value.clearAuthBoundCaches(
-                cancelInFlightPlayableAudio = false
-            )
-        }
-        if (youtubeMusicDownloadPlaybackRepositoryDelegate.isInitialized()) {
-            youtubeMusicDownloadPlaybackRepositoryDelegate.value.clearAuthBoundCaches(
-                cancelInFlightPlayableAudio = false
-            )
-        }
-    }
 
     fun initialize(app: Application) {
         this.application = app
@@ -770,13 +497,6 @@ object AppContainer {
         moe.ouom.neriplayer.data.sync.host.SyncPlaybackActivity.bind {
             moe.ouom.neriplayer.core.player.PlayerManager.playbackControlPlayingFlow.value
         }
-        moe.ouom.neriplayer.data.auth.youtube.YouTubeRotationHosts.bind(
-            object : moe.ouom.neriplayer.data.auth.youtube.YouTubeRotationHost {
-                override fun isInitialized() = AppContainer.isInitialized()
-                override suspend fun isYouTubeEnabled() = settingsRepo.youtubeEnabledFlow.first()
-                override val authStore get() = youtubeAuthRepo
-            }
-        )
         moe.ouom.neriplayer.data.local.database.maintenance.LegacyJsonCleanupRequests.bind(
             moe.ouom.neriplayer.core.startup.LegacyJsonCleanupScheduler::schedule
         )
@@ -786,9 +506,7 @@ object AppContainer {
         warmCoverUrlMapper()
         primeProxySetting()
         startCookieObserver()
-        startYouTubeAuthObserver()
         startSettingsObserver()
-        warmYouTubePlaybackOnAppStart()
         warmAccountLegacyMigrations()
         scheduleSmartDownload()
     }
@@ -879,7 +597,6 @@ object AppContainer {
     private fun primeProxySetting() {
         val initialBootstrapSettings = readBootstrapSettingsSnapshotSync(application)
         DynamicProxySelector.bypassProxy = initialBootstrapSettings.bypassProxy
-        YouTubeFeatureGate.update(initialBootstrapSettings.youtubeEnabled)
         ManagedDownloadStorage.primeSettings(
             directoryUri = initialBootstrapSettings.downloadDirectoryUri,
             directoryLabel = initialBootstrapSettings.downloadDirectoryLabel,
@@ -897,28 +614,6 @@ object AppContainer {
             .launchIn(scope)
     }
 
-    private fun startYouTubeAuthObserver() {
-        youtubeAuthRepo.authFlow
-            .drop(1)
-            .distinctUntilChangedBy { bundle -> bundle.toWarmBootstrapKey() }
-            .onEach { bundle ->
-                if (!YouTubeFeatureGate.isEnabled()) {
-                    return@onEach
-                }
-                handleYouTubeAuthStateChanged(
-                    bundle = bundle,
-                    clearBootstrapCache = youtubeMusicClient::clearBootstrapCache,
-                    clearPlaybackAuthBoundCaches = { cancelInFlight ->
-                        youtubeMusicPlaybackRepository.clearAuthBoundCaches(cancelInFlight)
-                        youtubeMusicDownloadPlaybackRepository.clearAuthBoundCaches(cancelInFlight)
-                    },
-                    evictConnections = sharedOkHttpClient.connectionPool::evictAll,
-                    youtubeEnabled = YouTubeFeatureGate.isEnabled(),
-                    warmBootstrapAsync = youtubeMusicPlaybackRepository::warmBootstrapAsync
-                )
-            }
-            .launchIn(scope)
-    }
 
     /**
      * 将 DataStore 真值同步到启动快照，并更新依赖设置的运行时行为
@@ -939,9 +634,6 @@ object AppContainer {
                     applyValue = { DynamicProxySelector.bypassProxy = it },
                     onChanged = {
                         sharedOkHttpClient.connectionPool.evictAll()
-                        if (youtubeAccountProfileHttpClientDelegate.isInitialized()) {
-                            youtubeAccountProfileHttpClientDelegate.value.connectionPool.evictAll()
-                        }
                         neteaseClient.evictConnections()
                         AudioDownloadManager.notifyRecoveryOpportunity("proxy_changed")
                     }
@@ -967,64 +659,9 @@ object AppContainer {
             }
             .launchIn(scope)
 
-        settingsRepo.youtubeEnabledFlow
-            .onEach { enabled ->
-                val wasEnabled = YouTubeFeatureGate.isEnabled()
-                YouTubeFeatureGate.update(enabled)
-                if (wasEnabled && !enabled) {
-                    YouTubeAuthRotationWorker.cancelPeriodicRotation(application)
-                    if (youtubeMusicClientDelegate.isInitialized()) {
-                        youtubeMusicClientDelegate.value.clearBootstrapCache()
-                    }
-                    if (youtubeMusicPlaybackRepositoryDelegate.isInitialized()) {
-                        youtubeMusicPlaybackRepositoryDelegate.value.clearAuthBoundCaches()
-                    }
-                    if (youtubeMusicDownloadPlaybackRepositoryDelegate.isInitialized()) {
-                        youtubeMusicDownloadPlaybackRepositoryDelegate.value.clearAuthBoundCaches()
-                    }
-                    AudioDownloadManager.cancelActiveYouTubeDownloads()
-                    cancelYouTubeCalls()
-                } else if (!wasEnabled && enabled) {
-                    YouTubeAuthRotationWorker.schedulePeriodicRotation(application)
-                    warmYouTubePlaybackOnAppStart()
-                }
-            }
-            .launchIn(scope)
     }
 
-    internal fun warmYouTubePlaybackOnAppStart(
-        backgroundWarmupAllowed: () -> Boolean = { !InstrumentationTestRuntime.isActive },
-        loadWarmBootstrap: () -> (() -> Unit) = {
-            youtubeMusicPlaybackRepository::warmBootstrapAsync
-        }
-    ) {
-        if (!YouTubeFeatureGate.isEnabled()) {
-            return
-        }
-        warmYouTubePlaybackIfEnabled(
-            youtubeEnabled = YouTubeFeatureGate.isEnabled(),
-            backgroundWarmupAllowed = backgroundWarmupAllowed(),
-            warmBootstrapAsync = { loadWarmBootstrap().invoke() }
-        )
-    }
 
-    private fun cancelYouTubeCalls() {
-        val calls = sharedOkHttpClient.dispatcher.queuedCalls() +
-            sharedOkHttpClient.dispatcher.runningCalls()
-        calls.filter { call -> isYouTubeHost(call.request().url.host) }
-            .forEach { call -> call.cancel() }
-        if (youtubeAccountProfileHttpClientDelegate.isInitialized()) {
-            youtubeAccountProfileHttpClientDelegate.value.dispatcher.cancelAll()
-        }
-    }
 
-    private fun isYouTubeHost(host: String): Boolean {
-        return isTrustedYouTubeHost(host)
-    }
 
-    private fun isYouTubeInnertubeRequest(request: Request): Boolean {
-        val host = request.url.host.lowercase()
-        val path = request.url.encodedPath.lowercase()
-        return isYouTubeInnertubeHost(host) || path.startsWith("/youtubei/")
-    }
 }

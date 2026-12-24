@@ -35,7 +35,6 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FormatSize
-import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -89,19 +88,16 @@ import moe.ouom.neriplayer.core.download.presentation.formatDownloadTransferProg
 import moe.ouom.neriplayer.core.download.presentation.isDownloadTaskCancellable
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.PlayerManager
-import moe.ouom.neriplayer.core.player.download.AudioDownloadManager
 import moe.ouom.neriplayer.data.model.playback.PlaybackAudioInfo
 import moe.ouom.neriplayer.data.local.media.LocalMediaSupport
 import moe.ouom.neriplayer.data.local.media.isLocalSong
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.data.model.server.isServerSong
 import moe.ouom.neriplayer.data.local.media.displayArtist
 import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.stableKey
 import moe.ouom.neriplayer.data.model.stats.TrackStat
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
 import moe.ouom.neriplayer.ui.component.download.downloadStageLabelResource
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import moe.ouom.neriplayer.ui.screen.nowplaying.hasCachedLocalDownload
 import moe.ouom.neriplayer.ui.screen.nowplaying.shouldHideDownloadActionForSong
@@ -117,6 +113,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import moe.ouom.neriplayer.ui.feedback.startActivityOrShowUnavailable
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 @Composable
 internal fun MoreOptionsMainContent(
@@ -135,7 +132,6 @@ internal fun MoreOptionsMainContent(
     onOpenFontSize: () -> Unit,
     onOpenBiliVideoSkip: () -> Unit,
     onOpenBiliCcSubtitle: () -> Unit,
-    onOpenListenTogether: () -> Unit,
     onOpenEncyclopedia: () -> Unit,
     onShowSongDetails: () -> Unit,
     onShowQualitySwitch: () -> Unit,
@@ -204,16 +200,6 @@ internal fun MoreOptionsMainContent(
                 icon = Icons.AutoMirrored.Outlined.MenuBook,
                 hue = MoreHueViolet,
                 onClick = onOpenEncyclopedia
-            )
-            MoreOptionsItem(
-                title = stringResource(CoreCommonR.string.listen_together_title),
-                icon = Icons.Outlined.Headphones,
-                hue = MoreHueIndigo,
-                enabled = !originalSong.isServerSong(),
-                subtitle = if (originalSong.isServerSong()) {
-                    stringResource(CoreCommonR.string.server_listen_together_unavailable)
-                } else null,
-                onClick = onOpenListenTogether
             )
         }
     }
@@ -590,7 +576,7 @@ private fun PlaybackStatsAction(song: SongItem) {
             }
         },
         confirmButton = {
-            HapticTextButton(onClick = { showDialog = false }) {
+            TextButton(onClick = { showDialog = false }) {
                 Text(stringResource(CoreCommonR.string.action_close))
             }
         }

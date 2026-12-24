@@ -1,6 +1,5 @@
 package moe.ouom.neriplayer.ui.screen.tab.explore
 
-import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,21 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.screen.tab.home.PlaylistCard
-import moe.ouom.neriplayer.util.media.fastScrollableImageRequest
-import moe.ouom.neriplayer.R as AppR
 
 internal data class NeteaseBrowseState(
     val selectedTag: String,
@@ -65,11 +54,6 @@ internal data class NeteaseBrowseState(
     val error: String?
 )
 
-internal data class YouTubeBrowseState(
-    val playlists: List<YouTubeMusicPlaylist>,
-    val loading: Boolean,
-    val error: String?
-)
 
 internal val ExploreBrowseContentMaxWidth = 1240.dp
 
@@ -252,135 +236,5 @@ private fun ExploreTagIcon(icon: ImageVector?) {
     Spacer(Modifier.width(6.dp))
 }
 
-@Composable
-internal fun YouTubeMusicExploreContent(
-    browse: YouTubeBrowseState,
-    onRetry: () -> Unit,
-    onClick: (YouTubeMusicPlaylist) -> Unit,
-    offlineMode: Boolean,
-    gridState: LazyGridState,
-    isTabletLayout: Boolean = false
-) {
-    val miniPlayerHeight = LocalMiniPlayerHeight.current
-    val gridHorizontalPadding = if (isTabletLayout) 56.dp else 16.dp
-    val gridMinCellSize = if (isTabletLayout) 156.dp else 120.dp
-    val gridSpacing = if (isTabletLayout) 14.dp else 10.dp
-    when {
-        browse.loading -> {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(bottom = miniPlayerHeight),
-                Alignment.Center
-            ) { CircularProgressIndicator() }
-        }
-        browse.error != null -> {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(bottom = miniPlayerHeight),
-                Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        browse.error,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    HapticTextButton(onClick = onRetry) {
-                        Text(stringResource(CoreCommonR.string.action_retry))
-                    }
-                }
-            }
-        }
-        browse.playlists.isEmpty() -> {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(bottom = miniPlayerHeight),
-                Alignment.Center
-            ) {
-                Text(
-                    stringResource(AppR.string.explore_tag_youtube_music),
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-        }
-        else -> {
-            LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Adaptive(gridMinCellSize),
-                contentPadding = PaddingValues(
-                    start = gridHorizontalPadding, end = gridHorizontalPadding,
-                    top = 8.dp,
-                    bottom = 16.dp + miniPlayerHeight
-                ),
-                verticalArrangement = Arrangement.spacedBy(gridSpacing),
-                horizontalArrangement = Arrangement.spacedBy(gridSpacing),
-                modifier = Modifier.exploreCenteredMaxWidth(ExploreBrowseContentMaxWidth)
-            ) {
-                items(
-                    items = browse.playlists,
-                    key = { it.browseId }
-                ) { playlist ->
-                    YtMusicExploreCard(
-                        playlist = playlist,
-                        onClick = { onClick(playlist) },
-                        offlineMode = offlineMode
-                    )
-                }
-            }
-        }
-    }
-}
 
-@Composable
-private fun YtMusicExploreCard(
-    playlist: YouTubeMusicPlaylist,
-    onClick: () -> Unit,
-    offlineMode: Boolean
-) {
-    val context = LocalContext.current
-    Column(
-        modifier = Modifier
-            .clip(neriRoundedShape(12.dp))
-            .clickable(onClick = onClick)
-    ) {
-        AsyncImage(
-            model = fastScrollableImageRequest(
-                context = context,
-                data = playlist.coverUrl,
-                sizePx = 384,
-                offlineMode = offlineMode
-            ),
-            contentDescription = playlist.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(neriRoundedShape(12.dp))
-        )
-        Column(modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp, bottom = 4.dp)) {
-            Text(
-                text = playlist.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleSmall
-            )
-            YouTubeBrowseCardSubtitle(playlist.subtitle)
-        }
-    }
-}
 
-@Composable
-private fun YouTubeBrowseCardSubtitle(subtitle: String) {
-    if (subtitle.isBlank()) return
-    Text(
-        text = subtitle,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Clip
-    )
-}

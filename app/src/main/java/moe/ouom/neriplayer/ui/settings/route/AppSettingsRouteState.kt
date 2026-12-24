@@ -2,15 +2,14 @@ package moe.ouom.neriplayer.ui.settings.route
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import moe.ouom.neriplayer.data.model.settings.appearance.AdvancedBlurQuality
 import moe.ouom.neriplayer.data.settings.appearance.DEFAULT_ENHANCED_ADVANCED_BLUR_RADIUS_DP
-import moe.ouom.neriplayer.data.model.settings.lyrics.FloatingLyricsPreferences
 import moe.ouom.neriplayer.data.model.settings.lyrics.LyricFontScales
 import moe.ouom.neriplayer.data.model.settings.playback.PlaybackPreferenceSnapshot
 import moe.ouom.neriplayer.data.settings.SettingsRepository
 import moe.ouom.neriplayer.data.settings.appearance.ThemeDefaults
 import moe.ouom.neriplayer.data.model.settings.appearance.ThemePreferenceSnapshot
-import moe.ouom.neriplayer.data.model.settings.usb.UsbExclusivePreferences
 
 internal data class AppThemeSettingsState(
     val dynamicColorEnabled: Boolean,
@@ -37,7 +36,6 @@ internal data class AppVisualBackgroundSettingsState(
 internal data class AppLyricPresentationSettingsState(
     val lyricBlurEnabled: Boolean,
     val lyricBlurAmount: Float,
-    val floatingLyricsPreferences: FloatingLyricsPreferences,
     val lyricFontScales: LyricFontScales
 )
 
@@ -70,8 +68,7 @@ internal data class AppPlaybackOutputSettingsState(
     val playbackCrossfadeOutDurationMs: Long,
     val playbackVolumeNormalizationEnabled: Boolean,
     val playbackHighResolutionOutputEnabled: Boolean,
-    val playbackVolumeBalance: Float,
-    val usbExclusivePlayback: Boolean
+    val playbackVolumeBalance: Float
 )
 
 internal data class AppPlaybackContinuitySettingsState(
@@ -91,15 +88,7 @@ internal data class AppPlaybackSourcesSettingsState(
 
 internal data class AppDefaultAudioQualitySettingsState(
     val preferredQuality: String,
-    val youtubePreferredQuality: String,
-    val biliPreferredQuality: String,
-    val mobileDataFollowDefaultAudioQuality: Boolean
-)
-
-internal data class AppMobileAudioQualitySettingsState(
-    val mobileDataNeteaseAudioQuality: String,
-    val mobileDataYouTubeAudioQuality: String,
-    val mobileDataBiliAudioQuality: String
+    val biliPreferredQuality: String
 )
 
 internal data class AppHomeCardsSettingsState(
@@ -141,9 +130,7 @@ internal data class AppPlaybackSettingsState(
     val playbackOutput: AppPlaybackOutputSettingsState,
     val playbackContinuity: AppPlaybackContinuitySettingsState,
     val playbackSources: AppPlaybackSourcesSettingsState,
-    val defaultAudioQuality: AppDefaultAudioQualitySettingsState,
-    val mobileAudioQuality: AppMobileAudioQualitySettingsState,
-    val usbExclusivePreferences: UsbExclusivePreferences
+    val defaultAudioQuality: AppDefaultAudioQualitySettingsState
 )
 
 internal data class AppOtherSettingsState(
@@ -202,10 +189,9 @@ private fun lyricPresentationSettingsFlow(repo: SettingsRepository): Flow<AppLyr
     combine(
         repo.lyricBlurEnabledFlow,
         repo.lyricBlurAmountFlow,
-        repo.floatingLyricsPreferencesFlow,
         repo.lyricFontScalesFlow
-    ) { v0, v1, v2, v3 ->
-        AppLyricPresentationSettingsState(v0, v1, v2, v3)
+    ) { v0, v1, v2 ->
+        AppLyricPresentationSettingsState(v0, v1, v2)
     }
 
 private data class LyricOffsetValues(
@@ -266,10 +252,9 @@ private fun playbackOutputSettingsFlow(repo: SettingsRepository): Flow<AppPlayba
         repo.playbackCrossfadeOutDurationMsFlow,
         repo.playbackVolumeNormalizationEnabledFlow,
         repo.playbackHighResolutionOutputEnabledFlow,
-        repo.playbackVolumeBalanceFlow,
-        repo.usbExclusivePlaybackFlow
-    ) { v0, v1, v2, v3, v4 ->
-        AppPlaybackOutputSettingsState(v0, v1, v2, v3, v4)
+        repo.playbackVolumeBalanceFlow
+    ) { v0, v1, v2, v3 ->
+        AppPlaybackOutputSettingsState(v0, v1, v2, v3)
     }
 
 private fun playbackContinuitySettingsFlow(repo: SettingsRepository): Flow<AppPlaybackContinuitySettingsState> =
@@ -296,20 +281,9 @@ private fun playbackSourcesSettingsFlow(repo: SettingsRepository): Flow<AppPlayb
 private fun defaultAudioQualitySettingsFlow(repo: SettingsRepository): Flow<AppDefaultAudioQualitySettingsState> =
     combine(
         repo.audioQualityFlow,
-        repo.youtubeAudioQualityFlow,
-        repo.biliAudioQualityFlow,
-        repo.mobileDataFollowDefaultAudioQualityFlow
-    ) { v0, v1, v2, v3 ->
-        AppDefaultAudioQualitySettingsState(v0, v1, v2, v3)
-    }
-
-private fun mobileAudioQualitySettingsFlow(repo: SettingsRepository): Flow<AppMobileAudioQualitySettingsState> =
-    combine(
-        repo.mobileDataNeteaseAudioQualityFlow,
-        repo.mobileDataYouTubeAudioQualityFlow,
-        repo.mobileDataBiliAudioQualityFlow
-    ) { v0, v1, v2 ->
-        AppMobileAudioQualitySettingsState(v0, v1, v2)
+        repo.biliAudioQualityFlow
+    ) { v0, v1 ->
+        AppDefaultAudioQualitySettingsState(v0, v1)
     }
 
 private fun homeCardsSettingsFlow(repo: SettingsRepository): Flow<AppHomeCardsSettingsState> {
@@ -404,12 +378,9 @@ internal fun appSettingsRouteStateFlow(repo: SettingsRepository): Flow<AppSettin
     ) { fade, output, continuity, sources, quality ->
         AppPlaybackSettingsCore(fade, output, continuity, sources, quality)
     }
-    val playback = combine(
-        playbackCore, mobileAudioQualitySettingsFlow(repo), repo.usbExclusivePreferencesFlow
-    ) { core, mobile, usbPreferences ->
+    val playback = playbackCore.map { core ->
         AppPlaybackSettingsState(
-            core.fade, core.output, core.continuity, core.sources, core.quality,
-            mobile, usbPreferences
+            core.fade, core.output, core.continuity, core.sources, core.quality
         )
     }
     val other = combine(
@@ -460,7 +431,6 @@ internal fun initialAppSettingsRouteState(
         lyricPresentation = AppLyricPresentationSettingsState(
             lyricBlurEnabled = true,
             lyricBlurAmount = 1.5f,
-            floatingLyricsPreferences = FloatingLyricsPreferences(),
             lyricFontScales = initialLyricFontScales
         ),
         lyricOffsets = AppLyricOffsetsSettingsState(
@@ -485,8 +455,7 @@ internal fun initialAppSettingsRouteState(
             playbackCrossfadeOutDurationMs = 500L,
             playbackVolumeNormalizationEnabled = startupPlaybackPreferences.playbackVolumeNormalizationEnabled,
             playbackHighResolutionOutputEnabled = startupPlaybackPreferences.playbackHighResolutionOutputEnabled,
-            playbackVolumeBalance = startupPlaybackPreferences.playbackVolumeBalance,
-            usbExclusivePlayback = startupPlaybackPreferences.usbExclusivePlayback
+            playbackVolumeBalance = startupPlaybackPreferences.playbackVolumeBalance
         ),
         playbackContinuity = AppPlaybackContinuitySettingsState(
             sleepTimerFinishCurrentOnExpiry = startupPlaybackPreferences.sleepTimerFinishCurrentOnExpiry,
@@ -503,16 +472,8 @@ internal fun initialAppSettingsRouteState(
         ),
         defaultAudioQuality = AppDefaultAudioQualitySettingsState(
             preferredQuality = "exhigh",
-            youtubePreferredQuality = "very_high",
-            biliPreferredQuality = "high",
-            mobileDataFollowDefaultAudioQuality = startupPlaybackPreferences.mobileDataFollowDefaultAudioQuality
-        ),
-        mobileAudioQuality = AppMobileAudioQualitySettingsState(
-            mobileDataNeteaseAudioQuality = startupPlaybackPreferences.mobileDataNeteaseAudioQuality,
-            mobileDataYouTubeAudioQuality = startupPlaybackPreferences.mobileDataYouTubeAudioQuality,
-            mobileDataBiliAudioQuality = startupPlaybackPreferences.mobileDataBiliAudioQuality
-        ),
-        usbExclusivePreferences = UsbExclusivePreferences()
+            biliPreferredQuality = "high"
+        )
     ),
     other = AppOtherSettingsState(
         homeCards = AppHomeCardsSettingsState(

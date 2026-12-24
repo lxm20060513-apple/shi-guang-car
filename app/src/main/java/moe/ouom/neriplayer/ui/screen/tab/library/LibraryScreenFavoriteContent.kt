@@ -58,7 +58,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -100,16 +99,12 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.toBiliPlaylist
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.BiliUploaderSummary
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.FollowedArtistImportViewModel
 import moe.ouom.neriplayer.ui.viewmodel.tab.FollowedArtistImportError
 import moe.ouom.neriplayer.ui.feedback.AppFeedback
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import org.burnoutcrew.reorderable.ItemPosition
@@ -119,8 +114,9 @@ import org.burnoutcrew.reorderable.rememberReorderableLazyListState
 import org.burnoutcrew.reorderable.reorderable
 import moe.ouom.neriplayer.R as AppR
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.text.style.TextOverflow
 import moe.ouom.neriplayer.core.di.AppContainer
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun FavoritePlaylistList(
@@ -130,9 +126,7 @@ internal fun FavoritePlaylistList(
     onNeteaseAlbumClick: (AlbumSummary) -> Unit,
     onNeteaseArtistClick: (NeteaseArtistSummary) -> Unit,
     onBiliPlaylistClick: (BiliPlaylist) -> Unit,
-    onYouTubeMusicPlaylistClick: (YouTubeMusicPlaylist) -> Unit,
     onBiliUploaderClick: (BiliUploaderSummary) -> Unit,
-    onYouTubeMusicCreatorClick: (YouTubeMusicCreatorSummary) -> Unit,
     offlineMode: Boolean,
     importViewModel: FollowedArtistImportViewModel = viewModel()
 ) {
@@ -323,7 +317,7 @@ internal fun FavoritePlaylistList(
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = {
-                            HapticIconButton(onClick = { exitEditMode() }) {
+                            IconButton(onClick = { exitEditMode() }) {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
                                     contentDescription = stringResource(CoreCommonR.string.action_exit_multi_select)
@@ -332,7 +326,7 @@ internal fun FavoritePlaylistList(
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                HapticTextButton(
+                                TextButton(
                                     onClick = {
                                         selectedKeys = if (allSelected) {
                                             emptySet()
@@ -352,7 +346,7 @@ internal fun FavoritePlaylistList(
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
-                                HapticTextButton(
+                                TextButton(
                                     enabled = selectedKeys.isNotEmpty(),
                                     onClick = { showDeleteSelectedConfirm = true }
                                 ) {
@@ -367,7 +361,7 @@ internal fun FavoritePlaylistList(
         if (isHotCategory) {
             if (hotPlaylistResult?.isFailure == true) {
                 item(key = "favorite_hot_failed") {
-                    HapticTextButton(onClick = { hotPlaylistRetry += 1 }) { Text(stringResource(AppR.string.stats_load_failed)) }
+                    TextButton(onClick = { hotPlaylistRetry += 1 }) { Text(stringResource(AppR.string.stats_load_failed)) }
                 }
             } else if (hotPlaylists == null) {
                 item(key = "favorite_hot_loading") {
@@ -555,34 +549,6 @@ internal fun FavoritePlaylistList(
                                         FAVORITE_SOURCE_BILI_ARTIST -> {
                                             favorite.toFavoriteBiliUploader()?.let(onBiliUploaderClick)
                                         }
-                                        FAVORITE_SOURCE_YOUTUBE_ARTIST -> {
-                                            favorite.toFavoriteYouTubeCreator()?.let(onYouTubeMusicCreatorClick)
-                                        }
-                                        "youtubeMusic" -> {
-                                            val resolvedBrowseId = favorite.browseId
-                                                ?.takeIf { it.isNotBlank() }
-                                                ?: favorite.playlistId
-                                                    ?.takeIf { it.isNotBlank() }
-                                                    ?.let { "VL$it" }
-                                            val resolvedPlaylistId = favorite.playlistId
-                                                ?.takeIf { it.isNotBlank() }
-                                                ?: resolvedBrowseId?.removePrefix("VL")
-                                            if (
-                                                !resolvedBrowseId.isNullOrBlank() &&
-                                                !resolvedPlaylistId.isNullOrBlank()
-                                            ) {
-                                                onYouTubeMusicPlaylistClick(
-                                                    YouTubeMusicPlaylist(
-                                                        browseId = resolvedBrowseId,
-                                                        playlistId = resolvedPlaylistId,
-                                                        title = favorite.name,
-                                                        subtitle = favorite.subtitle.orEmpty(),
-                                                        coverUrl = favorite.coverUrl.orEmpty(),
-                                                        trackCount = favorite.trackCount
-                                                    )
-                                                )
-                                            }
-                                        }
                                         "bili" -> {
                                             onBiliPlaylistClick(favorite.toBiliPlaylist())
                                         }
@@ -688,7 +654,7 @@ internal fun FavoritePlaylistList(
                 )
             },
             confirmButton = {
-                HapticTextButton(
+                TextButton(
                     onClick = {
                         val targets = reorderableFavorites.filter { favoriteKey(it) in selectedKeys }
                         scope.launch {
@@ -701,7 +667,7 @@ internal fun FavoritePlaylistList(
                 }
             },
             dismissButton = {
-                HapticTextButton(onClick = { showDeleteSelectedConfirm = false }) {
+                TextButton(onClick = { showDeleteSelectedConfirm = false }) {
                     Text(stringResource(CoreCommonR.string.action_cancel))
                 }
             }

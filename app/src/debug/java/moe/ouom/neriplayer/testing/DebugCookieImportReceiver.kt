@@ -1,7 +1,5 @@
 package moe.ouom.neriplayer.testing
 
-import moe.ouom.neriplayer.platform.youtube.api.auth.isUsable
-import moe.ouom.neriplayer.platform.youtube.api.auth.normalized
 
 import android.app.Activity
 import android.content.BroadcastReceiver
@@ -11,7 +9,6 @@ import android.util.Base64
 import java.io.IOException
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.network.http.parsing.parseRawCookieText
-import moe.ouom.neriplayer.data.model.youtube.auth.YouTubeAuthBundle
 
 class DebugCookieImportReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -66,19 +63,6 @@ class DebugCookieImportReceiver : BroadcastReceiver() {
                 succeed(platform, validation.sanitizedCookies.keys)
             }
 
-            PLATFORM_YOUTUBE -> {
-                val normalized = YouTubeAuthBundle(
-                    cookieHeader = cookies.entries.joinToString("; ") { (key, value) -> "$key=$value" },
-                    cookies = cookies,
-                    savedAt = System.currentTimeMillis()
-                ).normalized()
-                if (!normalized.isUsable()) {
-                    fail("invalid youtube cookies")
-                    return
-                }
-                AppContainer.youtubeAuthRepo.saveAuth(normalized)
-                succeed(platform, normalized.cookies.keys)
-            }
 
             else -> fail("unknown platform: $platform")
         }
@@ -93,11 +77,9 @@ class DebugCookieImportReceiver : BroadcastReceiver() {
         ) {
             PLATFORM_BILI -> AppContainer.biliCookieRepo.clear()
             PLATFORM_NETEASE -> AppContainer.neteaseCookieRepo.clear()
-            PLATFORM_YOUTUBE -> AppContainer.youtubeAuthRepo.clear()
             PLATFORM_ALL, "" -> {
                 AppContainer.biliCookieRepo.clear()
                 AppContainer.neteaseCookieRepo.clear()
-                AppContainer.youtubeAuthRepo.clear()
             }
 
             else -> {

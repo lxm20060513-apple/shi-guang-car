@@ -33,10 +33,10 @@ import moe.ouom.neriplayer.data.stats.PlaybackStatsSort
 import moe.ouom.neriplayer.data.model.stats.PlaybackStatsPeriod
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.util.currentWindowWidthDp
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 internal enum class StatsSortMode(@param:StringRes val labelRes: Int) {
     PLAY_COUNT(AppR.string.stats_sort_play_count),
@@ -69,7 +69,7 @@ fun PlaybackStatsScreen(
             title = { Text(stringResource(AppR.string.stats_clear_title)) },
             text = { Text(stringResource(AppR.string.stats_clear_message)) },
             confirmButton = {
-                HapticTextButton(onClick = {
+                TextButton(onClick = {
                     AppContainer.playbackStatsRepo.clearAll()
                     showClearDialog = false
                 }) {
@@ -77,7 +77,7 @@ fun PlaybackStatsScreen(
                 }
             },
             dismissButton = {
-                HapticTextButton(onClick = { showClearDialog = false }) {
+                TextButton(onClick = { showClearDialog = false }) {
                     Text(stringResource(CoreCommonR.string.action_cancel))
                 }
             }
@@ -130,7 +130,7 @@ internal fun PlaybackStatsTopBar(
             containerColor = Color.Transparent
         ),
         navigationIcon = {
-            HapticIconButton(onClick = onBack) {
+            IconButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(CoreCommonR.string.action_back)
@@ -139,7 +139,7 @@ internal fun PlaybackStatsTopBar(
         },
         actions = {
             Box {
-                HapticIconButton(onClick = { showSortMenu = true }) {
+                IconButton(onClick = { showSortMenu = true }) {
                     Icon(
                         Icons.AutoMirrored.Filled.Sort,
                         contentDescription = stringResource(sortMode.labelRes)
@@ -157,7 +157,7 @@ internal fun PlaybackStatsTopBar(
                     }
                 }
             }
-            HapticIconButton(onClick = onClearRequest) {
+            IconButton(onClick = onClearRequest) {
                 Icon(
                     Icons.Filled.ClearAll,
                     contentDescription = stringResource(AppR.string.stats_clear_title)

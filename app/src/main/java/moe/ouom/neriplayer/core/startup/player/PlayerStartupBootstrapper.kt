@@ -30,11 +30,9 @@ internal class PlayerStartupBootstrapper(
         val hasItems = PlayerManager.hasItems()
         val shouldBootstrapPlaybackService =
             hasItems && PlayerManager.shouldBootstrapPlaybackServiceOnAppLaunch()
-        val useUsbExclusiveFocusGuard = PlayerManager.shouldUseUsbExclusiveFocusGuard()
         updateStartupAudioFocus(
             playbackPreferences = playbackPreferences,
-            shouldBootstrapPlaybackService = shouldBootstrapPlaybackService,
-            usbExclusiveNativeActive = useUsbExclusiveFocusGuard
+            shouldBootstrapPlaybackService = shouldBootstrapPlaybackService
         )
 
         val serviceStart = PlayerStartupServicePlanner.plan(
@@ -49,14 +47,11 @@ internal class PlayerStartupBootstrapper(
 
     private fun updateStartupAudioFocus(
         playbackPreferences: PlaybackPreferenceSnapshot,
-        shouldBootstrapPlaybackService: Boolean,
-        usbExclusiveNativeActive: Boolean
+        shouldBootstrapPlaybackService: Boolean
     ) {
         val plan = PlayerStartupAudioFocusPlanner.planBootstrap(
             preemptAudioFocus = playbackPreferences.preemptAudioFocus,
             allowMixedPlayback = playbackPreferences.allowMixedPlayback,
-            usbExclusivePlayback = playbackPreferences.usbExclusivePlayback,
-            usbExclusiveNativeActive = usbExclusiveNativeActive,
             transportActive = PlayerManager.isTransportActive() || shouldBootstrapPlaybackService,
             reason = PlayerStartupAudioFocusPlanner.APP_BOOTSTRAP_REASON
         )
@@ -64,8 +59,6 @@ internal class PlayerStartupBootstrapper(
             context = context,
             enabled = plan.enabled,
             allowMixedPlayback = plan.allowMixedPlayback,
-            usbExclusivePlayback = plan.usbExclusivePlayback,
-            usbExclusiveNativeActive = plan.usbExclusiveNativeActive,
             transportActive = plan.transportActive,
             reason = plan.reason
         )

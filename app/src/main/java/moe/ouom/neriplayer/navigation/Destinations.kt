@@ -60,9 +60,6 @@ sealed class Destinations(val route: String, val labelResId: Int) {
 
     // DEBUG
     data object Debug : Destinations("debug", AppR.string.nav_debug)
-    data object DebugListenTogether : Destinations("debug/listen_together", moe.ouom.neriplayer.common.R.string.listen_together_title)
-    data object DebugUsbExclusive : Destinations("debug/usb_exclusive", AppR.string.debug_usb_exclusive_title)
-    data object DebugYouTube : Destinations("debug/youtube", moe.ouom.neriplayer.common.R.string.common_youtube)
     data object DebugBili : Destinations("debug/bili", AppR.string.debug_bili_api)
     data object DebugNetease : Destinations("debug/netease", AppR.string.debug_netease_api)
     data object DebugSearch : Destinations("debug/search", AppR.string.debug_search_api)
@@ -89,12 +86,6 @@ sealed class Destinations(val route: String, val labelResId: Int) {
 
     // B 站 UP 主详情路由
     data object BiliUploaderDetail : Destinations("bili_uploader_detail/{uploaderJson}", moe.ouom.neriplayer.common.R.string.bili_uploader_detail)
-
-    // YouTube Music 创作者详情路由
-    data object YouTubeMusicCreatorDetail : Destinations("youtube_music_creator_detail/{creatorJson}", moe.ouom.neriplayer.common.R.string.artist_detail)
-
-    // YouTube Music 播放列表或专辑详情路由
-    data object YouTubeMusicPlaylistDetail : Destinations("youtube_music_playlist_detail/{playlistJson}", moe.ouom.neriplayer.common.R.string.playlist_detail)
 
     // 本地歌单详情路由
     data object LocalPlaylistDetail : Destinations("local_playlist_detail/{playlistId}", moe.ouom.neriplayer.common.R.string.playlist_local_detail)

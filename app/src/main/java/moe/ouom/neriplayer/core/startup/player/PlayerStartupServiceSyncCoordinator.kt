@@ -14,7 +14,6 @@ internal class PlayerStartupServiceSyncCoordinator(
     private val isServiceReadyForPassiveLocalPlaybackSync: () -> Boolean,
     private val hasItems: () -> Boolean,
     private val hasLocalCurrentSong: () -> Boolean,
-    private val isUsbExclusivePlaybackActiveForForegroundService: () -> Boolean,
     private val shouldRunPlaybackServiceInForeground: () -> Boolean,
     private val currentBootstrapServiceStart: () -> PlayerStartupServiceStart?,
     private val isServiceInstanceActiveForDiagnostics: () -> Boolean = { false },
@@ -62,8 +61,7 @@ internal class PlayerStartupServiceSyncCoordinator(
             forceForeground = request.forceForeground,
             serviceReady = isServiceReadyForPassiveLocalPlaybackSync(),
             hasItems = hasItems(),
-            hasLocalCurrentSong = hasLocalCurrentSong(),
-            usbExclusivePlaybackActive = isUsbExclusivePlaybackActiveForForegroundService()
+            hasLocalCurrentSong = hasLocalCurrentSong()
         )
         if (!plan.shouldStartService) {
             NPLogger.d(

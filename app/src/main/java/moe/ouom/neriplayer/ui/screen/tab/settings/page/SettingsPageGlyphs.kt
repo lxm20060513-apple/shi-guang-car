@@ -10,21 +10,17 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudSync
-import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
@@ -65,7 +61,6 @@ internal fun SettingsPage.cleanGlyph(): SettingsPageGlyph = when (this) {
     SettingsPage.AudioEffects -> SettingsPageGlyph(Icons.Rounded.GraphicEq, Pink)
     SettingsPage.PlaybackSource -> SettingsPageGlyph(Icons.AutoMirrored.Rounded.AltRoute, Teal)
     SettingsPage.LxSources -> SettingsPageGlyph(Icons.AutoMirrored.Rounded.AltRoute, Violet)
-    SettingsPage.UsbExclusive -> SettingsPageGlyph(Icons.Rounded.Usb, Green)
     SettingsPage.Theme -> SettingsPageGlyph(Icons.Rounded.Palette, Purple)
     SettingsPage.NowPlaying -> SettingsPageGlyph(Icons.Rounded.Album, Pink)
     SettingsPage.Background -> SettingsPageGlyph(Icons.Rounded.Wallpaper, Cyan)
@@ -73,14 +68,11 @@ internal fun SettingsPage.cleanGlyph(): SettingsPageGlyph = when (this) {
     SettingsPage.Motion -> SettingsPageGlyph(Icons.Rounded.AutoAwesome, Orange)
     SettingsPage.Lyrics -> SettingsPageGlyph(Icons.Rounded.Lyrics, Violet)
     SettingsPage.ExternalLyrics -> SettingsPageGlyph(Icons.AutoMirrored.Rounded.SpeakerNotes, Mint)
-    SettingsPage.XiaomiSuperIsland -> SettingsPageGlyph(Icons.Rounded.Notifications, Orange)
     SettingsPage.Downloads -> SettingsPageGlyph(Icons.Rounded.Download, Green)
     SettingsPage.Storage,
     SettingsPage.StorageCacheDetails -> SettingsPageGlyph(Icons.Rounded.Storage, Slate)
     SettingsPage.Network -> SettingsPageGlyph(Icons.Rounded.Wifi, Blue)
-    SettingsPage.TrafficManagement -> SettingsPageGlyph(Icons.Rounded.DataUsage, Green)
     SettingsPage.Backup -> SettingsPageGlyph(Icons.Rounded.CloudSync, Blue)
-    SettingsPage.ListenTogether -> SettingsPageGlyph(Icons.Rounded.Headphones, Pink)
     SettingsPage.About -> SettingsPageGlyph(Icons.Rounded.Info, Graphite)
 }
 

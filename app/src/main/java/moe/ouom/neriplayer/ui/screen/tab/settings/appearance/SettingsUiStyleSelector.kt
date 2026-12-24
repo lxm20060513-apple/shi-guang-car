@@ -44,7 +44,6 @@ import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.data.model.settings.appearance.UiStyle
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.theme.ContinuousRoundedCornerShape
 import moe.ouom.neriplayer.ui.theme.NeriMotion
 import moe.ouom.neriplayer.ui.screen.tab.settings.page.MiuixSettingsSectionIntro
@@ -74,7 +73,6 @@ internal fun SettingsUiStyleSelector(modifier: Modifier = Modifier) {
                     modifier = Modifier.weight(1f),
                     onClick = {
                         if (option != uiStyle) {
-                            context.performHapticFeedback()
                             scope.launch { repo.setUiStyle(option) }
                         }
                     }

@@ -31,12 +31,10 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.CircleShape
-import moe.ouom.neriplayer.ui.component.common.CleanSegmentedTabs
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.screen.playlist.FavoriteSongLookup
 import moe.ouom.neriplayer.data.identity.stableKey
 import moe.ouom.neriplayer.data.sync.mapping.toSongItem
-import moe.ouom.neriplayer.util.platform.tryStartActivity
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -91,7 +89,6 @@ import androidx.compose.material3.MaterialTheme
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHostState
@@ -120,7 +117,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -143,17 +139,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.platform.search.api.HotSearchEntry
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
 import moe.ouom.neriplayer.data.search.ExploreSearchHistoryRepository
 import moe.ouom.neriplayer.data.search.exploreSearchHistoryRecordKeyword
 import moe.ouom.neriplayer.data.search.exploreSearchHistoryForDisplay
 import moe.ouom.neriplayer.data.search.resolveExploreSearchKeyword
-import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
-import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
 import moe.ouom.neriplayer.core.player.PlayerManager
 import moe.ouom.neriplayer.data.local.playlist.system.FavoritesPlaylist
 import moe.ouom.neriplayer.data.local.playlist.system.LocalFilesPlaylist
@@ -184,17 +176,15 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
 import moe.ouom.neriplayer.ui.component.navigation.ReportBottomDockScroll
 import moe.ouom.neriplayer.ui.component.navigation.firstVisibleItemTopPx
 import moe.ouom.neriplayer.ui.viewmodel.tab.SearchSource
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeExploreSearchType
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.shouldLoadExploreSearchMore
 import moe.ouom.neriplayer.platform.search.api.PlatformSearchType
 import moe.ouom.neriplayer.ui.util.currentWindowWidthDp
 import moe.ouom.neriplayer.ui.util.copyPlainTextSafely
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.common.logging.NPLogger
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 private const val SEARCH_INPUT_DEBOUNCE_MS = 300L
 private val ExplorePrimaryTabShape = RoundedCornerShape(20.dp)
@@ -203,7 +193,7 @@ private val ExploreSearchFieldShape = RoundedCornerShape(16.dp)
 /**
  * 探索页当前由哪个滚动容器接管底部两栏形态。
  *
- * 探索页是一个 HorizontalPager：每个平台页、搜索结果页、YouTube 页各有自己的滚动容器。
+ * 探索页是一个 HorizontalPager：每个平台页、搜索结果页各有自己的滚动容器。
  * 早期只上报宿主的 gridState，而它实际没绑任何列表，导致上滑时底栏永远不变形。
  * 但如果把所有列表的滚动源一起上报，又会踩另一个坑：
  * 滚过的旧页面会把进度一直顶在高位，切到新页面底栏还是收着的。
@@ -212,9 +202,6 @@ private val ExploreSearchFieldShape = RoundedCornerShape(16.dp)
 internal enum class ExploreDockScrollSource {
     /** 搜索结果列表。 */
     SEARCH,
-
-    /** YouTube Music 歌单网格。 */
-    YOUTUBE,
 
     /** 平台浏览页（网易云 / QQ / 酷狗 / 酷我 / 咪咕 / 汽水）的歌单网格。 */
     BROWSE,
@@ -228,7 +215,6 @@ internal fun resolveExploreDockScrollSource(
     source: SearchSource?
 ): ExploreDockScrollSource = when {
     hasSearchQuery -> ExploreDockScrollSource.SEARCH
-    source == SearchSource.YOUTUBE_MUSIC -> ExploreDockScrollSource.YOUTUBE
     source == SearchSource.NETEASE ||
         source == SearchSource.QQ_MUSIC ||
         source == SearchSource.KUGOU ||
@@ -238,42 +224,17 @@ internal fun resolveExploreDockScrollSource(
     else -> ExploreDockScrollSource.NONE
 }
 
-internal fun exploreSearchSourceDisplayOrder(
-    isInternational: Boolean,
-    youtubeEnabled: Boolean
-): List<SearchSource> {
+internal fun exploreSearchSourceDisplayOrder(): List<SearchSource> {
     // 汽水音乐：歌曲搜索走后端免签名的公开聚合搜索，歌单/歌手走 PC 搜索，
     // 歌单曲目走 luna 详情接口，均匿名可用（详见 QishuiSearchApi）。
-    return if (!youtubeEnabled) {
-        listOf(
-            SearchSource.NETEASE,
-            SearchSource.QQ_MUSIC,
-            SearchSource.KUGOU,
-            SearchSource.KUWO,
-            SearchSource.QISHUI,
-            SearchSource.BILIBILI
-        )
-    } else if (isInternational) {
-        listOf(
-            SearchSource.YOUTUBE_MUSIC,
-            SearchSource.NETEASE,
-            SearchSource.QQ_MUSIC,
-            SearchSource.KUGOU,
-            SearchSource.KUWO,
-            SearchSource.QISHUI,
-            SearchSource.BILIBILI
-        )
-    } else {
-        listOf(
-            SearchSource.NETEASE,
-            SearchSource.QQ_MUSIC,
-            SearchSource.KUGOU,
-            SearchSource.KUWO,
-            SearchSource.QISHUI,
-            SearchSource.BILIBILI,
-            SearchSource.YOUTUBE_MUSIC
-        )
-    }
+    return listOf(
+        SearchSource.NETEASE,
+        SearchSource.QQ_MUSIC,
+        SearchSource.KUGOU,
+        SearchSource.KUWO,
+        SearchSource.QISHUI,
+        SearchSource.BILIBILI
+    )
 }
 
 internal fun shouldClearExploreSearchQuery(
@@ -290,7 +251,6 @@ internal fun exploreSearchScrollContextKey(
     keyword: String,
     source: SearchSource,
     neteaseSearchType: NeteaseExploreSearchType,
-    youtubeSearchType: YouTubeExploreSearchType = YouTubeExploreSearchType.SONG,
     platformSearchType: PlatformSearchType = PlatformSearchType.SONG,
     bilibiliSearchType: BilibiliExploreSearchType = BilibiliExploreSearchType.SONG
 ): String? {
@@ -299,7 +259,6 @@ internal fun exploreSearchScrollContextKey(
     val sourceType = when (source) {
         SearchSource.NETEASE -> neteaseSearchType.name
         SearchSource.BILIBILI -> bilibiliSearchType.name
-        SearchSource.YOUTUBE_MUSIC -> youtubeSearchType.name
         SearchSource.QQ_MUSIC,
         SearchSource.KUGOU,
         SearchSource.QISHUI,
@@ -381,7 +340,6 @@ internal fun shouldShowBiliPartsPicker(song: SongItem): Boolean {
 @Composable
 private fun searchSourceLabel(source: SearchSource): String {
     return when (source) {
-        SearchSource.YOUTUBE_MUSIC -> stringResource(CoreCommonR.string.explore_tab_youtube)
         SearchSource.NETEASE -> stringResource(AppR.string.platform_netease_short)
         SearchSource.BILIBILI -> stringResource(AppR.string.platform_bilibili)
         SearchSource.LINK_RECOGNITION -> stringResource(CoreCommonR.string.explore_tab_links)
@@ -407,8 +365,6 @@ fun ExploreScreen(
     onPlay: (PlaylistSummary) -> Unit,
     onBiliPlaylistClick: (BiliPlaylist) -> Unit = {},
     onBiliUploaderClick: (BiliUploaderSummary) -> Unit = {},
-    onYouTubeMusicPlaylistClick: (YouTubeMusicPlaylist) -> Unit = {},
-    onYouTubeCreatorClick: (YouTubeMusicCreatorSummary) -> Unit = {},
     onNeteaseArtistClick: (NeteaseArtistSummary) -> Unit = {},
     onPlatformArtistClick: (
         sourceTag: String,
@@ -500,13 +456,7 @@ fun ExploreScreen(
 
     var showExportSheet by remember { mutableStateOf(false) }
 
-    val isInternational by AppContainer.settingsRepo.internationalizationEnabledFlow
-        .collectAsStateWithLifecycle(initialValue = false)
-    val youtubeEnabled by AppContainer.settingsRepo.youtubeEnabledFlow
-        .collectAsStateWithLifecycle(initialValue = YouTubeFeatureGate.isEnabled())
-    val orderedSearchSources = remember(isInternational, youtubeEnabled) {
-        exploreSearchSourceDisplayOrder(isInternational, youtubeEnabled)
-    }
+    val orderedSearchSources = remember { exploreSearchSourceDisplayOrder() }
     val initialSearchPage = remember(orderedSearchSources, ui.selectedSearchSource) {
         orderedSearchSources.indexOf(ui.selectedSearchSource).takeIf { it >= 0 } ?: 0
     }
@@ -519,7 +469,6 @@ fun ExploreScreen(
     val windowWidthDp = currentWindowWidthDp()
     val isTabletLayout = windowWidthDp >= 720.dp
     val searchPanelHorizontalPadding = if (isTabletLayout) 28.dp else 16.dp
-    val youtubeGridState = rememberLazyGridState()
     val tagChipSelectedAlpha = if (backgroundImageUri == null) 1f else 0.86f
     val tagChipUnselectedAlpha = if (backgroundImageUri == null) 1f else 0.74f
     val tagChipBorderAlpha = if (backgroundImageUri == null) 1f else 0.58f
@@ -598,9 +547,6 @@ fun ExploreScreen(
         if (ui.selectedSearchSource != currentSource) {
             vm.setSearchSource(currentSource)
         }
-        if (currentSource == SearchSource.YOUTUBE_MUSIC && ui.ytMusicPlaylists.isEmpty()) {
-            vm.loadYtMusicPlaylists()
-        }
     }
 
     // 浏览页按「当前选中的平台」加载，六个浏览源（含网易云）一视同仁。
@@ -620,17 +566,6 @@ fun ExploreScreen(
         }
     }
 
-    // 国际化模式默认跳到 YouTube Music 标签
-    LaunchedEffect(isInternational, youtubeEnabled) {
-        if (isInternational && youtubeEnabled) {
-            if (ui.selectedSearchSource != SearchSource.YOUTUBE_MUSIC) {
-                vm.setSearchSource(SearchSource.YOUTUBE_MUSIC)
-            }
-            if (ui.ytMusicPlaylists.isEmpty()) {
-                vm.loadYtMusicPlaylists()
-            }
-        }
-    }
 
     // Tag keys for API calls
     val tagKeys = listOf(
@@ -678,7 +613,6 @@ fun ExploreScreen(
         ui.selectedSearchSource,
         ui.selectedNeteaseSearchType,
         ui.selectedBilibiliSearchType,
-        ui.selectedYouTubeMusicSearchType,
         // 平台分类（歌曲/歌单/歌手）必须参与触发：setPlatformSearchType 会清空结果并把
         // searchKeyword 置空，但搜索词还在输入框里；不重跑的话界面会一直停在"无搜索结果"，
         // 用户只能改一个字才重新搜——表现就是"切到歌单/歌手偶尔搜不出来"。
@@ -712,13 +646,11 @@ fun ExploreScreen(
         ui.selectedSearchSource,
         ui.selectedNeteaseSearchType,
         ui.selectedBilibiliSearchType,
-        ui.selectedYouTubeMusicSearchType
     ) {
         exploreSearchScrollContextKey(
             keyword = effectiveSearchKeyword,
             source = ui.selectedSearchSource,
             neteaseSearchType = ui.selectedNeteaseSearchType,
-            youtubeSearchType = ui.selectedYouTubeMusicSearchType,
             platformSearchType = ui.selectedPlatformSearchType,
             bilibiliSearchType = ui.selectedBilibiliSearchType
         )
@@ -748,7 +680,6 @@ fun ExploreScreen(
         ui.selectedNeteaseSearchType,
         ui.selectedBilibiliSearchType,
         ui.selectedPlatformSearchType,
-        ui.selectedYouTubeMusicSearchType
     ) {
         if (shouldLoadMoreSearch) {
             vm.loadMoreSearchResults()
@@ -793,12 +724,6 @@ fun ExploreScreen(
                         canScrollBackward = gridState.canScrollBackward,
                         collapsedFraction = topAppBarState.collapsedFraction
                     )
-                ui.selectedSearchSource == SearchSource.YOUTUBE_MUSIC ->
-                    shouldAllowCollapsingTopAppBar(
-                        canScrollForward = youtubeGridState.canScrollForward,
-                        canScrollBackward = youtubeGridState.canScrollBackward,
-                        collapsedFraction = topAppBarState.collapsedFraction
-                    )
                 else -> shouldAllowCollapsingTopAppBar(
                     canScrollForward = false,
                     canScrollBackward = false,
@@ -816,7 +741,6 @@ fun ExploreScreen(
     )
     val dockTopProvider: () -> Int = when (dockScrollSource) {
         ExploreDockScrollSource.SEARCH -> { { searchListState.firstVisibleItemTopPx() } }
-        ExploreDockScrollSource.YOUTUBE -> { { youtubeGridState.firstVisibleItemTopPx() } }
         ExploreDockScrollSource.BROWSE -> { { gridState.firstVisibleItemTopPx() } }
         ExploreDockScrollSource.NONE -> { { 0 } }
     }
@@ -824,7 +748,6 @@ fun ExploreScreen(
         scrollToTop = {
             when (dockScrollSource) {
                 ExploreDockScrollSource.SEARCH -> scope.launch { searchListState.scrollToItem(0) }
-                ExploreDockScrollSource.YOUTUBE -> scope.launch { youtubeGridState.scrollToItem(0) }
                 ExploreDockScrollSource.BROWSE -> scope.launch { gridState.scrollToItem(0) }
                 ExploreDockScrollSource.NONE -> Unit
             }
@@ -915,7 +838,7 @@ fun ExploreScreen(
                         leadingIcon = { Icon(Icons.Default.Search, "Search") },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                HapticIconButton(onClick = {
+                                IconButton(onClick = {
                                     onSearchQueryChange("")
                                     vm.search("")
                                 }) { Icon(Icons.Default.Clear, "Clear") }
@@ -987,10 +910,8 @@ fun ExploreScreen(
                             source = searchTypeBarSource,
                             selectedNeteaseSearchType = ui.selectedNeteaseSearchType,
                             selectedBilibiliSearchType = ui.selectedBilibiliSearchType,
-                            selectedYouTubeSearchType = ui.selectedYouTubeMusicSearchType,
                             onNeteaseSearchTypeClick = vm::setNeteaseSearchType,
                             onBilibiliSearchTypeClick = vm::setBilibiliSearchType,
-                            onYouTubeSearchTypeClick = vm::setYouTubeMusicSearchType,
                             selectedPlatformSearchType = ui.selectedPlatformSearchType,
                             platformSearchTypes = platformSearchTypes,
                             onPlatformSearchTypeClick = vm::setPlatformSearchType,
@@ -1237,13 +1158,6 @@ fun ExploreScreen(
                                                 )
                                             }
                                         }
-                                        is ExploreSearchResult.YouTubePlaylist -> {
-                                            YouTubePlaylistSearchRow(
-                                                playlist = item.playlist,
-                                                offlineMode = offlineMode,
-                                                onClick = { onYouTubeMusicPlaylistClick(item.playlist) }
-                                            )
-                                        }
                                         is ExploreSearchResult.BilibiliPlaylist -> {
                                             BiliPlaylistSearchRow(
                                                 playlist = item.playlist,
@@ -1283,13 +1197,6 @@ fun ExploreScreen(
                                                     onClick = { onNeteaseArtistClick(item.result.artist) }
                                                 )
                                             }
-                                        }
-                                        is ExploreSearchResult.YouTubeCreator -> {
-                                            YouTubeCreatorSearchRow(
-                                                creator = item.creator,
-                                                offlineMode = offlineMode,
-                                                onClick = { onYouTubeCreatorClick(item.creator) }
-                                            )
                                         }
                                         is ExploreSearchResult.BilibiliCreator -> {
                                             BiliCreatorSearchRow(
@@ -1382,20 +1289,6 @@ fun ExploreScreen(
                                 isTabletLayout = isTabletLayout
                             )
                         }
-                        SearchSource.YOUTUBE_MUSIC -> {
-                            YouTubeMusicExploreContent(
-                                browse = YouTubeBrowseState(
-                                    playlists = ui.ytMusicPlaylists,
-                                    loading = ui.ytMusicPlaylistsLoading,
-                                    error = ui.ytMusicPlaylistsError?.asString()
-                                ),
-                                onRetry = vm::loadYtMusicPlaylists,
-                                onClick = onYouTubeMusicPlaylistClick,
-                                offlineMode = offlineMode,
-                                isTabletLayout = isTabletLayout,
-                                gridState = youtubeGridState
-                            )
-                        }
                         SearchSource.LINK_RECOGNITION -> {
                             Box(Modifier.fillMaxSize(), Alignment.Center) {
                                 Text(
@@ -1440,12 +1333,12 @@ fun ExploreScreen(
                         )
                     },
                         navigationIcon = {
-                            HapticIconButton(onClick = { exitPartsSelection() }) {
+                            IconButton(onClick = { exitPartsSelection() }) {
                                 Icon(Icons.Filled.Close, contentDescription = stringResource(AppR.string.explore_exit_selection))
                             }
                         },
                         actions = {
-                            HapticIconButton(onClick = {
+                            IconButton(onClick = {
                                 selectedParts = if (allSelected) {
                                     emptySet()
                                 } else {
@@ -1457,7 +1350,7 @@ fun ExploreScreen(
                                     contentDescription = if (allSelected) stringResource(AppR.string.explore_deselect_all) else stringResource(AppR.string.explore_select_all)
                                 )
                             }
-                            HapticIconButton(
+                            IconButton(
                                 onClick = {
                                     if (selectedParts.isNotEmpty()) {
                                         scope.launch { partsSheetState.hide() }.invokeOnCompletion {
@@ -1813,7 +1706,7 @@ private fun ExploreSearchHistoryRow(
                     )
                 }
                 if (query.isBlank()) {
-                    HapticTextButton(onClick = onClearHistory) {
+                    TextButton(onClick = onClearHistory) {
                         Text(stringResource(CoreCommonR.string.action_clear))
                     }
                 }
@@ -1948,12 +1841,5 @@ internal fun shouldShowExploreNeteaseSearchTypeBar(
         SearchSource.NETEASE
 }
 
-internal fun shouldShowExploreYouTubeSearchTypeBar(
-    selectedSearchSource: SearchSource,
-    contentScrolled: Boolean
-): Boolean {
-    return exploreSearchTypeBarSource(selectedSearchSource, contentScrolled) ==
-        SearchSource.YOUTUBE_MUSIC
-}
 
 private const val EXPLORE_HISTORY_DISPLAY_LIMIT = 15

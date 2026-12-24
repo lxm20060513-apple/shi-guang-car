@@ -79,7 +79,6 @@ import moe.ouom.neriplayer.ui.viewmodel.DownloadManagerViewModel
 import moe.ouom.neriplayer.util.format.formatDate
 import moe.ouom.neriplayer.common.format.formatFileSize
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.feedback.AppFeedback
 import java.io.File
 import moe.ouom.neriplayer.R as AppR
@@ -480,7 +479,6 @@ private fun DownloadManagerTopBar(
                 IconButton(
                     enabled = !deletionInProgress,
                     onClick = {
-                        context.performHapticFeedback()
                         onToggleSelectAll()
                     }
                 ) {
@@ -494,7 +492,6 @@ private fun DownloadManagerTopBar(
                 IconButton(
                     enabled = !deletionInProgress,
                     onClick = {
-                        context.performHapticFeedback()
                         onDeleteSelected()
                     }
                 ) {
@@ -502,7 +499,6 @@ private fun DownloadManagerTopBar(
                 }
                 IconButton(
                     onClick = {
-                        context.performHapticFeedback()
                         onExitSelection()
                     }
                 ) {
@@ -512,7 +508,6 @@ private fun DownloadManagerTopBar(
                 // 正常模式下的操作按钮
                 IconButton(
                     onClick = {
-                        context.performHapticFeedback()
                         onOpenDownloadProgress()
                     }
                 ) {
@@ -520,7 +515,6 @@ private fun DownloadManagerTopBar(
                 }
                 IconButton(
                     onClick = {
-                        context.performHapticFeedback()
                         onRefresh()
                     }
                 ) {
@@ -528,7 +522,6 @@ private fun DownloadManagerTopBar(
                 }
                 IconButton(
                     onClick = {
-                        context.performHapticFeedback()
                         onEnterSelection()
                     }
                 ) {

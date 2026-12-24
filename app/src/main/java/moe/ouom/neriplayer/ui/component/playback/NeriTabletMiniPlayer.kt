@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.outlined.QueueMusic
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Shuffle
@@ -55,7 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import moe.ouom.neriplayer.common.R as CoreCommonR
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
+import androidx.compose.material3.IconButton
 
 data class MiniPlayerTabletControls(
     val trackKey: String?,
@@ -68,7 +67,6 @@ data class MiniPlayerTabletControls(
     val onShuffle: () -> Unit,
     val onRepeat: () -> Unit,
     val onVolume: () -> Unit,
-    val onListenTogether: () -> Unit,
     val onQueue: () -> Unit
 )
 
@@ -137,7 +135,7 @@ internal fun TabletMiniPlayerContent(
                             onClick = onPrevious
                         )
                     }
-                    HapticIconButton(
+                    IconButton(
                         onClick = onPlayPause,
                         enabled = playPauseEnabled,
                         modifier = Modifier.size(48.dp).testTag("miniPlayerPlayPause")
@@ -181,12 +179,6 @@ internal fun TabletMiniPlayerContent(
                             onClick = controls.onVolume
                         )
                         TabletMiniPlayerAction(
-                            icon = Icons.Outlined.Groups,
-                            label = CoreCommonR.string.listen_together_title,
-                            tag = "miniPlayerListenTogether",
-                            onClick = controls.onListenTogether
-                        )
-                        TabletMiniPlayerAction(
                             icon = Icons.AutoMirrored.Outlined.QueueMusic,
                             label = CoreCommonR.string.playlist_queue,
                             tag = "miniPlayerQueue",
@@ -226,7 +218,7 @@ private fun TabletMiniPlayerAction(
     onClick: () -> Unit,
     active: Boolean = false
 ) {
-    HapticIconButton(onClick = onClick, modifier = Modifier.size(48.dp).testTag(tag)) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).testTag(tag)) {
         Icon(
             imageVector = icon,
             contentDescription = stringResource(label),
@@ -277,7 +269,6 @@ private fun TabletMiniPlayerOverflow(
             )
             if (!showUtilities) {
                 ActionItem(Icons.AutoMirrored.Outlined.VolumeUp, CoreCommonR.string.mini_player_volume, controls.onVolume)
-                ActionItem(Icons.Outlined.Groups, CoreCommonR.string.listen_together_title, controls.onListenTogether)
                 ActionItem(Icons.AutoMirrored.Outlined.QueueMusic, CoreCommonR.string.playlist_queue, controls.onQueue)
             }
             ActionItem(Icons.Outlined.ExpandLess, CoreCommonR.string.player_now_playing, onExpand)

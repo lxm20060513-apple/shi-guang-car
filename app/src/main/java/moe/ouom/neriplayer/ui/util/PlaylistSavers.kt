@@ -29,7 +29,6 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylistKind
 import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 
 private const val KEY_ID = "id"
 private const val KEY_NAME = "name"
@@ -116,21 +115,6 @@ fun restoreBiliPlaylist(map: Map<*, *>?): BiliPlaylist? {
     )
 }
 
-fun restoreYouTubeMusicPlaylist(map: Map<*, *>?): YouTubeMusicPlaylist? {
-    if (map.isNullOrEmpty()) return null
-    val browseId = map.savedString(KEY_BROWSE_ID) ?: return null
-    val playlistId = map.savedString(KEY_PLAYLIST_ID) ?: return null
-    val title = map.savedString(KEY_TITLE) ?: return null
-    return YouTubeMusicPlaylist(
-        browseId = browseId,
-        playlistId = playlistId,
-        title = title,
-        subtitle = map.text(KEY_SUBTITLE),
-        coverUrl = map.text(KEY_COVER_URL),
-        trackCount = map.int(KEY_TRACK_COUNT, default = map.int(KEY_COUNT)),
-        creatorName = map.text(KEY_CREATOR_NAME)
-    )
-}
 
 internal fun Map<*, *>.savedNumber(key: String): Number? = this[key] as? Number
 
@@ -182,12 +166,3 @@ fun BiliPlaylist.toSaveMap(): HashMap<String, Any?> = hashMapOf(
     KEY_SUBTITLE to subtitle
 )
 
-fun YouTubeMusicPlaylist.toSaveMap(): HashMap<String, Any?> = hashMapOf(
-    KEY_BROWSE_ID to browseId,
-    KEY_PLAYLIST_ID to playlistId,
-    KEY_TITLE to title,
-    KEY_TRACK_COUNT to trackCount,
-    KEY_COVER_URL to coverUrl,
-    KEY_SUBTITLE to subtitle,
-    KEY_CREATOR_NAME to creatorName
-)

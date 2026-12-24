@@ -29,11 +29,11 @@ import moe.ouom.neriplayer.data.model.comments.CommentSource
 import moe.ouom.neriplayer.ui.component.comment.CommentItem
 import moe.ouom.neriplayer.ui.component.comment.CommentLoadingBlock
 import moe.ouom.neriplayer.ui.component.comment.clampCommentTimestampPosition
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.viewmodel.CommentListStatus
 import moe.ouom.neriplayer.ui.viewmodel.CommentUiState
 import moe.ouom.neriplayer.ui.viewmodel.CommentViewModel
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 private const val COMMENT_PREVIEW_LIMIT = 3
 
@@ -165,7 +165,7 @@ private fun SongEncyclopediaCommentLikeError(ui: CommentUiState, onDismiss: () -
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error
         )
-        HapticIconButton(onClick = onDismiss) {
+        IconButton(onClick = onDismiss) {
             Icon(Icons.Outlined.Close, stringResource(AppR.string.comment_dismiss_error))
         }
     }

@@ -84,10 +84,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import coil.compose.AsyncImage
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.ui.component.overlay.ApplyOverlayWindowNavigationBarPolicy
-import moe.ouom.neriplayer.ui.haptic.HapticButton
-import moe.ouom.neriplayer.ui.haptic.HapticFilledIconButton
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import kotlin.math.roundToInt
+import androidx.compose.material3.FilledIconButton
 
 private const val CoverPreviewMinRequestSizePx = 512
 private const val CoverPreviewMaxRequestSizePx = 2048
@@ -219,7 +218,7 @@ internal fun NowPlayingCoverPreviewDialog(
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            HapticFilledIconButton(
+                            FilledIconButton(
                                 onClick = onDismiss,
                                 colors = IconButtonDefaults.filledIconButtonColors(
                                     containerColor = Color.White.copy(alpha = 0.12f),
@@ -400,7 +399,7 @@ internal fun NowPlayingCoverPreviewDialog(
                                     Spacer(modifier = Modifier.weight(1f))
                                 }
 
-                                HapticFilledIconButton(
+                                FilledIconButton(
                                     onClick = { transform = CoverPreviewTransform() },
                                     enabled = transform.scale > CoverPreviewMinScale,
                                     colors = IconButtonDefaults.filledIconButtonColors(
@@ -418,7 +417,7 @@ internal fun NowPlayingCoverPreviewDialog(
                                     )
                                 }
 
-                                HapticButton(
+                                Button(
                                     onClick = onDownload,
                                     modifier = Modifier.heightIn(min = 44.dp),
                                     shape = RoundedCornerShape(18.dp),

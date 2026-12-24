@@ -87,13 +87,13 @@ import moe.ouom.neriplayer.ui.component.playback.scaleButtonSize
 import moe.ouom.neriplayer.ui.component.playback.scaleIconSize
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
-import moe.ouom.neriplayer.ui.haptic.HapticOutlinedButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.screen.nowplaying.NowPlayingMainControlsLayout
 import moe.ouom.neriplayer.ui.screen.nowplaying.resolveNowPlayingMainControlsLayout
 import moe.ouom.neriplayer.ui.screen.nowplaying.resolvePlaybackActionToolbarLayout
 import kotlin.math.roundToInt
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 
 internal val OnboardingCardShape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
 internal val OnboardingControlShape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
@@ -289,7 +289,7 @@ internal fun StartupPlaybackSourceContent(
             },
             confirmButton = {
                 ApplyOverlayWindowNavigationBarPolicy()
-                HapticTextButton(
+                TextButton(
                     onClick = {
                         showConfirmation = false
                         onSetFallbackEnabled(true)
@@ -299,7 +299,7 @@ internal fun StartupPlaybackSourceContent(
                 }
             },
             dismissButton = {
-                HapticTextButton(onClick = { showConfirmation = false }) {
+                TextButton(onClick = { showConfirmation = false }) {
                     Text(stringResource(CoreCommonR.string.action_cancel))
                 }
             }
@@ -340,11 +340,6 @@ internal fun StartupLearningGuideContent() {
             icon = Icons.Outlined.CloudSync,
             title = stringResource(AppR.string.onboarding_learning_backup_title),
             body = stringResource(AppR.string.onboarding_learning_backup_desc)
-        )
-        LearningGuideItem(
-            icon = Icons.Filled.SpeakerGroup,
-            title = stringResource(AppR.string.onboarding_learning_listen_together_title),
-            body = stringResource(AppR.string.onboarding_learning_listen_together_desc)
         )
         LearningGuideItem(
             icon = Icons.Outlined.Tune,
@@ -617,7 +612,7 @@ internal fun StartupLyricsContent(
             },
             confirmButton = {
                 ApplyOverlayWindowNavigationBarPolicy()
-                HapticTextButton(
+                TextButton(
                     onClick = {
                         showControlSizeWarning = false
                         applyControlSize(pendingControlSize)
@@ -627,7 +622,7 @@ internal fun StartupLyricsContent(
                 }
             },
             dismissButton = {
-                HapticTextButton(onClick = { showControlSizeWarning = false }) {
+                TextButton(onClick = { showControlSizeWarning = false }) {
                     Text(stringResource(CoreCommonR.string.action_cancel))
                 }
             }
@@ -913,7 +908,7 @@ private fun PermissionGuidanceItem(
                     color = colors.onSurfaceVariant
                 )
             }
-            HapticOutlinedButton(
+            OutlinedButton(
                 onClick = onRequest,
                 enabled = !granted,
                 shape = OnboardingControlShape,

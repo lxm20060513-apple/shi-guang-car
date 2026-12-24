@@ -78,8 +78,6 @@ import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.stableKey
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.NeriMotion
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
@@ -92,6 +90,8 @@ import moe.ouom.neriplayer.ui.screen.playlist.curation.rememberLocalCurationWrit
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 private const val PlaybackStartupSearchWaitTimeoutMs = 2_000L
 private const val PlaybackStartupSettleDelayMs = 260L
@@ -250,7 +250,7 @@ fun SongMetadataSearchContent(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
-        HapticTextButton(
+        TextButton(
             onClick = onDone,
             enabled = enabled && !application.isRunning && !application.completed && pendingWriteApplication == null,
             modifier = Modifier
@@ -308,7 +308,7 @@ private fun MetadataSearchInput(
             .focusRequester(focusRequester)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         trailingIcon = {
-            HapticIconButton(
+            IconButton(
                 onClick = onSearch,
                 enabled = canSearch
             ) {

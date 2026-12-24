@@ -13,12 +13,9 @@ import androidx.navigationevent.NavigationEventHandler
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import moe.ouom.neriplayer.data.settings.AutoSettingsSchema
 
-/** 用户开关控制返回手势是否预览页面 */
-val LocalPredictiveBackPreviewEnabled = staticCompositionLocalOf {
-    AutoSettingsSchema.motion.predictiveBackPreviewEnabled.defaultValue
-}
+/** 车机版已删除预测返回手势设置，预览恒关：手势进度被吞、松手回放为普通返回 */
+val LocalPredictiveBackPreviewEnabled = staticCompositionLocalOf { false }
 
 /**
  * Sits between the activity dispatcher and a subtree. With preview on, gestures pass through

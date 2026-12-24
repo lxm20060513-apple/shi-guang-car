@@ -35,9 +35,9 @@ import moe.ouom.neriplayer.core.download.presentation.visibleFailedDownloadTasks
 import moe.ouom.neriplayer.data.local.media.displayArtist
 import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.stableKey
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 @Composable
 internal fun FailedDownloadTaskList(
@@ -68,7 +68,7 @@ internal fun FailedDownloadTaskList(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.error
             )
-            HapticTextButton(onClick = onClearFailed) {
+            TextButton(onClick = onClearFailed) {
                 Text(stringResource(CoreCommonR.string.download_clear_failed_tasks))
             }
         }
@@ -119,7 +119,7 @@ internal fun FailedDownloadTaskList(
                                 )
                             }
                         }
-                        HapticIconButton(
+                        IconButton(
                             onClick = { onRetry(task.song.stableKey()) }
                         ) {
                             Icon(

@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,7 +56,6 @@ import moe.ouom.neriplayer.ui.settings.AutoSettingsListItem
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsMetadata
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsChoiceRow
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsDialog
-import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsSwitch
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextButton
 import moe.ouom.neriplayer.R as AppR
 
@@ -90,35 +88,13 @@ internal fun SettingsAudioQualitySection(
     qualityLabel: String,
     preferredQuality: String,
     onQualityChange: (String) -> Unit,
-    youtubeQualityLabel: String,
-    youtubePreferredQuality: String,
-    onYouTubeQualityChange: (String) -> Unit,
     biliQualityLabel: String,
     biliPreferredQuality: String,
     onBiliQualityChange: (String) -> Unit,
-    mobileDataFollowDefaultAudioQuality: Boolean,
-    onMobileDataFollowDefaultAudioQualityChange: (Boolean) -> Unit,
-    mobileDataNeteaseQualityLabel: String,
-    mobileDataNeteaseAudioQuality: String,
-    onMobileDataNeteaseAudioQualityChange: (String) -> Unit,
-    mobileDataYouTubeQualityLabel: String,
-    mobileDataYouTubeAudioQuality: String,
-    onMobileDataYouTubeAudioQualityChange: (String) -> Unit,
-    mobileDataBiliQualityLabel: String,
-    mobileDataBiliAudioQuality: String,
-    onMobileDataBiliAudioQualityChange: (String) -> Unit,
     showQualityDialog: Boolean,
     onShowQualityDialogChange: (Boolean) -> Unit,
-    showYouTubeQualityDialog: Boolean,
-    onShowYouTubeQualityDialogChange: (Boolean) -> Unit,
     showBiliQualityDialog: Boolean,
     onShowBiliQualityDialogChange: (Boolean) -> Unit,
-    showMobileDataNeteaseQualityDialog: Boolean,
-    onShowMobileDataNeteaseQualityDialogChange: (Boolean) -> Unit,
-    showMobileDataYouTubeQualityDialog: Boolean,
-    onShowMobileDataYouTubeQualityDialogChange: (Boolean) -> Unit,
-    showMobileDataBiliQualityDialog: Boolean,
-    onShowMobileDataBiliQualityDialogChange: (Boolean) -> Unit,
     highlightTargetId: String? = null,
     highlightPulse: Int = 0,
     onHighlightFinished: (() -> Unit)? = null
@@ -163,16 +139,6 @@ internal fun SettingsAudioQualitySection(
                 onHighlightFinished = onHighlightFinished
             )
 
-            AudioQualityListItem(
-                setting = AutoSettingsMetadata.requireSetting(AutoSettingsKeys.YOUTUBE_AUDIO_QUALITY),
-                valueLabel = youtubeQualityLabel,
-                preferredQuality = youtubePreferredQuality,
-                iconRes = CoreCommonR.drawable.ic_youtube,
-                onClick = { onShowYouTubeQualityDialogChange(true) },
-                highlightTargetId = highlightTargetId,
-                highlightPulse = highlightPulse,
-                onHighlightFinished = onHighlightFinished
-            )
 
             AudioQualityListItem(
                 setting = AutoSettingsMetadata.requireSetting(AutoSettingsKeys.BILI_AUDIO_QUALITY),
@@ -212,23 +178,6 @@ internal fun SettingsAudioQualitySection(
         )
     }
 
-    if (showYouTubeQualityDialog) {
-        QualityOptionsDialog(
-            title = stringResource(CoreCommonR.string.quality_youtube_default),
-            selectedValue = youtubePreferredQuality,
-            options = listOf(
-                "low" to stringResource(CoreCommonR.string.settings_audio_quality_standard),
-                "medium" to stringResource(CoreCommonR.string.settings_audio_quality_medium),
-                "high" to stringResource(CoreCommonR.string.settings_audio_quality_high),
-                "very_high" to stringResource(CoreCommonR.string.quality_very_high)
-            ),
-            onDismiss = { onShowYouTubeQualityDialogChange(false) },
-            onSelect = { level ->
-                onYouTubeQualityChange(level)
-                onShowYouTubeQualityDialogChange(false)
-            }
-        )
-    }
 
     if (showBiliQualityDialog) {
         QualityOptionsDialog(
@@ -253,71 +202,8 @@ internal fun SettingsAudioQualitySection(
         )
     }
 
-    if (showMobileDataNeteaseQualityDialog) {
-        QualityOptionsDialog(
-            title = stringResource(CoreCommonR.string.settings_mobile_data_netease_audio_quality),
-            selectedValue = mobileDataNeteaseAudioQuality,
-            options = listOf(
-                "standard" to stringResource(CoreCommonR.string.quality_standard),
-                "higher" to stringResource(CoreCommonR.string.quality_high),
-                "exhigh" to stringResource(CoreCommonR.string.quality_very_high),
-                NETEASE_LOSSLESS_QUALITY to stringResource(CoreCommonR.string.quality_lossless),
-                NETEASE_HIRES_QUALITY to stringResource(CoreCommonR.string.quality_hires),
-                NETEASE_HD_SURROUND_QUALITY to stringResource(CoreCommonR.string.quality_hd_surround),
-                NETEASE_SURROUND_QUALITY to stringResource(CoreCommonR.string.quality_surround),
-                NETEASE_MASTER_QUALITY to stringResource(CoreCommonR.string.settings_audio_quality_jymaster)
-            ),
-            onDismiss = { onShowMobileDataNeteaseQualityDialogChange(false) },
-            onSelect = { level ->
-                onMobileDataNeteaseAudioQualityChange(level)
-                onShowMobileDataNeteaseQualityDialogChange(false)
-                if (level in NETEASE_MEMBER_QUALITIES && mobileDataNeteaseAudioQuality != level) {
-                    audioQualityNotice = AudioQualityNotice.NeteaseMemberQuality
-                }
-            }
-        )
-    }
 
-    if (showMobileDataYouTubeQualityDialog) {
-        QualityOptionsDialog(
-            title = stringResource(CoreCommonR.string.settings_mobile_data_youtube_audio_quality),
-            selectedValue = mobileDataYouTubeAudioQuality,
-            options = listOf(
-                "low" to stringResource(CoreCommonR.string.settings_audio_quality_standard),
-                "medium" to stringResource(CoreCommonR.string.settings_audio_quality_medium),
-                "high" to stringResource(CoreCommonR.string.settings_audio_quality_high),
-                "very_high" to stringResource(CoreCommonR.string.quality_very_high)
-            ),
-            onDismiss = { onShowMobileDataYouTubeQualityDialogChange(false) },
-            onSelect = { level ->
-                onMobileDataYouTubeAudioQualityChange(level)
-                onShowMobileDataYouTubeQualityDialogChange(false)
-            }
-        )
-    }
 
-    if (showMobileDataBiliQualityDialog) {
-        QualityOptionsDialog(
-            title = stringResource(CoreCommonR.string.settings_mobile_data_bili_audio_quality),
-            selectedValue = mobileDataBiliAudioQuality,
-            options = listOf(
-                BILI_DOLBY_QUALITY to stringResource(CoreCommonR.string.settings_dolby),
-                "hires" to stringResource(CoreCommonR.string.quality_hires),
-                "lossless" to stringResource(CoreCommonR.string.quality_lossless),
-                "high" to stringResource(CoreCommonR.string.settings_audio_quality_high),
-                "medium" to stringResource(CoreCommonR.string.settings_audio_quality_medium),
-                "low" to stringResource(CoreCommonR.string.settings_audio_quality_low)
-            ),
-            onDismiss = { onShowMobileDataBiliQualityDialogChange(false) },
-            onSelect = { level ->
-                onMobileDataBiliAudioQualityChange(level)
-                onShowMobileDataBiliQualityDialogChange(false)
-                if (level == BILI_DOLBY_QUALITY && mobileDataBiliAudioQuality != level) {
-                    audioQualityNotice = AudioQualityNotice.BiliDolby
-                }
-            }
-        )
-    }
 
     audioQualityNotice?.let { notice ->
         AudioQualityNoticeDialog(

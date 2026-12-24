@@ -37,7 +37,6 @@ import moe.ouom.neriplayer.platform.subsonic.repository.ServerArtist
 import moe.ouom.neriplayer.platform.subsonic.repository.ServerLibraryCategory
 import moe.ouom.neriplayer.ui.component.common.CleanSearchField
 import moe.ouom.neriplayer.ui.component.common.CleanSegmentedTabs
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextButton
 import moe.ouom.neriplayer.ui.screen.server.artist.ServerArtistArtwork
 import moe.ouom.neriplayer.ui.theme.NeriDesign
@@ -53,7 +52,7 @@ internal fun ServerBrowserHeader(
     onBack: (() -> Unit)?
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) HapticIconButton(onClick = onBack) {
+        if (onBack != null) IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(CoreCommonR.string.action_back))
         }
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
@@ -69,10 +68,10 @@ internal fun ServerBrowserActions(
     onRefresh: () -> Unit,
     onDownloads: () -> Unit
 ) {
-    HapticIconButton(onClick = onDownloads) {
+    IconButton(onClick = onDownloads) {
         Icon(Icons.Outlined.Download, stringResource(CoreCommonR.string.download_manager))
     }
-    HapticIconButton(onClick = onRefresh, enabled = canRefresh && !refreshing) {
+    IconButton(onClick = onRefresh, enabled = canRefresh && !refreshing) {
         Icon(Icons.Outlined.Refresh, stringResource(CoreCommonR.string.server_refresh))
     }
 }
@@ -145,10 +144,10 @@ internal fun ServerSearchField(
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             trailingIcon = {
                 Row {
-                    if (query.isNotEmpty()) HapticIconButton(onClick = onClear) {
+                    if (query.isNotEmpty()) IconButton(onClick = onClear) {
                         Icon(Icons.Outlined.Clear, stringResource(CoreCommonR.string.settings_search_clear_query))
                     }
-                    HapticIconButton(onClick = onSearch) {
+                    IconButton(onClick = onSearch) {
                         Icon(Icons.Outlined.Search, stringResource(CoreCommonR.string.server_search))
                     }
                 }

@@ -30,7 +30,6 @@ import moe.ouom.neriplayer.data.local.media.displayArtist
 import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.component.download.SongDownloadSubtitle
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistSongArtwork
 import moe.ouom.neriplayer.ui.screen.playlist.PlayingIndicator
 import moe.ouom.neriplayer.ui.screen.playlist.PlaylistModernListItemSurface
@@ -69,7 +68,7 @@ internal fun PlaylistModernSongRow(
         Row(
             modifier = Modifier.fillMaxWidth().background(rowContainerColor)
                 .combinedClickable(
-                    onClick = { context.performHapticFeedback(); onClick() },
+                    onClick = onClick,
                     onLongClick = onLongClick
                 ).padding(horizontal = if (compact) 0.dp else 16.dp, vertical = if (compact) 10.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically

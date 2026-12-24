@@ -118,12 +118,7 @@ import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsDialogConte
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextField
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticFeedbackEffect
-import moe.ouom.neriplayer.ui.haptic.HapticFloatingActionButton
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
 import org.burnoutcrew.reorderable.ItemPosition
 import org.burnoutcrew.reorderable.ReorderableItem
@@ -133,6 +128,7 @@ import org.burnoutcrew.reorderable.ReorderableLazyListState
 import org.burnoutcrew.reorderable.rememberReorderableLazyListState
 import org.burnoutcrew.reorderable.reorderable
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 private const val QueueSheetMaxHeightFraction = 0.9f
 internal val NowPlayingQueueReorderAutoScrollMaxPerFrame = 2.dp
@@ -732,7 +728,6 @@ private fun NowPlayingQueueQuickActionButton(
         }
         SmallFloatingActionButton(
             onClick = {
-                context.performHapticFeedback(HapticFeedbackEffect.Click)
                 onClick()
             },
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -830,7 +825,7 @@ private fun QueueLocateAction(currentIndex: Int, onClick: () -> Unit) {
 
 @Composable
 private fun QueueQuickActionToggle(expanded: Boolean, onClick: () -> Unit) {
-    HapticFloatingActionButton(onClick = onClick, hapticEffect = HapticFeedbackEffect.Click) {
+    FloatingActionButton(onClick = onClick) {
         Icon(
             imageVector = if (expanded) Icons.Outlined.Close else Icons.Filled.MoreVert,
             contentDescription = stringResource(CoreCommonR.string.cd_queue_quick_actions)
@@ -856,7 +851,7 @@ internal fun NowPlayingQueueSelectionToolbar(
             .padding(start = 16.dp, end = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        HapticIconButton(onClick = onExitSelection) {
+        IconButton(onClick = onExitSelection) {
             Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = stringResource(CoreCommonR.string.action_cancel)
@@ -882,19 +877,19 @@ internal fun NowPlayingQueueSelectionToolbar(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        HapticIconButton(onClick = onSelectAll) {
+        IconButton(onClick = onSelectAll) {
             QueueSelectAllIcon(allSelected)
         }
-        HapticIconButton(enabled = canRemove, onClick = onRemove) {
+        IconButton(enabled = canRemove, onClick = onRemove) {
             Icon(
                 imageVector = Icons.Outlined.DeleteOutline,
                 contentDescription = stringResource(CoreCommonR.string.nowplaying_queue_remove)
             )
         }
-        HapticTextButton(onClick = onInvertSelection) {
+        TextButton(onClick = onInvertSelection) {
             Text(stringResource(CoreCommonR.string.action_inverse_select))
         }
-        HapticIconButton(
+        IconButton(
             enabled = canExport,
             onClick = onExport
         ) {
@@ -1042,7 +1037,6 @@ internal fun NowPlayingQueueSheet(
     }
 
     fun openQueueIndexJumpDialog() {
-        context.performHapticFeedback(HapticFeedbackEffect.Click)
         queueIndexInput = (currentIndexInQueueEntries + 1)
             .coerceIn(1, queueEntries.size.coerceAtLeast(1))
             .toString()

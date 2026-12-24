@@ -78,7 +78,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
-import moe.ouom.neriplayer.platform.youtube.config.YouTubeFeatureGate
 import moe.ouom.neriplayer.data.model.stats.PlaybackStatsPeriod
 import moe.ouom.neriplayer.data.stats.PlaybackStatsHotPlaylistPreview
 import moe.ouom.neriplayer.data.stats.PlaybackStatsRepository
@@ -92,21 +91,18 @@ import moe.ouom.neriplayer.ui.component.playlist.showPlaylistDeleteResultGloball
 import moe.ouom.neriplayer.ui.util.shouldAllowCollapsingTopAppBar
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.BiliUploaderSummary
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.LibraryViewModel
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistLinkImporter
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.util.currentWindowWidthDp
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 enum class LibraryTab(val labelResId: Int) {
     LOCAL(CoreCommonR.string.library_tab_local),
     FAVORITE(CoreCommonR.string.library_tab_favorite),
-    YTMUSIC(CoreCommonR.string.library_tab_youtube_music),
     NETEASE(CoreCommonR.string.library_tab_netease),
     NETEASEALBUM(CoreCommonR.string.library_tab_netease_album),
     BILI(CoreCommonR.string.library_tab_bilibili),
@@ -201,30 +197,14 @@ internal val LIBRARY_FIXED_TABS: List<LibraryTab> = listOf(
 
 internal fun libraryFixedTabs(): List<LibraryTab> = LIBRARY_FIXED_TABS
 
-internal fun libraryPlatformTabs(
-    isInternational: Boolean,
-    youtubeEnabled: Boolean = true
-): List<LibraryTab> {
-    val ordered = if (isInternational) {
-        listOf(
-            LibraryTab.YTMUSIC,
-            LibraryTab.NETEASE,
-            LibraryTab.QQMUSIC,
-            LibraryTab.KUGOU,
-            LibraryTab.QISHUI,
-            LibraryTab.BILI
-        )
-    } else {
-        listOf(
-            LibraryTab.NETEASE,
-            LibraryTab.QQMUSIC,
-            LibraryTab.KUGOU,
-            LibraryTab.QISHUI,
-            LibraryTab.BILI,
-            LibraryTab.YTMUSIC
-        )
-    }
-    return if (youtubeEnabled) ordered else ordered - LibraryTab.YTMUSIC
+internal fun libraryPlatformTabs(): List<LibraryTab> {
+    return listOf(
+        LibraryTab.NETEASE,
+        LibraryTab.QQMUSIC,
+        LibraryTab.KUGOU,
+        LibraryTab.QISHUI,
+        LibraryTab.BILI
+    )
 }
 
 internal fun LibraryTab.asVisibleLibraryTab(): LibraryTab {
@@ -260,7 +240,6 @@ internal fun persistSelectedPlatform(context: Context, tab: LibraryTab) {
 internal fun LibraryTab?.isRefreshable(): Boolean {
     return when (this?.asVisibleLibraryTab()) {
         LibraryTab.BILI,
-        LibraryTab.YTMUSIC,
         LibraryTab.NETEASE -> true
         else -> false
     }
@@ -275,7 +254,6 @@ fun LibraryScreen(
     favoriteListState: LazyListState,
     neteaseAlbumState: LazyListState,
     neteaseListState: LazyListState,
-    youtubeMusicListState: LazyListState,
     biliListState: LazyListState,
     qqMusicListState: LazyListState,
     kugouMusicListState: LazyListState,
@@ -288,8 +266,6 @@ fun LibraryScreen(
     onNeteaseAlbumClick: (AlbumSummary) -> Unit = {},
     onNeteaseArtistClick: (NeteaseArtistSummary) -> Unit = {},
     onBiliUploaderClick: (BiliUploaderSummary) -> Unit = {},
-    onYouTubeMusicCreatorClick: (YouTubeMusicCreatorSummary) -> Unit = {},
-    onYouTubeMusicPlaylistClick: (YouTubeMusicPlaylist) -> Unit = {},
     onBiliPlaylistClick: (BiliPlaylist) -> Unit = {},
     onQQMusicPlaylistClick: (playlistId: String, playlistName: String) -> Unit = { _, _ -> },
     onOpenRecent: () -> Unit = {},
@@ -304,14 +280,8 @@ fun LibraryScreen(
     val localPlaylistRepo = remember(context) {
         LocalPlaylistRepository.getInstance(context)
     }
-    val isInternational by AppContainer.settingsRepo.internationalizationEnabledFlow
-        .collectAsStateWithLifecycle(initialValue = false)
-    val youtubeEnabled by AppContainer.settingsRepo.youtubeEnabledFlow
-        .collectAsStateWithLifecycle(initialValue = YouTubeFeatureGate.isEnabled())
     val fixedTabs = remember { libraryFixedTabs() }
-    val platformTabs = remember(isInternational, youtubeEnabled) {
-        libraryPlatformTabs(isInternational, youtubeEnabled)
-    }
+    val platformTabs = remember { libraryPlatformTabs() }
     val platformPageIndex = fixedTabs.size
     var selectedPlatform by rememberSaveable {
         mutableStateOf(
@@ -385,11 +355,6 @@ fun LibraryScreen(
                         topAppBarState.collapsedFraction
                     )
                 }
-                LibraryTab.YTMUSIC -> shouldAllowCollapsingTopAppBar(
-                    youtubeMusicListState.canScrollForward,
-                    youtubeMusicListState.canScrollBackward,
-                    topAppBarState.collapsedFraction
-                )
                 LibraryTab.BILI -> shouldAllowCollapsingTopAppBar(
                     biliListState.canScrollForward,
                     biliListState.canScrollBackward,
@@ -469,25 +434,25 @@ fun LibraryScreen(
                 scrolledContainerColor = Color.Transparent
             ),
             actions = {
-                HapticIconButton(onClick = { showPlaylistImport = true }) {
+                IconButton(onClick = { showPlaylistImport = true }) {
                     Icon(
                         Icons.Outlined.PlaylistAdd,
                         contentDescription = stringResource(CoreCommonR.string.link_playlist_import_title)
                     )
                 }
-                HapticIconButton(onClick = onOpenStats) {
+                IconButton(onClick = onOpenStats) {
                     Icon(
                         Icons.Filled.BarChart,
                         contentDescription = stringResource(AppR.string.stats_title)
                     )
                 }
-                HapticIconButton(onClick = onOpenWrapped) {
+                IconButton(onClick = onOpenWrapped) {
                     Icon(
                         Icons.Filled.AutoAwesome,
                         contentDescription = stringResource(AppR.string.wrapped_title)
                     )
                 }
-                HapticIconButton(onClick = onOpenRecent) {
+                IconButton(onClick = onOpenRecent) {
                     Icon(
                         Icons.Outlined.History,
                         contentDescription = stringResource(CoreCommonR.string.library_recent_played)
@@ -574,8 +539,6 @@ fun LibraryScreen(
                             onNeteaseAlbumClick = onNeteaseAlbumClick,
                             onNeteaseArtistClick = onNeteaseArtistClick,
                             onBiliPlaylistClick = onBiliPlaylistClick,
-                            onYouTubeMusicPlaylistClick = onYouTubeMusicPlaylistClick,
-                            onYouTubeMusicCreatorClick = onYouTubeMusicCreatorClick,
                             onBiliUploaderClick = onBiliUploaderClick,
                             offlineMode = offlineMode
                         )
@@ -597,18 +560,6 @@ fun LibraryScreen(
                             offlineMode = offlineMode
                         ) }
 
-                        LibraryTab.YTMUSIC -> LibraryPullToRefresh(
-                            refreshing = ui.youtubeMusicRefreshing,
-                            enabled = !offlineMode && topAppBarState.collapsedFraction <= 0.01f,
-                            onRefresh = vm::refreshYouTubeMusicPlaylists
-                        ) { YouTubeMusicPlaylistList(
-                            playlists = ui.youtubeMusicPlaylists,
-                            error = ui.youtubeMusicError,
-                            listState = youtubeMusicListState,
-                            onClick = onYouTubeMusicPlaylistClick,
-                            onRetry = { vm.refreshYouTubeMusicPlaylists() },
-                            offlineMode = offlineMode
-                        ) }
 
                         LibraryTab.BILI -> LibraryPullToRefresh(
                             refreshing = ui.biliRefreshing,

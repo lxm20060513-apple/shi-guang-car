@@ -77,11 +77,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SpeakerGroup
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
@@ -161,7 +159,6 @@ import moe.ouom.neriplayer.ui.component.lyrics.LyricShareSheet
 import moe.ouom.neriplayer.ui.component.local.LocalSongDetailsDialog
 import moe.ouom.neriplayer.ui.component.local.LocalSongSyncConfirmDialog
 import moe.ouom.neriplayer.ui.component.lyrics.LyricVisualSpec
-import moe.ouom.neriplayer.ui.component.playback.PlaybackControlIndicator
 import moe.ouom.neriplayer.ui.component.playback.NowPlayingSongTitle
 import moe.ouom.neriplayer.ui.theme.LocalNeriTargetColorScheme
 import moe.ouom.neriplayer.ui.theme.NeriMotion
@@ -174,16 +171,11 @@ import moe.ouom.neriplayer.ui.component.overlay.DensityScaledModalBottomSheet
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
 import moe.ouom.neriplayer.ui.feedback.NeriOverlaySnackbarHost
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
-import moe.ouom.neriplayer.ui.component.lyrics.rememberLyricSeekHapticFeedback
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticFeedbackEffect
-import moe.ouom.neriplayer.ui.haptic.HapticFilledIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
 import moe.ouom.neriplayer.util.format.formatDuration
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -219,6 +211,7 @@ import moe.ouom.neriplayer.ui.screen.nowplaying.cover.nowPlayingLyricsCoverFligh
 import moe.ouom.neriplayer.ui.screen.nowplaying.cover.resolveNowPlayingLyricsToolbarAction
 import moe.ouom.neriplayer.ui.viewmodel.NowPlayingViewModel
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 private const val LyricsSwipeBackThresholdPx = 50f
 
@@ -324,11 +317,9 @@ fun LyricsScreen(
     val isPlaying by PlayerManager.isPlayingFlow.collectAsStateWithLifecycle()
     val isPlaybackControlPlaying by PlayerManager.playbackControlPlayingFlow.collectAsStateWithLifecycle()
     val isAudioRouteMuted by PlayerManager.audioRouteMuteSuppressedFlow.collectAsStateWithLifecycle()
-    val usbPlaybackPreparing by PlayerManager.usbExclusivePlaybackPreparingFlow.collectAsStateWithLifecycle()
     val isPlaybackWaiting = resolvePlaybackWaiting(
         playbackRequested = isPlaybackControlPlaying,
-        isPlaying = isPlaying,
-        usbPlaybackPreparing = usbPlaybackPreparing
+        isPlaying = isPlaying
     )
     val lyricsPlaybackSoundState by PlayerManager.playbackSoundStateFlow.collectAsStateWithLifecycle()
     val plainLyrics = remember(lyrics) { lyrics.flattenWordTimedEntries() }
@@ -526,7 +517,7 @@ fun LyricsScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
         ) {
-            HapticIconButton(
+            IconButton(
                 onClick = onNavigateBack,
                 modifier = Modifier
                     .size(lyricsTopActionButtonSize)
@@ -711,9 +702,9 @@ fun LyricsScreen(
             }
             val isFavorite = favOverride ?: isFavoriteComputed
 
-            HapticIconButton(
+            IconButton(
                 onClick = {
-                    val song = currentSong ?: return@HapticIconButton
+                    val song = currentSong ?: return@IconButton
                     val willFav = nextFavoriteStateAfterTap(isFavorite)
                     launchWithLocalSyncWarning(
                         song = song,
@@ -748,7 +739,7 @@ fun LyricsScreen(
             }
 
             // 更多按钮
-            HapticIconButton(
+            IconButton(
                 onClick = {
                     startMoreOptionsWithLyricBehavior = false
                     showMoreOptions = true
@@ -1034,7 +1025,7 @@ fun LyricsScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HapticIconButton(onClick = { PlayerManager.previous() },
+                IconButton(onClick = { PlayerManager.previous() },
                     modifier = Modifier
                     .then(
                         if (sharedTransitionScope != null && animatedContentScope != null) {
@@ -1071,7 +1062,7 @@ fun LyricsScreen(
                     buttonShape = lyricsControlSpec.shape,
                     accentColor = MaterialTheme.colorScheme.primary,
                     iconSize = primaryControlIconSize,
-                    enabled = !usbPlaybackPreparing,
+                    enabled = true,
                     modifier = Modifier
                         .then(
                             if (sharedTransitionScope != null && animatedContentScope != null) {
@@ -1089,7 +1080,7 @@ fun LyricsScreen(
                         .size(primaryControlSize)
                 )
 
-                HapticIconButton(onClick = { PlayerManager.next() },
+                IconButton(onClick = { PlayerManager.next() },
                     modifier = Modifier
                         .then(
                             if (sharedTransitionScope != null && animatedContentScope != null) {
@@ -1195,7 +1186,7 @@ fun LyricsScreen(
                     }
             // 播放队列按钮
             var showQueueSheet by remember { mutableStateOf(false) }
-            HapticIconButton(onClick = { showQueueSheet = true },  modifier = toolbarActionModifier.then(
+            IconButton(onClick = { showQueueSheet = true },  modifier = toolbarActionModifier.then(
                 if (sharedTransitionScope != null && animatedContentScope != null &&
                     !lyricsActionBarShape.usesLabels()
                 ) {
@@ -1225,7 +1216,7 @@ fun LyricsScreen(
             // 定时器按钮
             val sleepTimerState by PlayerManager.sleepTimerManager.timerState.collectAsStateWithLifecycle()
             var showSleepTimerDialog by remember { mutableStateOf(false) }
-            HapticIconButton(onClick = { showSleepTimerDialog = true },
+            IconButton(onClick = { showSleepTimerDialog = true },
                 modifier = toolbarActionModifier.then(
                     if (sharedTransitionScope != null && animatedContentScope != null &&
                         !lyricsActionBarShape.usesLabels()
@@ -1270,7 +1261,7 @@ fun LyricsScreen(
                 }
             }
             var showVolumeSheet by remember { mutableStateOf(false) }
-            HapticIconButton(onClick = { showVolumeSheet = true },
+            IconButton(onClick = { showVolumeSheet = true },
                 modifier = toolbarActionModifier.then(
                     if (sharedTransitionScope != null && animatedContentScope != null &&
                         !lyricsActionBarShape.usesLabels()
@@ -1300,7 +1291,7 @@ fun LyricsScreen(
 
             // 横屏调整歌词行为，竖屏保留返回封面页入口
             @SuppressLint("UnusedContentLambdaTargetStateParameter")
-            HapticIconButton(
+            IconButton(
                 onClick = resolveNowPlayingLyricsToolbarAction(
                     lyricsAdjustBehavior = lyricsAdjustBehavior,
                     onAdjust = {
@@ -1352,7 +1343,7 @@ fun LyricsScreen(
             val addSheetState = rememberModalBottomSheetState(
                 skipPartiallyExpanded = true
             )
-            HapticIconButton(onClick = { showAddSheet = true },
+            IconButton(onClick = { showAddSheet = true },
                 modifier = toolbarActionModifier.then(
                 if (sharedTransitionScope != null && animatedContentScope != null &&
                     !lyricsActionBarShape.usesLabels()
@@ -1657,10 +1648,6 @@ private fun LyricsProgressSection(
     val context = LocalContext.current
     val currentPosition by PlayerManager.playbackPositionFlow.collectAsStateWithLifecycle()
     val latestOnPreviewPositionChange by rememberUpdatedState(onPreviewPositionChange)
-    val lyricSeekHaptic = rememberLyricSeekHapticFeedback(
-        lyrics = lyrics,
-        lyricOffsetMs = lyricOffsetMs
-    )
     var isUserDraggingSlider by remember(songKey) { mutableStateOf(false) }
     var sliderPosition by remember(songKey) {
         mutableFloatStateOf(PlayerManager.playbackPositionFlow.value.toFloat())
@@ -1730,28 +1717,22 @@ private fun LyricsProgressSection(
                 val previewPosition = newValue * durationMs.toFloat()
                 isUserDraggingSlider = true
                 sliderPosition = previewPosition
-                lyricSeekHaptic.onSeekMove(previewPosition.toLong())
             },
             onValueChangeStarted = { startValue ->
                 val previewPosition = startValue * durationMs.toFloat()
                 isUserDraggingSlider = true
                 sliderPosition = previewPosition
-                lyricSeekHaptic.onSeekStart(previewPosition.toLong())
-                context.performHapticFeedback(HapticFeedbackEffect.Click)
             },
             onValueChangeFinished = {
                 val previewTarget = sliderPosition.toLong()
                 pendingSeekPreviewPositionMs = previewTarget
                 onSeekTo(previewTarget)
                 isUserDraggingSlider = false
-                lyricSeekHaptic.onSeekEnd()
-                context.performHapticFeedback(HapticFeedbackEffect.Confirm)
             },
             onValueChangeCanceled = {
                 sliderPosition = currentPosition.toFloat()
                 pendingSeekPreviewPositionMs = null
                 isUserDraggingSlider = false
-                lyricSeekHaptic.onSeekEnd()
             },
             isPlaying = isPlaying,
             enabled = seekEnabled,

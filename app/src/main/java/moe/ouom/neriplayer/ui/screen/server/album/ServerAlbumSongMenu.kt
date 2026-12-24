@@ -32,7 +32,6 @@ import moe.ouom.neriplayer.data.local.media.displayArtist
 import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.screen.playlist.playlistModernListSecondaryContentColor
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.common.R as CoreCommonR
 
 @Composable
@@ -109,7 +108,7 @@ internal fun ServerAlbumCollectionMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        HapticIconButton(onClick = { expanded = true }) {
+        IconButton(onClick = { expanded = true }) {
             Icon(Icons.Filled.MoreVert, stringResource(CoreCommonR.string.cd_more_actions))
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {

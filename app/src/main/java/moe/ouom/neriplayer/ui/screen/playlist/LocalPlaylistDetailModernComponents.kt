@@ -98,8 +98,6 @@ import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassOverscrollBackdrop
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
 import moe.ouom.neriplayer.ui.effect.glass.LocalAdvancedGlassOverscrollBackdrop
 import moe.ouom.neriplayer.ui.effect.glass.drawAdvancedGlassOverscrollBackdrop
-import moe.ouom.neriplayer.ui.haptic.HapticFilledIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.data.model.artwork.CoverArtColorSample
 import moe.ouom.neriplayer.util.media.CoverArtColorCache
@@ -108,6 +106,7 @@ import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.common.search.SearchTextMatcher
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.math.roundToInt
+import androidx.compose.material3.FilledIconButton
 
 internal const val PLAYLIST_HEADER_KEY = "header"
 internal const val PLAYLIST_ACTIONS_KEY = "playlist_actions"
@@ -1549,7 +1548,7 @@ internal fun PlaylistModernPlaybackActions(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            HapticFilledIconButton(
+            FilledIconButton(
                 onClick = onPlay,
                 enabled = canUseSongs,
                 modifier = Modifier.size(PlaylistActionBarHeight),
@@ -1614,7 +1613,7 @@ private fun PlaylistCompactIconButton(
     val containerColor = visualColors.compactIconContainerColor(colorScheme, active)
     val contentColor = visualColors.compactIconContentColor(colorScheme, enabled, active)
 
-    HapticIconButton(
+    IconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier

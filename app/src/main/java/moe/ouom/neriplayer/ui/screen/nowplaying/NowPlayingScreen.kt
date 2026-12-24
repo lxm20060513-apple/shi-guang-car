@@ -23,7 +23,6 @@ package moe.ouom.neriplayer.ui.screen.nowplaying
  * Updated: 2026/3/23
  */
 
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.data.identity.sameIdentityAs
 import moe.ouom.neriplayer.data.identity.stableKey
 import android.Manifest
@@ -36,7 +35,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -63,15 +61,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -112,7 +103,6 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.common.R as CoreCommonR
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.platform.comments.resolveCommentSource
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
@@ -143,7 +133,6 @@ import moe.ouom.neriplayer.data.model.lyrics.LyricEntry
 import moe.ouom.neriplayer.ui.component.lyrics.LyricShareSheet
 import moe.ouom.neriplayer.ui.component.comment.CommentSheet
 import moe.ouom.neriplayer.ui.component.comment.clampCommentTimestampPosition
-import moe.ouom.neriplayer.ui.component.playback.PlaybackControlIndicator
 import moe.ouom.neriplayer.ui.component.playback.scaleButtonSize
 import moe.ouom.neriplayer.ui.component.playback.scaleIconSize
 import moe.ouom.neriplayer.ui.component.playback.PlaybackSourceType
@@ -153,15 +142,12 @@ import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
 import moe.ouom.neriplayer.ui.theme.LocalNeriTargetColorScheme
 import moe.ouom.neriplayer.ui.theme.NeriMotion
-import moe.ouom.neriplayer.ui.component.lyrics.resolveLyricSeekPosition
 import moe.ouom.neriplayer.ui.viewmodel.NowPlayingViewModel
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.util.hasKnownEmptyLocalCover
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.haptic.HapticFilledIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.screen.lyrics.LyricsScreen
 import moe.ouom.neriplayer.ui.screen.lyrics.isSystemPowerSaveMode
 import moe.ouom.neriplayer.ui.screen.lyrics.LyricsSecondaryLineMode
@@ -206,11 +192,11 @@ import moe.ouom.neriplayer.ui.component.lyrics.LocalAdvancedLyricsPreparationCac
 import moe.ouom.neriplayer.ui.screen.nowplaying.lyrics.NowPlayingLyricsLoadRequest
 import moe.ouom.neriplayer.ui.screen.nowplaying.lyrics.NowPlayingLyricsRefreshVersions
 import moe.ouom.neriplayer.ui.screen.playback.nextFavoriteStateAfterTap
-import moe.ouom.neriplayer.ui.screen.playback.resolveListenTogetherProgressSeekEnabled
 import moe.ouom.neriplayer.util.media.saveCoverToPictures
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.ui.screen.host.rememberHostPredictiveBackTransition
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 
 @OptIn(
@@ -227,7 +213,6 @@ fun NowPlayingScreen(
     onEnterAlbum: (AlbumSummary) -> Unit,
     onEnterArtist: (NeteaseArtistSummary) -> Unit = {},
     onEnterBiliUploader: (BiliUploaderSummary) -> Unit = {},
-    onEnterYouTubeCreator: (YouTubeMusicCreatorSummary) -> Unit = {},
     onEnterPlaylist: (PlaylistSummary) -> Unit = {},
     lyricBlurEnabled: Boolean,
     lyricBlurAmount: Float,
@@ -250,11 +235,9 @@ fun NowPlayingScreen(
     val isPlaying by PlayerManager.isPlayingFlow.collectAsStateWithLifecycle()
     val isPlaybackControlPlaying by PlayerManager.playbackControlPlayingFlow.collectAsStateWithLifecycle()
     val isAudioRouteMuted by PlayerManager.audioRouteMuteSuppressedFlow.collectAsStateWithLifecycle()
-    val usbPlaybackPreparing by PlayerManager.usbExclusivePlaybackPreparingFlow.collectAsStateWithLifecycle()
     val isPlaybackWaiting = resolvePlaybackWaiting(
         playbackRequested = isPlaybackControlPlaying,
-        isPlaying = isPlaying,
-        usbPlaybackPreparing = usbPlaybackPreparing
+        isPlaying = isPlaying
     )
     val shuffleEnabled by PlayerManager.shuffleModeFlow.collectAsStateWithLifecycle()
     val repeatMode by PlayerManager.repeatModeFlow.collectAsStateWithLifecycle()
@@ -283,17 +266,7 @@ fun NowPlayingScreen(
     val nowPlayingActiveIconColor = rememberStableNowPlayingActiveContentColor(
         targetColor = targetNowPlayingActiveIconColor
     )
-    val listenTogetherSessionManager = remember { AppContainer.listenTogetherSessionManager }
-    val listenTogetherSessionState by listenTogetherSessionManager.sessionState.collectAsStateWithLifecycle()
-    val listenTogetherRoomState by listenTogetherSessionManager.roomState.collectAsStateWithLifecycle()
-    val playbackProgressSeekEnabled = resolveListenTogetherProgressSeekEnabled(
-        sessionUserUuid = listenTogetherSessionState.userUuid,
-        fallbackRole = listenTogetherSessionState.role,
-        roomId = listenTogetherSessionState.roomId,
-        controllerUserUuid = listenTogetherRoomState?.controllerUserUuid,
-        controllerUserId = listenTogetherRoomState?.controllerUserId,
-        allowMemberControl = listenTogetherRoomState?.settings?.allowMemberControl
-    )
+    val playbackProgressSeekEnabled = true
     val showProgressQualitySwitch by settingsRepo
         .nowPlayingProgressShowQualitySwitchFlow
         .collectAsStateWithLifecycle(initialValue = true)
@@ -481,7 +454,6 @@ fun NowPlayingScreen(
     val screenScope = rememberCoroutineScope()
     val toggleImmersiveMode: () -> Unit = {
         val enable = !immersiveMode
-        context.performHapticFeedback()
         screenScope.launch {
             settingsRepo.setNowPlayingImmersiveMode(enable)
         }
@@ -585,12 +557,8 @@ fun NowPlayingScreen(
     val loadedPreferredLyricSource = loadedLyricsState.preferredSource
     val nowPlayingViewModel: NowPlayingViewModel = viewModel()
     var artistPickerCandidates by remember { mutableStateOf<List<NeteaseArtistSummary>>(emptyList()) }
-    var youtubeCreatorPickerCandidates by remember {
-        mutableStateOf<List<YouTubeMusicCreatorSummary>>(emptyList())
-    }
     var resolvingArtistNavigation by remember { mutableStateOf(false) }
     var resolvingBiliUploader by remember { mutableStateOf(false) }
-    var resolvingYouTubeCreator by remember { mutableStateOf(false) }
 
     fun openResolvedArtist(artist: NeteaseArtistSummary) {
         onEnterArtist(artist)
@@ -602,10 +570,6 @@ fun NowPlayingScreen(
         onNavigateUp()
     }
 
-    fun openResolvedYouTubeCreator(creator: YouTubeMusicCreatorSummary) {
-        onEnterYouTubeCreator(creator)
-        onNavigateUp()
-    }
 
     fun openArtistCandidates(artists: List<NeteaseArtistSummary>) {
         val distinctArtists = artists.distinctBy { it.id }
@@ -619,21 +583,6 @@ fun NowPlayingScreen(
         }
     }
 
-    fun openYouTubeCreatorCandidates(creators: List<YouTubeMusicCreatorSummary>) {
-        val distinctCreators = creators
-            .filter { it.browseId.isNotBlank() && it.title.isNotBlank() }
-            .distinctBy(YouTubeMusicCreatorSummary::browseId)
-        when (distinctCreators.size) {
-            0 -> screenScope.launch {
-                snackbarHostState.showNeriSnackbar(
-                    composeResources.getString(CoreCommonR.string.youtube_creator_not_available)
-                )
-            }
-
-            1 -> openResolvedYouTubeCreator(distinctCreators.first())
-            else -> youtubeCreatorPickerCandidates = distinctCreators
-        }
-    }
 
     val openCurrentNeteaseArtist: () -> Unit = {
         val song = currentSong
@@ -690,41 +639,11 @@ fun NowPlayingScreen(
         }
     }
 
-    val openCurrentYouTubeCreator: () -> Unit = {
-        val song = currentSong
-        if (song != null && isYouTubeMusicArtistNavigationSource(song) && !resolvingYouTubeCreator) {
-            resolvingYouTubeCreator = true
-            nowPlayingViewModel.resolveYouTubeMusicCreators(
-                song = song,
-                onResult = { creators ->
-                    resolvingYouTubeCreator = false
-                    if (currentSong?.sameIdentityAs(song) == true) {
-                        openYouTubeCreatorCandidates(creators)
-                    }
-                },
-                onError = { error ->
-                    resolvingYouTubeCreator = false
-                    screenScope.launch {
-                        snackbarHostState.showNeriSnackbar(
-                            composeResources.getString(
-                                CoreCommonR.string.youtube_creator_open_failed,
-                                error.message ?: error.javaClass.simpleName
-                            )
-                        )
-                    }
-                }
-            )
-        }
-    }
 
     val openCurrentArtist: () -> Unit = {
         when {
             currentSong?.let(::isBiliUploaderNavigationSource) == true -> {
                 openCurrentBiliUploader()
-            }
-
-            currentSong?.let(::isYouTubeMusicArtistNavigationSource) == true -> {
-                openCurrentYouTubeCreator()
             }
 
             else -> {
@@ -1162,7 +1081,7 @@ fun NowPlayingScreen(
                                         horizontalArrangement = Arrangement.spacedBy(controlsLayout.spacing),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        HapticIconButton(
+                                        IconButton(
                                             onClick = { PlayerManager.setShuffle(!shuffleEnabled) },
                                             modifier = Modifier.size(controlsLayout.secondaryButtonSize)
                                         ) {
@@ -1178,7 +1097,7 @@ fun NowPlayingScreen(
                                             )
                                         }
 
-                                        HapticIconButton(
+                                        IconButton(
                                             onClick = { PlayerManager.previous() },
                                             modifier = Modifier
                                                 .sharedElement(
@@ -1210,7 +1129,7 @@ fun NowPlayingScreen(
                                             buttonShape = controlSpec.shape,
                                             accentColor = nowPlayingActiveIconColor,
                                             iconSize = primaryIconSize,
-                                            enabled = !usbPlaybackPreparing,
+                                            enabled = true,
                                             modifier = Modifier
                                                 .nowPlayingLongPress(toggleImmersiveMode)
                                                 .sharedElement(
@@ -1223,7 +1142,7 @@ fun NowPlayingScreen(
                                                 .size(controlsLayout.primaryButtonSize)
                                         )
 
-                                        HapticIconButton(
+                                        IconButton(
                                             onClick = { PlayerManager.next() },
                                             modifier = Modifier
                                                 .sharedElement(
@@ -1242,7 +1161,7 @@ fun NowPlayingScreen(
                                             )
                                         }
 
-                                        HapticIconButton(
+                                        IconButton(
                                             onClick = { PlayerManager.cycleRepeatMode() },
                                             modifier = Modifier.size(controlsLayout.secondaryButtonSize)
                                         ) {
@@ -1269,8 +1188,6 @@ fun NowPlayingScreen(
                                 NowPlayingProgressSection(
                                     songKey = currentSong?.stableKey(),
                                     durationMs = durationMs,
-                                    lyrics = plainLyrics,
-                                    lyricOffsetMs = totalOffset,
                                     isPlaying = isPlaying,
                                     isPlaybackWaiting = isPlaybackWaiting,
                                     playbackSpeed = playbackSoundState.speed,
@@ -1765,16 +1682,6 @@ fun NowPlayingScreen(
                             )
                         }
 
-                        if (youtubeCreatorPickerCandidates.isNotEmpty()) {
-                            YouTubeMusicCreatorPickerSheet(
-                                creators = youtubeCreatorPickerCandidates,
-                                onDismiss = { youtubeCreatorPickerCandidates = emptyList() },
-                                onSelect = { creator ->
-                                    youtubeCreatorPickerCandidates = emptyList()
-                                    openResolvedYouTubeCreator(creator)
-                                }
-                            )
-                        }
 
                         // 播放队列弹窗
                         if (showQueueSheet) {

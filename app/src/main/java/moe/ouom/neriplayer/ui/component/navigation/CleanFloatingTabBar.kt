@@ -64,7 +64,6 @@ import androidx.navigation.NavDestination
 import moe.ouom.neriplayer.navigation.Destinations
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.theme.LocalHasCustomBackground
 import kotlin.math.roundToInt
 
@@ -247,7 +246,6 @@ internal fun CleanFloatingTabBar(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
-                                context.performHapticFeedback()
                                 onItemSelected(dest)
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,

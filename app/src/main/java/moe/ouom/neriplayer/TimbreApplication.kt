@@ -28,7 +28,6 @@ import android.content.res.Configuration
 import android.os.Build
 import android.webkit.WebView
 import androidx.work.Configuration as WorkConfiguration
-import moe.ouom.neriplayer.activity.UsbDeviceAttachHandling
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.di.player.installPlayerDependencies
 import moe.ouom.neriplayer.core.di.player.installPlaybackStatsCaptureBarrier
@@ -37,21 +36,15 @@ import moe.ouom.neriplayer.core.download.ManagedDownloadStorage
 import moe.ouom.neriplayer.core.download.execution.scheduling.ids.newDownloadWorkManagerConfigurationBuilder
 import moe.ouom.neriplayer.core.download.execution.uidt.UidtDownloadJobService
 import moe.ouom.neriplayer.core.download.storage.backend.recoverInterruptedManagedTemporaryWrites
-import moe.ouom.neriplayer.lyrics.lyricon.LyriconManager
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.core.player.PlayerManager
-import moe.ouom.neriplayer.core.player.lyrics.FloatingLyricsOverlayManager
 import moe.ouom.neriplayer.core.startup.AppStartupWorkGate
 import moe.ouom.neriplayer.core.startup.app.AppImageLoaderInitializer
 import moe.ouom.neriplayer.core.startup.app.AppProcessClassifier
 import moe.ouom.neriplayer.core.startup.app.AppStartupPlanner
 import moe.ouom.neriplayer.core.startup.app.WebViewDataDirectorySuffix
-import moe.ouom.neriplayer.core.startup.app.YouTubeMusicUiGatewayInitializer
-import moe.ouom.neriplayer.core.player.shizuku.AndroidRuntimeCompatibility
-import moe.ouom.neriplayer.data.auth.youtube.YouTubeAuthRotationWorker
 import moe.ouom.neriplayer.data.local.media.metadata.LocalMediaMetadataRecoveryStore
 import moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepository
-import moe.ouom.neriplayer.data.settings.playback.readPlaybackPreferenceSnapshotSync
 import moe.ouom.neriplayer.util.crash.AnrWatchdog
 import moe.ouom.neriplayer.core.crash.ExceptionHandler
 import moe.ouom.neriplayer.common.locale.LanguageManager
@@ -79,7 +72,6 @@ class TimbreApplication : Application(), WorkConfiguration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        AndroidRuntimeCompatibility.installHiddenApiExemptions()
         AppFeedback.initialize(this)
         installPlayerDependencies(this)
         // 冷启动首个播放点击可能早于 Compose 的 SideEffect, 先把 Application 绑给播放器
@@ -193,42 +185,24 @@ class TimbreApplication : Application(), WorkConfiguration.Provider {
                 AppContainer.playlistUsageRepo
                 AppContainer.localPlaylistPlaybackStatsRepo
                 AppContainer.playbackStatsRepo
-                AppContainer.trafficStatsRepo
             }
             AppContainer.launchBackgroundIo {
                 AppStartupWorkGate.awaitInteractiveContentOrTimeout()
                 AppContainer.neteasePlaylistCacheRepo.importLegacyCaches()
                 AppContainer.biliFavoriteFolderCacheRepo.importLegacyCaches()
                 AppContainer.biliArchiveCacheRepo.importLegacyCaches()
-                AppContainer.youtubeMusicPlaylistCacheRepo.importLegacyCaches()
             }
             AppContainer.launchBackgroundIo {
-                AppContainer.settingsRepo.usbDeviceAttachHandlingEnabledFlow.collect { enabled ->
-                    UsbDeviceAttachHandling.applyComponentState(
-                        this@TimbreApplication,
-                        enabled
-                    )
-                }
             }
 
-            // 提前注册前后台回调, 避免等播放器初始化后才开始统计 Activity 状态
-            FloatingLyricsOverlayManager.initialize(this)
             ManagedDownloadStorage.initialize(this)
-
-            YouTubeMusicUiGatewayInitializer.initialize()
 
             // WorkManager 首次 getInstance() 会同步打开/迁移它的 Room 数据库；
             // 若在主线程做会阻塞首帧，无论是否开启动态启动页都会白屏数秒。
             // 会话保活周期任务与全局下载管理器都不参与首帧渲染，移到后台 IO 线程，
             // 首帧之后再做，彻底消除冷启动首帧前的阻塞。
             AppContainer.launchBackgroundIo {
-                YouTubeAuthRotationWorker.schedulePeriodicRotation(this@TimbreApplication)
                 GlobalDownloadManager.initialize(this@TimbreApplication)
-            }
-
-            // 初始化 LyriconManager, 如果用户启用了 Lyricon 功能
-            if (readPlaybackPreferenceSnapshotSync(this).lyriconEnabled) {
-                LyriconManager.initialize(this)
             }
 
             AppImageLoaderInitializer.initialize(this)

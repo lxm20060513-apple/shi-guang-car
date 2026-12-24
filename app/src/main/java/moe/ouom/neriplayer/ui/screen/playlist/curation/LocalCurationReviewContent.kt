@@ -68,7 +68,6 @@ import moe.ouom.neriplayer.data.local.media.displayArtist
 import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.lyrics.matching.EditableLyricMatchConfidence
 import moe.ouom.neriplayer.data.model.lyrics.matching.EditableLyricTimelineFit
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsDialog
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsInlineMessage
@@ -303,7 +302,6 @@ private fun LocalCurationReviewRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = hasDetails) {
-                        context.performHapticFeedback()
                         onToggleExpanded()
                     }
                     .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
@@ -556,7 +554,6 @@ private fun CurationAlternatives(
                     .clip(neriRoundedShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f))
                     .clickable {
-                        context.performHapticFeedback()
                         onChoose(index)
                     }
                     .padding(horizontal = 12.dp, vertical = 8.dp),

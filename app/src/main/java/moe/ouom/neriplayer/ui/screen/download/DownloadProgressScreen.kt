@@ -89,7 +89,6 @@ import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.component.download.downloadStageLabelResource
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
 
@@ -608,7 +607,6 @@ fun DownloadProgressScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        context.performHapticFeedback()
                         clearTriggeredFromScreen = true
                         clearTaskCountHint = clearTaskCountAtConfirmation
                         bootstrapProbeResult = DownloadProgressBootstrapProbeResult.Resolved(
@@ -706,7 +704,6 @@ fun DownloadProgressScreen(
                 IconButton(
                     enabled = !clearFenceActive,
                     onClick = {
-                        context.performHapticFeedback()
                         showClearDialog = true
                     }
                 ) {
@@ -788,7 +785,6 @@ fun DownloadProgressScreen(
                                 candidate = candidate,
                                 onResume = {
                                     if (!effectiveIsClearing) {
-                                        context.performHapticFeedback()
                                         coroutineScope.launch {
                                             val schedule = runCatching {
                                                 resumeExplicitDownload(context, candidate)
@@ -816,12 +812,10 @@ fun DownloadProgressScreen(
                         DownloadTaskItem(
                             task = task,
                             onCancel = {
-                                context.performHapticFeedback()
                                 GlobalDownloadManager.cancelDownloadTask(songKey)
                             },
                             onResume = {
                                 if (!effectiveIsClearing) {
-                                    context.performHapticFeedback()
                                     GlobalDownloadManager.resumeDownloadTask(context, songKey)
                                 }
                             },
@@ -839,7 +833,6 @@ fun DownloadProgressScreen(
                                 count = failedTaskCount,
                                 enabled = !effectiveIsClearing,
                                 onClearFailed = {
-                                    context.performHapticFeedback()
                                     GlobalDownloadManager.clearFailedDownloadTasks()
                                 }
                             )
@@ -855,7 +848,6 @@ fun DownloadProgressScreen(
                                 onCancel = {},
                                 onResume = {
                                     if (!effectiveIsClearing) {
-                                        context.performHapticFeedback()
                                         GlobalDownloadManager.resumeDownloadTask(context, songKey)
                                     }
                                 },

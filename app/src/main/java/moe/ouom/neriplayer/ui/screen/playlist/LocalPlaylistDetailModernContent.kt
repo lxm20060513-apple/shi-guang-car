@@ -125,14 +125,13 @@ import moe.ouom.neriplayer.ui.screen.playback.shouldConfirmFavoriteSync
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.data.model.SongIdentity
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.ui.screen.playlist.detail.PlaylistModernDetailFrame
 import moe.ouom.neriplayer.ui.screen.playlist.detail.PlaylistModernDetailHeader
 import moe.ouom.neriplayer.ui.screen.playlist.detail.PlaylistModernDetailSearch
 import moe.ouom.neriplayer.ui.screen.playlist.detail.PlaylistModernSongRow
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 
 @Composable
@@ -302,7 +301,7 @@ internal fun LocalPlaylistDetailModernContent(
             listModifier = Modifier.localPlaylistReorderable(reorderState),
             normalActions = { playlistTopBarContentColor ->
                 if (hasDownloadManagerEntry) {
-                    HapticIconButton(
+                    IconButton(
                         onClick = { showDownloadManager = true }
                     ) {
                         Icon(
@@ -317,7 +316,7 @@ internal fun LocalPlaylistDetailModernContent(
                     isLocalFilesPlaylist &&
                     selectedLocalFilesTab == LocalFilesSongTab.MANUALLY_ADDED
                 ) {
-                    HapticIconButton(onClick = {
+                    IconButton(onClick = {
                         showLocalScanModeDialog = true
                     }, enabled = !scanPreviewState.isScanning) {
                         Icon(
@@ -332,7 +331,7 @@ internal fun LocalPlaylistDetailModernContent(
                     )
                 }
                 if (isFavorites) {
-                    HapticIconButton(
+                    IconButton(
                         onClick = { requestNeteaseSync() },
                         enabled = !syncInProgress
                     ) {
@@ -351,7 +350,7 @@ internal fun LocalPlaylistDetailModernContent(
                 }
 
                 if (!isSystemPlaylist) {
-                    HapticIconButton(onClick = {
+                    IconButton(onClick = {
                         renameText =
                             playlistNameFieldValue(playlist.name, maxNameLength)
                         renameError = null
@@ -362,7 +361,7 @@ internal fun LocalPlaylistDetailModernContent(
                             contentDescription = stringResource(CoreCommonR.string.local_playlist_rename)
                         )
                     }
-                    HapticIconButton(onClick = {
+                    IconButton(onClick = {
                         showDeletePlaylistConfirm = true
                     }) {
                         Icon(
@@ -379,7 +378,7 @@ internal fun LocalPlaylistDetailModernContent(
                     displayedKeys = displayedSongKeys
                 )
                 if (selectedDownloadableSongs.isNotEmpty()) {
-                    HapticIconButton(
+                    IconButton(
                         onClick = {
                             val selectedSongs = selectedDownloadableSongs
                             if (selectedSongs.isNotEmpty()) {
@@ -399,7 +398,7 @@ internal fun LocalPlaylistDetailModernContent(
                         )
                     }
                 }
-                HapticIconButton(
+                IconButton(
                     onClick = {
                         if (selectedKeysState.value.isNotEmpty()) {
                             showDeleteMultiConfirm = true
@@ -812,7 +811,7 @@ internal fun LocalPlaylistDetailModernContent(
                         title = { Text(stringResource(CoreCommonR.string.local_playlist_delete)) },
                         text = { Text(stringResource(CoreCommonR.string.local_playlist_delete_confirm)) },
                         confirmButton = {
-                            HapticTextButton(onClick = {
+                            TextButton(onClick = {
                                 showDeletePlaylistConfirm = false
                                 vm.delete { result ->
                                     showPlaylistDeleteResultGlobally(
@@ -827,7 +826,7 @@ internal fun LocalPlaylistDetailModernContent(
                             }) { Text(stringResource(CoreCommonR.string.action_delete)) }
                         },
                         dismissButton = {
-                            HapticTextButton(onClick = {
+                            TextButton(onClick = {
                                 showDeletePlaylistConfirm = false
                             }) { Text(stringResource(CoreCommonR.string.action_cancel)) }
                         }
@@ -870,7 +869,7 @@ internal fun LocalPlaylistDetailModernContent(
                             )
                         },
                         confirmButton = {
-                            HapticTextButton(
+                            TextButton(
                                 enabled = !deletesDownloadedSongs || !deletionInProgress,
                                 onClick = {
                                     if (deletesDownloadedSongs) {
@@ -916,7 +915,7 @@ internal fun LocalPlaylistDetailModernContent(
                                                 snackbarHostState.showNeriSnackbar(message)
                                             }
                                         }
-                                        return@HapticTextButton
+                                        return@TextButton
                                     }
                                     val previousSongs = localSongs.toList()
                                     val selectedKeys = selectedKeysState.value
@@ -961,7 +960,7 @@ internal fun LocalPlaylistDetailModernContent(
                             }
                         },
                         dismissButton = {
-                            HapticTextButton(onClick = {
+                            TextButton(onClick = {
                                 showDeleteMultiConfirm = false
                             }) { Text(stringResource(CoreCommonR.string.action_cancel)) }
                         }
@@ -1146,7 +1145,7 @@ internal fun LocalPlaylistDetailModernContent(
                             )
                         },
                         confirmButton = {
-                            HapticTextButton(
+                            TextButton(
                                 onClick = {
                                     startNeteaseRemotePlaylistSync(
                                         target = pending.target,
@@ -1159,7 +1158,7 @@ internal fun LocalPlaylistDetailModernContent(
                             }
                         },
                         dismissButton = {
-                            HapticTextButton(
+                            TextButton(
                                 onClick = { pendingNeteaseRemoteSyncConfirm = null }
                             ) {
                                 Text(stringResource(CoreCommonR.string.action_cancel))
@@ -1190,7 +1189,7 @@ internal fun LocalPlaylistDetailModernContent(
                         title = { Text(stringResource(CoreCommonR.string.local_playlist_sync_netease_confirm_title)) },
                         text = { Text(stringResource(CoreCommonR.string.local_playlist_sync_netease_confirm_message)) },
                         confirmButton = {
-                            HapticTextButton(
+                            TextButton(
                                 onClick = {
                                     showNeteaseSyncConfirm = false
                                     openNeteaseSyncPreview()
@@ -1198,7 +1197,7 @@ internal fun LocalPlaylistDetailModernContent(
                             ) { Text(stringResource(CoreCommonR.string.action_confirm)) }
                         },
                         dismissButton = {
-                            HapticTextButton(
+                            TextButton(
                                 onClick = { showNeteaseSyncConfirm = false }
                             ) { Text(stringResource(CoreCommonR.string.action_cancel)) }
                         }

@@ -81,7 +81,6 @@ import moe.ouom.neriplayer.ui.component.playlist.PlaylistSelectionActions
 import moe.ouom.neriplayer.ui.component.playlist.showPlaylistBatchExportAddedResult
 import moe.ouom.neriplayer.ui.component.playlist.showPlaylistBatchExportCreatedResult
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.screen.playlist.FavoriteSongLookup
 import moe.ouom.neriplayer.ui.screen.playlist.PlaylistModernListItemSurface
 import moe.ouom.neriplayer.ui.screen.playlist.PlaylistModernPlaybackActions
@@ -95,6 +94,7 @@ import moe.ouom.neriplayer.ui.screen.playlist.resolvePlaylistPlaybackStartIndex
 import moe.ouom.neriplayer.ui.viewmodel.tab.HomeViewModel
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomeSongSource
 import moe.ouom.neriplayer.util.search.playlistSearchValues
+import androidx.compose.material3.IconButton
 
 /**
  * 通用歌曲列表页。
@@ -287,7 +287,7 @@ fun NeteaseHomeSongListScreen(
         onExitSelection = ::exitSelection,
         onLocatePlaying = null,
         normalActions = {
-            HapticIconButton(enabled = canRefresh, onClick = { refreshToken += 1 }) {
+            IconButton(enabled = canRefresh, onClick = { refreshToken += 1 }) {
                 Icon(
                     Icons.Filled.Refresh,
                     contentDescription = stringResource(CoreCommonR.string.recommend_refresh)
@@ -295,7 +295,7 @@ fun NeteaseHomeSongListScreen(
             }
         },
         selectionActions = {
-            HapticIconButton(
+            IconButton(
                 enabled = selectedIds.isNotEmpty(),
                 onClick = {
                     GlobalDownloadManager.startBatchDownload(context, songs.filter { it.id in selectedIds })

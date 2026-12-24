@@ -25,7 +25,6 @@ package moe.ouom.neriplayer.ui.screen.tab.settings.component.lyrics
 
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.ExpandableHeader
 import moe.ouom.neriplayer.ui.screen.tab.settings.component.LazyAnimatedVisibility
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.floating.SettingsFloatingLyricsSection
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,7 +42,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import moe.ouom.neriplayer.common.R as CoreCommonR
-import moe.ouom.neriplayer.data.model.settings.lyrics.FloatingLyricsPreferences
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_CLOUD_MUSIC_LYRIC_OFFSET_MS
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_QQ_MUSIC_LYRIC_OFFSET_MS
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_KUGOU_LYRIC_OFFSET_MS
@@ -51,8 +49,6 @@ import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_LRCLIB_LYRIC_OFFSE
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_AMLL_TTML_LYRIC_OFFSET_MS
 import moe.ouom.neriplayer.data.model.settings.lyrics.DEFAULT_BILI_CC_SUBTITLE_LYRIC_OFFSET_MS
 import moe.ouom.neriplayer.data.settings.SettingsRepository
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.XiaomiSuperIslandLyricsSetting
-import moe.ouom.neriplayer.ui.screen.tab.settings.component.lyrics.coloros.ColorOsLockscreenLyricsSetting
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsRepository
 import moe.ouom.neriplayer.data.settings.generated.AutoSettingsScopes
 import moe.ouom.neriplayer.ui.settings.AutoSettingsSwitchItems
@@ -68,8 +64,6 @@ internal fun SettingsLyricsSection(
     autoSettingsRepository: AutoSettingsRepository,
     settingsRepository: SettingsRepository,
     scope: CoroutineScope,
-    floatingLyricsPreferences: FloatingLyricsPreferences,
-    onFloatingLyricsPreferencesChange: (FloatingLyricsPreferences) -> Unit,
     lyricsAppearanceContent: @Composable () -> Unit,
     cloudMusicLyricDefaultOffsetMs: Long,
     onCloudMusicLyricDefaultOffsetMsChange: (Long) -> Unit,
@@ -113,22 +107,6 @@ internal fun SettingsLyricsSection(
                     bottom = if (showHeader) 8.dp else 0.dp
                 )
         ) {
-            if (shouldShowCard(0)) LyricsDetailCard(
-                showCard = !showHeader,
-                highlightPulse = highlightPulse,
-            ) {
-                MiuixSettingsSectionIntro(
-                    title = stringResource(CoreCommonR.string.settings_lyrics_floating_section),
-                    description = stringResource(CoreCommonR.string.settings_lyrics_floating_section_desc)
-                )
-                SettingsFloatingLyricsSection(
-                    preferences = floatingLyricsPreferences,
-                    onPreferencesChange = onFloatingLyricsPreferencesChange,
-                    highlightTargetId = highlightTargetId,
-                    highlightPulse = highlightPulse,
-                    onHighlightFinished = onHighlightFinished
-                )
-            }
             if (cardIndex == null) LyricsDetailGap(showHeader)
             if (shouldShowCard(1)) LyricsDetailCard(
                 showCard = !showHeader,

@@ -55,8 +55,6 @@ import moe.ouom.neriplayer.data.model.music.MusicPlatform
 import moe.ouom.neriplayer.data.model.music.SongSearchInfo
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledModalBottomSheet as ModalBottomSheet
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import moe.ouom.neriplayer.ui.theme.neriSearchFieldColors
@@ -65,6 +63,8 @@ import moe.ouom.neriplayer.ui.viewmodel.ManualSearchState
 import moe.ouom.neriplayer.ui.viewmodel.NowPlayingViewModel
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,7 +118,7 @@ private fun EditSongSearchHeader(onDismiss: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(stringResource(CoreCommonR.string.music_select_result), style = MaterialTheme.typography.titleMedium)
-        HapticTextButton(onClick = onDismiss) { Text(stringResource(CoreCommonR.string.action_cancel)) }
+        TextButton(onClick = onDismiss) { Text(stringResource(CoreCommonR.string.action_cancel)) }
     }
 }
 
@@ -139,7 +139,7 @@ private fun EditSongSearchInput(
         shape = neriSearchFieldShape(OutlinedTextFieldDefaults.shape),
         colors = neriSearchFieldColors(),
         trailingIcon = {
-            HapticIconButton(onClick = onSearch, enabled = searchEnabled) {
+            IconButton(onClick = onSearch, enabled = searchEnabled) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(CoreCommonR.string.cd_search))
             }
         },

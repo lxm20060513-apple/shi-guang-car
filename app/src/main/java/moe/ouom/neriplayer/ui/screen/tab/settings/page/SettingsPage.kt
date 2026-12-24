@@ -4,13 +4,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Lyrics
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Info
@@ -22,7 +20,6 @@ import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import moe.ouom.neriplayer.common.R as CoreCommonR
@@ -87,11 +84,6 @@ internal enum class SettingsPage(    val titleRes: Int,
         descriptionRes = CoreCommonR.string.settings_page_external_lyrics_desc,
         icon = Icons.Outlined.Subtitles
     ),
-    XiaomiSuperIsland(
-        titleRes = AutoSettingsSchema.lyrics.xiaomiSuperIslandLyricEnabled.titleRes,
-        descriptionRes = AutoSettingsSchema.lyrics.xiaomiSuperIslandLyricEnabled.descriptionRes,
-        icon = Icons.Outlined.Subtitles
-    ),
     Network(
         AutoSettingsSchema.network.metadata,
         Icons.Outlined.Router
@@ -99,11 +91,6 @@ internal enum class SettingsPage(    val titleRes: Int,
     Playback(
         AutoSettingsSchema.playback.metadata,
         Icons.AutoMirrored.Outlined.PlaylistPlay
-    ),
-    UsbExclusive(
-        titleRes = CoreCommonR.string.settings_usb_exclusive_playback,
-        descriptionRes = CoreCommonR.string.settings_usb_exclusive_page_desc,
-        icon = Icons.Outlined.Usb
     ),
     PlaybackSource(
         titleRes = CoreCommonR.string.settings_playback_source,
@@ -127,10 +114,6 @@ internal enum class SettingsPage(    val titleRes: Int,
         descriptionRes = CoreCommonR.string.settings_storage_cache_details_desc,
         icon = Icons.Outlined.Storage
     ),
-    TrafficManagement(
-        AutoSettingsSchema.trafficManagement.metadata,
-        Icons.Outlined.Analytics
-    ),
     Downloads(
         AutoSettingsSchema.download.metadata,
         Icons.Outlined.Download
@@ -138,11 +121,6 @@ internal enum class SettingsPage(    val titleRes: Int,
     Backup(
         AutoSettingsSchema.backup.metadata,
         Icons.Outlined.Sync
-    ),
-    ListenTogether(
-        titleRes = CoreCommonR.string.listen_together_title,
-        descriptionRes = CoreCommonR.string.settings_listen_together_expand,
-        icon = Icons.Outlined.Cloud
     ),
     About(
         titleRes = CoreCommonR.string.settings_about,
@@ -208,6 +186,5 @@ internal fun settingsPageForTarget(target: SettingsPageTarget): SettingsPage? = 
 
 internal fun SettingsPage.backTargetPage(): SettingsPage? = when (this) {
     SettingsPage.StorageCacheDetails -> SettingsPage.Storage
-    SettingsPage.XiaomiSuperIsland -> SettingsPage.ExternalLyrics
     else -> null
 }

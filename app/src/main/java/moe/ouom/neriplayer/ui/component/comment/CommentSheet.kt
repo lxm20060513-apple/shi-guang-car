@@ -76,14 +76,14 @@ import moe.ouom.neriplayer.data.model.comments.CommentReplyTarget
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledModalBottomSheet as ModalBottomSheet
 import moe.ouom.neriplayer.ui.component.sheet.HalfExpandableSheetPanel
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.viewmodel.CommentListStatus
 import moe.ouom.neriplayer.ui.viewmodel.CommentUiState
 import moe.ouom.neriplayer.ui.viewmodel.CommentViewModel
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 /**
  * 评论弹窗。
@@ -296,9 +296,9 @@ internal fun CommentSheetContent(
                     }
                 }
                 CommentSortMenu(ui, onSort)
-                if (landscape) HapticIconButton(onClick = onDismiss) {
+                if (landscape) IconButton(onClick = onDismiss) {
                     Icon(Icons.Outlined.Close, stringResource(CoreCommonR.string.action_close))
-                } else HapticIconButton(onClick = toggleFullScreen) {
+                } else IconButton(onClick = toggleFullScreen) {
                     Icon(
                         imageVector = if (isFullScreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                         contentDescription = stringResource(
@@ -394,7 +394,7 @@ internal fun CommentSheetContent(
                                 when {
                                     thread.loading -> CommentLoadingMoreRow()
                                     thread.error != null -> CommentLoadMoreErrorRow(thread.error) { onLoadReplies(comment.id) }
-                                    thread.hasMore -> HapticTextButton(
+                                    thread.hasMore -> TextButton(
                                         onClick = { onLoadReplies(comment.id) }, enabled = !offlineMode,
                                         modifier = Modifier.fillMaxWidth()
                                     ) { Text(stringResource(AppR.string.comment_more_replies)) }
@@ -460,7 +460,7 @@ internal fun CommentSheetContent(
                 ) {
                     Row(modifier = Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(failureText, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        HapticIconButton(onClick = if (ui.likeError != null) onDismissLikeError else onDismissLoadError) {
+                        IconButton(onClick = if (ui.likeError != null) onDismissLikeError else onDismissLoadError) {
                             Icon(Icons.Outlined.Close, stringResource(AppR.string.comment_dismiss_error))
                         }
                     }
@@ -487,7 +487,7 @@ private fun CommentSortMenu(ui: CommentUiState, onSort: (CommentSort) -> Unit) {
     var expanded by remember(ui.source) { mutableStateOf(false) }
     val description = stringResource(AppR.string.comment_sort)
     Box {
-        HapticTextButton(
+        TextButton(
             onClick = { expanded = true },
             enabled = ui.source != null && ui.likingIds.isEmpty() && !ui.isSending,
             modifier = Modifier.semantics { contentDescription = description },

@@ -28,7 +28,7 @@ import moe.ouom.neriplayer.R
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.data.settings.appearance.PreviewThemePromptRepository
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledAlertDialog
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
+import androidx.compose.material3.TextButton
 
 @Composable
 internal fun startupPreviewThemePrompt(
@@ -97,12 +97,12 @@ private fun PreviewThemePromptDialog(
             }
         },
         confirmButton = {
-            HapticTextButton(onClick = { onAnswer(true) }, enabled = !saving) {
+            TextButton(onClick = { onAnswer(true) }, enabled = !saving) {
                 Text(stringResource(R.string.preview_theme_prompt_enable))
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = { onAnswer(false) }, enabled = !saving) {
+            TextButton(onClick = { onAnswer(false) }, enabled = !saving) {
                 Text(stringResource(R.string.preview_theme_prompt_decline))
             }
         }

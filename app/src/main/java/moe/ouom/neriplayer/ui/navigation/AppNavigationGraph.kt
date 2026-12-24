@@ -19,7 +19,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.google.gson.Gson
 import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.navigation.Destinations
 import moe.ouom.neriplayer.ui.screen.download.DownloadManagerScreen
 import moe.ouom.neriplayer.ui.screen.download.DownloadProgressScreen
@@ -29,21 +28,16 @@ import moe.ouom.neriplayer.ui.screen.history.stats.WrappedScreen
 import moe.ouom.neriplayer.ui.screen.about.AboutScreen
 import moe.ouom.neriplayer.ui.screen.debug.BiliApiProbeScreen
 import moe.ouom.neriplayer.ui.screen.debug.CrashLogListScreen
-import moe.ouom.neriplayer.ui.screen.debug.ListenTogetherDebugScreen
 import moe.ouom.neriplayer.ui.screen.debug.LogListScreen
 import moe.ouom.neriplayer.ui.screen.debug.NeteaseApiProbeScreen
 import moe.ouom.neriplayer.ui.screen.debug.SearchApiProbeScreen
-import moe.ouom.neriplayer.ui.screen.debug.UsbExclusiveDebugScreen
-import moe.ouom.neriplayer.ui.screen.debug.YouTubeApiProbeScreen
 import moe.ouom.neriplayer.ui.screen.artist.BiliUploaderDetailScreen
 import moe.ouom.neriplayer.ui.screen.artist.NeteaseArtistDetailScreen
-import moe.ouom.neriplayer.ui.screen.artist.YouTubeMusicCreatorNavigationScreen
 import moe.ouom.neriplayer.ui.screen.playlist.BiliPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.LocalPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.NeteaseAlbumDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.AccountPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.screen.playlist.NeteasePlaylistDetailScreen
-import moe.ouom.neriplayer.ui.screen.playlist.YouTubeMusicPlaylistDetailScreen
 import moe.ouom.neriplayer.ui.viewmodel.debug.LogViewerScreen
 import moe.ouom.neriplayer.data.model.NeteaseArtistSummary
 import moe.ouom.neriplayer.data.model.BiliUploaderSummary
@@ -53,7 +47,6 @@ import moe.ouom.neriplayer.ui.NAV_HOST_LAYER_Z_INDEX
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 
 internal val navigationGson: Gson by lazy(LazyThreadSafetyMode.PUBLICATION) { Gson() }
 
@@ -88,9 +81,7 @@ internal class AppNavigationMediaActions(
     val playSongs: (List<SongItem>, Int, String?) -> Unit,
     val playBiliAudio: (List<BiliVideoItem>, Int, String?) -> Unit,
     val playBiliParts: (VideoBasicInfo, Int, String, String?) -> Unit,
-    val onNeteaseAlbumClick: (AlbumSummary) -> Unit,
-    val onYouTubePlaylistClick: (YouTubeMusicPlaylist) -> Unit,
-    val onYouTubeCreatorClick: (YouTubeMusicCreatorSummary) -> Unit
+    val onNeteaseAlbumClick: (AlbumSummary) -> Unit
 ) {
     val onSongClick: (List<SongItem>, Int) -> Unit = { songs, index ->
         playSongs(songs, index, null)
@@ -164,12 +155,6 @@ internal fun rememberAppNavigationGraphOwner(
                 },
                 onNeteaseAlbumClick = { album ->
                     latestOwner.value.mediaActions.onNeteaseAlbumClick(album)
-                },
-                onYouTubePlaylistClick = { playlist ->
-                    latestOwner.value.mediaActions.onYouTubePlaylistClick(playlist)
-                },
-                onYouTubeCreatorClick = { creator ->
-                    latestOwner.value.mediaActions.onYouTubeCreatorClick(creator)
                 }
             )
         )
@@ -187,11 +172,6 @@ private fun NavGraphBuilder.registerDiscoveryAndMediaRoutes(
         navController, presentation.coherentFeedbackEnabled, presentation.offlineMode,
         mediaActions.playSongs, onSongClick, mediaActions.onNeteaseAlbumClick,
         presentation.renderScene
-    )
-    registerYouTubeDetailRoutes(
-        navController, presentation.coherentFeedbackEnabled, presentation.offlineMode,
-        onSongClick, mediaActions.onYouTubePlaylistClick,
-        mediaActions.onYouTubeCreatorClick, presentation.renderScene
     )
     registerBiliDetailRoutes(
         navController, presentation.coherentFeedbackEnabled, presentation.offlineMode,
@@ -399,90 +379,6 @@ private fun NavGraphBuilder.registerNeteaseDetailRoutes(
 
 }
 
-private fun NavGraphBuilder.registerYouTubeDetailRoutes(
-    navController: NavHostController,
-    coherentFeedbackEnabled: Boolean,
-    offlineMode: Boolean,
-    onSongClick: (List<SongItem>, Int) -> Unit,
-    onYouTubePlaylistClick: (YouTubeMusicPlaylist) -> Unit,
-    onYouTubeCreatorClick: (YouTubeMusicCreatorSummary) -> Unit,
-    renderScene: @Composable AnimatedContentScope.(String?, @Composable () -> Unit) -> Unit
-) {
-    composable(
-        route = Destinations.YouTubeMusicCreatorDetail.route,
-        arguments = listOf(navArgument("creatorJson") {
-            type = NavType.StringType
-        }),
-        enterTransition = {
-            transparentDetailEnterTransition(coherentFeedbackEnabled)
-        },
-        exitTransition = {
-            transparentDetailExitTransition(coherentFeedbackEnabled)
-        },
-        popEnterTransition = {
-            transparentDetailPopEnterTransition(coherentFeedbackEnabled)
-        },
-        popExitTransition = {
-            transparentDetailPopExitTransition(coherentFeedbackEnabled)
-        }
-    ) { backStackEntry ->
-        val creatorJson = backStackEntry.arguments
-            ?.getString("creatorJson")
-        val creator = navigationGson.fromJson(
-            creatorJson,
-            YouTubeMusicCreatorSummary::class.java
-        )
-        renderScene(
-            Destinations.YouTubeMusicCreatorDetail.route
-        ) {
-            YouTubeMusicCreatorNavigationScreen(
-                creator = creator,
-                onBack = { navController.popBackStack() },
-                onSongClick = onSongClick,
-                onPlaylistClick = onYouTubePlaylistClick,
-                onCreatorClick = onYouTubeCreatorClick,
-                offlineMode = offlineMode
-            )
-        }
-    }
-
-    composable(
-        route = Destinations.YouTubeMusicPlaylistDetail.route,
-        arguments = listOf(navArgument("playlistJson") {
-            type = NavType.StringType
-        }),
-        enterTransition = {
-            transparentDetailEnterTransition(coherentFeedbackEnabled)
-        },
-        exitTransition = {
-            transparentDetailExitTransition(coherentFeedbackEnabled)
-        },
-        popEnterTransition = {
-            transparentDetailPopEnterTransition(coherentFeedbackEnabled)
-        },
-        popExitTransition = {
-            transparentDetailPopExitTransition(coherentFeedbackEnabled)
-        }
-    ) { backStackEntry ->
-        val playlistJson = backStackEntry.arguments
-            ?.getString("playlistJson")
-        val playlist = navigationGson.fromJson(
-            playlistJson,
-            YouTubeMusicPlaylist::class.java
-        )
-        renderScene(
-            Destinations.YouTubeMusicPlaylistDetail.route
-        ) {
-            YouTubeMusicPlaylistDetailScreen(
-                playlist = playlist,
-                onBack = { navController.popBackStack() },
-                onSongClick = onSongClick,
-                offlineMode = offlineMode
-            )
-        }
-    }
-
-}
 
 private fun NavGraphBuilder.registerBiliDetailRoutes(
     navController: NavHostController,
@@ -892,66 +788,6 @@ private fun NavGraphBuilder.registerDebugToolRoutes(
     coherentFeedbackEnabled: Boolean,
     renderScene: @Composable AnimatedContentScope.(String?, @Composable () -> Unit) -> Unit
 ) {
-    composable(
-        route = Destinations.DebugListenTogether.route,
-        enterTransition = {
-            debugNavigationEnterTransition(coherentFeedbackEnabled)
-        },
-        exitTransition = {
-            debugNavigationExitTransition(coherentFeedbackEnabled)
-        },
-        popEnterTransition = {
-            debugNavigationEnterTransition(coherentFeedbackEnabled)
-        },
-        popExitTransition = {
-            debugNavigationExitTransition(coherentFeedbackEnabled)
-        }
-    ) {
-        renderScene(Destinations.DebugListenTogether.route) {
-            ListenTogetherDebugScreen()
-        }
-    }
-
-    composable(
-        route = Destinations.DebugUsbExclusive.route,
-        enterTransition = {
-            debugNavigationEnterTransition(coherentFeedbackEnabled)
-        },
-        exitTransition = {
-            debugNavigationExitTransition(coherentFeedbackEnabled)
-        },
-        popEnterTransition = {
-            debugNavigationEnterTransition(coherentFeedbackEnabled)
-        },
-        popExitTransition = {
-            debugNavigationExitTransition(coherentFeedbackEnabled)
-        }
-    ) {
-        renderScene(Destinations.DebugUsbExclusive.route) {
-            UsbExclusiveDebugScreen()
-        }
-    }
-
-    composable(
-        route = Destinations.DebugYouTube.route,
-        enterTransition = {
-            debugNavigationEnterTransition(coherentFeedbackEnabled)
-        },
-        exitTransition = {
-            debugNavigationExitTransition(coherentFeedbackEnabled)
-        },
-        popEnterTransition = {
-            debugNavigationEnterTransition(coherentFeedbackEnabled)
-        },
-        popExitTransition = {
-            debugNavigationExitTransition(coherentFeedbackEnabled)
-        }
-    ) {
-        renderScene(Destinations.DebugYouTube.route) {
-            YouTubeApiProbeScreen()
-        }
-    }
-
     composable(
         route = Destinations.DebugBili.route,
         enterTransition = {

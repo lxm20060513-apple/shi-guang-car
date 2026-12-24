@@ -42,7 +42,6 @@ import moe.ouom.neriplayer.data.model.encyclopedia.EncyclopediaArtistInfo
 import moe.ouom.neriplayer.data.model.playlist.FavoritePlaylist
 import moe.ouom.neriplayer.data.playlist.favorite.FAVORITE_SOURCE_NETEASE_ARTIST
 import moe.ouom.neriplayer.data.playlist.favorite.FavoritePlaylistRepository
-import moe.ouom.neriplayer.ui.haptic.HapticButton
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import moe.ouom.neriplayer.ui.screen.artist.containsCreator
 import moe.ouom.neriplayer.ui.screen.artist.toggleCreatorFollow
@@ -91,9 +90,9 @@ internal fun SongEncyclopediaArtistFollowButton(
     var error by remember(artist.artistId) { mutableStateOf<UiText?>(null) }
 
     Column(modifier = modifier) {
-        HapticButton(
+        Button(
             onClick = {
-                if (updating) return@HapticButton
+                if (updating) return@Button
                 updating = true
                 error = null
                 scope.launch {

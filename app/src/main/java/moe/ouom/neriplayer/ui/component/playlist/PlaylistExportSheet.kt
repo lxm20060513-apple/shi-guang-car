@@ -52,12 +52,11 @@ import kotlinx.coroutines.launch
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.playlist.LocalPlaylist
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextField
 import java.util.concurrent.atomic.AtomicBoolean
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 private class PendingPlaylistExport(
     val targetName: String,
@@ -187,7 +186,6 @@ internal fun PlaylistExportSheet(
                         playlist = playlist,
                         enabled = pendingExport == null,
                         onClick = {
-                            context.performHapticFeedback()
                             requestExportConfirmation(playlist.name) {
                                 onExportToPlaylist(playlist)
                             }
@@ -215,7 +213,7 @@ internal fun PlaylistExportSheet(
                 )
             },
             confirmButton = {
-                HapticTextButton(
+                TextButton(
                     onClick = {
                         val action = export.onConfirm
                         clearPendingExport()
@@ -226,7 +224,7 @@ internal fun PlaylistExportSheet(
                 }
             },
             dismissButton = {
-                HapticTextButton(
+                TextButton(
                     onClick = {
                         clearPendingExport()
                     }

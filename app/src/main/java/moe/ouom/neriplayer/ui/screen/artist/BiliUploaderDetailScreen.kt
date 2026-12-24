@@ -110,7 +110,6 @@ import moe.ouom.neriplayer.ui.theme.background.BlurTransformation
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.viewmodel.artist.BiliUploaderDetailUiState
 import moe.ouom.neriplayer.ui.viewmodel.artist.BiliUploaderDetailViewModel
 import moe.ouom.neriplayer.ui.viewmodel.artist.BiliUploaderHeader
@@ -122,6 +121,8 @@ import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliVideoItem
 import moe.ouom.neriplayer.util.format.formatDurationSec
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 private const val UPLOADER_AVATAR_BACKDROP_BLUR_RADIUS = 100f
 private const val UPLOADER_AVATAR_BACKDROP_SIZE_PX = 256
@@ -214,7 +215,7 @@ fun BiliUploaderDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    HapticIconButton(onClick = onBack) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(CoreCommonR.string.cd_back)

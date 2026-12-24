@@ -26,23 +26,3 @@ private fun trafficRiskDialogContent(
         )
     }
 }
-
-@Composable
-internal fun AppUsbBackgroundPermissionDialogHost(
-    visible: Boolean,
-    readBatteryOptimizationAllowed: () -> Boolean,
-    onRequestBatteryOptimization: () -> Unit,
-    onOpenAppSettings: () -> Unit,
-    onNeverShowAgain: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    if (visible) {
-        UsbExclusiveBackgroundPermissionDialog(
-            batteryOptimizationAllowed = readBatteryOptimizationAllowed(),
-            onRequestBatteryOptimization = onRequestBatteryOptimization,
-            onOpenAppSettings = onOpenAppSettings,
-            onNeverShowAgain = onNeverShowAgain,
-            onDismiss = onDismiss
-        )
-    }
-}

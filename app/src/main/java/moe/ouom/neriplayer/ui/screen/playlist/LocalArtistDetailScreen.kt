@@ -102,12 +102,12 @@ import moe.ouom.neriplayer.ui.feedback.NeriSnackbarHost
 import moe.ouom.neriplayer.ui.util.rememberLocalArtistDisplayCoverUrl
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.util.format.formatTotalDuration
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.util.search.playlistSearchValues
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.IconButton
 
 private fun hasCachedLocalArtistDownload(song: SongItem): Boolean {
     return GlobalDownloadManager.hasDownloadedSongCached(song)
@@ -148,7 +148,7 @@ private fun LocalArtistDetailLoadingScreen(
                         )
                     },
                     navigationIcon = {
-                        HapticIconButton(onClick = onBack) {
+                        IconButton(onClick = onBack) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(CoreCommonR.string.action_back)
@@ -338,7 +338,7 @@ fun LocalArtistDetailScreen(
                             )
                         },
                         navigationIcon = {
-                            HapticIconButton(onClick = onBack) {
+                            IconButton(onClick = onBack) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = stringResource(CoreCommonR.string.action_back)
@@ -346,7 +346,7 @@ fun LocalArtistDetailScreen(
                             }
                         },
                         actions = {
-                            HapticIconButton(
+                            IconButton(
                                 enabled = songs.isNotEmpty(),
                                 onClick = {
                                     if (showSearch) {
@@ -362,7 +362,7 @@ fun LocalArtistDetailScreen(
                                 )
                             }
                             if (hasDownloadManagerEntry) {
-                                HapticIconButton(onClick = { showDownloadManager = true }) {
+                                IconButton(onClick = { showDownloadManager = true }) {
                                     Icon(
                                         Icons.Outlined.Download,
                                         contentDescription = stringResource(CoreCommonR.string.cd_download_manager),
@@ -370,7 +370,7 @@ fun LocalArtistDetailScreen(
                                     )
                                 }
                             }
-                            HapticIconButton(
+                            IconButton(
                                 enabled = displayedSongs.isNotEmpty(),
                                 onClick = {
                                     if (displayedSongs.isNotEmpty()) {
@@ -407,7 +407,7 @@ fun LocalArtistDetailScreen(
                             )
                         },
                         navigationIcon = {
-                            HapticIconButton(onClick = { exitSelectionMode() }) {
+                            IconButton(onClick = { exitSelectionMode() }) {
                                 Icon(
                                     Icons.Filled.Close,
                                     contentDescription = stringResource(CoreCommonR.string.cd_exit_select)
@@ -415,7 +415,7 @@ fun LocalArtistDetailScreen(
                             }
                         },
                         actions = {
-                            HapticIconButton(
+                            IconButton(
                                 onClick = {
                                     selectedKeys = toggleDisplayedSongSelection(
                                         selectedKeys = selectedKeys,
@@ -436,7 +436,7 @@ fun LocalArtistDetailScreen(
                                     }
                                 )
                             }
-                            HapticIconButton(
+                            IconButton(
                                 onClick = {
                                     if (selectedKeys.isNotEmpty()) {
                                         showExportSheet = true
@@ -450,7 +450,7 @@ fun LocalArtistDetailScreen(
                                 )
                             }
                             if (selectedDownloadableSongs.isNotEmpty()) {
-                                HapticIconButton(
+                                IconButton(
                                     onClick = {
                                         val selectedSongs = selectedDownloadableSongs
                                         if (selectedSongs.isNotEmpty()) {
@@ -741,7 +741,7 @@ internal fun LocalArtistSongRow(
             .clip(neriRoundedShape(12.dp))
             .background(rowContainerColor)
             .combinedClickable(
-                onClick = hapticRowAction(context, onClick),
+                onClick = onClick,
                 onLongClick = onLongClick
             )
             .padding(horizontal = 8.dp, vertical = 8.dp),

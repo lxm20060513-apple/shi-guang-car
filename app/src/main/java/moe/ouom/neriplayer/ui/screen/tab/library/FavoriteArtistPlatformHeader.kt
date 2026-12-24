@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material3.Card
@@ -41,17 +40,14 @@ import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.playlist.favorite.FAVORITE_SOURCE_BILI_ARTIST
 import moe.ouom.neriplayer.data.playlist.favorite.FAVORITE_SOURCE_NETEASE_ARTIST
-import moe.ouom.neriplayer.data.playlist.favorite.FAVORITE_SOURCE_YOUTUBE_ARTIST
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
-import moe.ouom.neriplayer.ui.haptic.HapticOutlinedButton
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.viewmodel.tab.FollowedArtistImportUiState
+import androidx.compose.material3.OutlinedButton
 
 internal enum class FavoriteArtistPlatform(val source: String, val labelRes: Int) {
     NETEASE(FAVORITE_SOURCE_NETEASE_ARTIST, CoreCommonR.string.library_tab_netease),
-    BILIBILI(FAVORITE_SOURCE_BILI_ARTIST, CoreCommonR.string.library_artist_platform_bili),
-    YOUTUBE(FAVORITE_SOURCE_YOUTUBE_ARTIST, CoreCommonR.string.library_artist_platform_youtube)
+    BILIBILI(FAVORITE_SOURCE_BILI_ARTIST, CoreCommonR.string.library_artist_platform_bili)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,7 +104,6 @@ internal fun FavoriteArtistPlatformHeader(
                             SegmentedButton(
                                 selected = selected == platform,
                                 onClick = {
-                                    context.performHapticFeedback()
                                     onSelect(platform)
                                 },
                                 shape = SegmentedButtonDefaults.itemShape(
@@ -133,7 +128,7 @@ internal fun FavoriteArtistPlatformHeader(
                             onClick = onImport
                         )
                     } else {
-                        HapticOutlinedButton(
+                        OutlinedButton(
                             onClick = onImport,
                             enabled = !offlineMode && !importState.loading,
                             modifier = Modifier.fillMaxWidth()
@@ -174,7 +169,6 @@ private fun CleanImportPill(
             .clip(CircleShape)
             .background(colors.primary.copy(alpha = if (enabled) 0.12f else 0.06f))
             .clickable(enabled = enabled) {
-                context.performHapticFeedback()
                 onClick()
             },
         horizontalArrangement = Arrangement.Center,

@@ -19,8 +19,8 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
 import moe.ouom.neriplayer.data.local.media.displayName
 import moe.ouom.neriplayer.data.model.traffic.TrafficNetworkType
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 internal fun trafficRiskNetworkLabelResource(networkType: TrafficNetworkType): Int = when (networkType) {
     TrafficNetworkType.ROAMING -> CoreCommonR.string.traffic_risk_network_roaming
@@ -73,12 +73,12 @@ internal fun TrafficRiskDownloadDialog(
         title = { Text(stringResource(CoreCommonR.string.traffic_risk_download_title)) },
         text = { Text(message) },
         confirmButton = {
-            HapticTextButton(onClick = onConfirm) {
+            TextButton(onClick = onConfirm) {
                 Text(stringResource(CoreCommonR.string.traffic_risk_download_confirm))
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(CoreCommonR.string.action_cancel))
             }
         }
@@ -113,10 +113,10 @@ internal fun MobileDataDownloadInterruptionDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    HapticTextButton(onClick = onWaitWifi) {
+                    TextButton(onClick = onWaitWifi) {
                         Text(stringResource(CoreCommonR.string.mobile_data_download_wait_wifi))
                     }
-                    HapticTextButton(onClick = onContinue) {
+                    TextButton(onClick = onContinue) {
                         Text(stringResource(CoreCommonR.string.traffic_risk_download_confirm))
                     }
                 }
@@ -125,59 +125,11 @@ internal fun MobileDataDownloadInterruptionDialog(
                         .fillMaxWidth()
                         .wrapContentWidth(Alignment.End)
                 ) {
-                    HapticTextButton(onClick = onCancelAll) {
+                    TextButton(onClick = onCancelAll) {
                         Text(
                             stringResource(CoreCommonR.string.mobile_data_download_cancel_all),
                             color = MaterialTheme.colorScheme.error
                         )
-                    }
-                }
-            }
-        }
-    )
-}
-
-@Composable
-internal fun UsbExclusiveBackgroundPermissionDialog(
-    batteryOptimizationAllowed: Boolean,
-    onRequestBatteryOptimization: () -> Unit,
-    onOpenAppSettings: () -> Unit,
-    onNeverShowAgain: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(stringResource(CoreCommonR.string.settings_usb_exclusive_background_permission_title))
-        },
-        confirmButton = {},
-        dismissButton = {},
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(CoreCommonR.string.settings_usb_exclusive_background_permission_desc))
-                if (!batteryOptimizationAllowed) {
-                    HapticTextButton(
-                        onClick = onRequestBatteryOptimization,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(CoreCommonR.string.settings_usb_exclusive_background_permission_battery))
-                    }
-                }
-                HapticTextButton(
-                    onClick = onOpenAppSettings,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(CoreCommonR.string.settings_usb_exclusive_background_permission_app_settings))
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    HapticTextButton(onClick = onNeverShowAgain) {
-                        Text(stringResource(CoreCommonR.string.settings_usb_exclusive_background_permission_never))
-                    }
-                    HapticTextButton(onClick = onDismiss) {
-                        Text(stringResource(CoreCommonR.string.settings_usb_exclusive_background_permission_later))
                     }
                 }
             }

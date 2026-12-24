@@ -20,7 +20,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.ui.theme.NeriMotion
 import kotlin.math.abs
 
@@ -154,7 +153,6 @@ internal fun Modifier.cleanTabDragGesture(
                     val index = state.indexAt(change.position.x)
                     if (index != state.hoveredIndex && index >= 0) {
                         state.hoveredIndex = index
-                        context.performHapticFeedback()
                     }
                 }
                 last = change

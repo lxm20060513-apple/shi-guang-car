@@ -23,6 +23,8 @@ package moe.ouom.neriplayer.ui
  * Created: 2025/8/8
  */
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import moe.ouom.neriplayer.data.identity.stableKey
 import android.app.Application
 import android.net.Uri
@@ -42,7 +44,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +51,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -79,7 +79,6 @@ import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import coil.Coil
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -89,16 +88,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import moe.ouom.neriplayer.data.model.bilibili.video.VideoBasicInfo
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
 import moe.ouom.neriplayer.core.player.PlayerManager
-import moe.ouom.neriplayer.core.player.lifecycle.recoverUsbExclusivePlaybackOnForeground
-import moe.ouom.neriplayer.core.player.lifecycle.updateUsbExclusiveForegroundState
-import moe.ouom.neriplayer.core.player.policy.usb.shouldPromptForUsbExclusiveBackgroundPermission
 import moe.ouom.neriplayer.core.player.service.AudioPlayerService
 import moe.ouom.neriplayer.data.local.media.LocalSongSupport
 import moe.ouom.neriplayer.data.local.storage.LocalAssetInvalidationBus
@@ -154,20 +148,14 @@ import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliVideoItem
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.viewmodel.tab.AlbumSummary
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 import moe.ouom.neriplayer.util.media.CoverArtColorCache
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.ui.debug.appDebugCrashActionOwner
 import moe.ouom.neriplayer.ui.dialog.AppTrafficRiskDialogHost
-import moe.ouom.neriplayer.ui.dialog.AppUsbBackgroundPermissionDialogHost
-import moe.ouom.neriplayer.util.platform.openAppBackgroundSettings
-import moe.ouom.neriplayer.util.platform.readBackgroundBehaviorAllowance
-import moe.ouom.neriplayer.util.platform.requestIgnoreBatteryOptimizationsCompat
 import moe.ouom.neriplayer.common.locale.LanguageManager
 import moe.ouom.neriplayer.util.media.isRemoteImageSource
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
 import moe.ouom.neriplayer.ui.network.rememberOfflineModeState
-import moe.ouom.neriplayer.ui.haptic.syncHapticFeedbackSetting
 import moe.ouom.neriplayer.ui.navigation.AppBottomBarPresentation
 import moe.ouom.neriplayer.ui.navigation.playbackSourceNavigationAction
 import moe.ouom.neriplayer.ui.navigation.shouldSuppressPlaybackNavigation
@@ -183,7 +171,6 @@ import moe.ouom.neriplayer.ui.navigation.MainTabGlassOwner
 import moe.ouom.neriplayer.ui.navigation.MainTabLayerHost
 import moe.ouom.neriplayer.ui.navigation.MainTabPredictiveBackHandler
 import moe.ouom.neriplayer.ui.navigation.biliPlaylistSourceRoute
-import moe.ouom.neriplayer.ui.navigation.biliUploaderSourceRoute
 import moe.ouom.neriplayer.ui.navigation.localPlaylistSourceRoute
 import moe.ouom.neriplayer.ui.navigation.mainTabDetailContentOffsetEasing
 import moe.ouom.neriplayer.ui.navigation.navigationGson
@@ -416,7 +403,7 @@ private fun NeriAppContent(
     val storedForceDark by repo.forceDarkFlow.collectAsStateWithLifecycle(
         initialValue = initialThemeSnapshot.forceDark
     )
-    val (uiStyle, liquidGlassEnabled, predictiveBackPreviewEnabled) =
+    val (uiStyle, liquidGlassEnabled) =
         rememberAppStylePreferences(repo, initialThemeSnapshot.uiStyle)
     var showNowPlaying by rememberSaveable { mutableStateOf(false) }
     var nowPlayingOverlayMounted by remember { mutableStateOf(showNowPlaying) }
@@ -478,9 +465,7 @@ private fun NeriAppContent(
     val hasCustomBackground = backgroundImageUri != null
     val backgroundImageBlur by repo.backgroundImageBlurFlow.collectAsStateWithLifecycle(initialValue = 0f)
     val backgroundImageAlpha by repo.backgroundImageAlphaFlow.collectAsStateWithLifecycle(initialValue = 0.3f)
-    val hapticFeedbackEnabled by repo.hapticFeedbackEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
     val showCoverSourceBadge by repo.showCoverSourceBadgeFlow.collectAsStateWithLifecycle(initialValue = true)
-    val nowPlayingKeepScreenOn by repo.nowPlayingKeepScreenOnFlow.collectAsStateWithLifecycle(initialValue = true)
     val showLyricTranslation by repo.showLyricTranslationFlow.collectAsStateWithLifecycle(initialValue = true)
     val defaultStartDestination: String? by repo.defaultStartDestinationFlow
         .collectAsStateWithLifecycle(initialValue = null)
@@ -491,13 +476,6 @@ private fun NeriAppContent(
     val homeBilibiliCardEnabled by repo.homeCardBilibiliFlow.collectAsStateWithLifecycle(initialValue = true)
     val internationalizationEnabled by repo.internationalizationEnabledFlow.collectAsStateWithLifecycle(initialValue = false)
     val showHomeBilibiliCard = homeBilibiliCardEnabled && !internationalizationEnabled
-    val storedUsbExclusivePlayback by repo.usbExclusivePlaybackFlow
-        .collectAsStateWithLifecycle(initialValue = null)
-    val usbExclusivePlayback = storedUsbExclusivePlayback
-        ?: startupPlaybackPreferences.usbExclusivePlayback
-    val usbExclusiveBackgroundPermissionPromptSuppressed by repo
-        .usbExclusiveBackgroundPermissionPromptSuppressedFlow
-        .collectAsStateWithLifecycle(initialValue = null)
     val allowMixedPlayback by repo.allowMixedPlaybackFlow.collectAsStateWithLifecycle(initialValue = false)
     val preemptAudioFocus by repo.preemptAudioFocusFlow.collectAsStateWithLifecycle(
         initialValue = startupPlaybackPreferences.preemptAudioFocus
@@ -529,8 +507,6 @@ private fun NeriAppContent(
     var themeModeWriteInFlight by remember { mutableStateOf(false) }
     var pendingBackgroundImageAlpha by remember { mutableStateOf<Float?>(null) }
     var coverArtRefreshToken by rememberSaveable { mutableIntStateOf(0) }
-    var showUsbExclusiveBackgroundPermissionDialog by rememberSaveable { mutableStateOf(false) }
-    var usbExclusiveBackgroundPermissionPromptHandled by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var lifecycleResumed by remember(lifecycleOwner) {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -552,42 +528,6 @@ private fun NeriAppContent(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    LaunchedEffect(
-        lifecycleResumed,
-        storedUsbExclusivePlayback,
-        usbExclusiveBackgroundPermissionPromptSuppressed
-    ) {
-        val usbEnabled = storedUsbExclusivePlayback ?: return@LaunchedEffect
-        val promptSuppressed = usbExclusiveBackgroundPermissionPromptSuppressed ?: return@LaunchedEffect
-        if (!usbEnabled) {
-            usbExclusiveBackgroundPermissionPromptHandled = false
-            showUsbExclusiveBackgroundPermissionDialog = false
-            return@LaunchedEffect
-        }
-        val shouldInspectBackgroundBehavior = lifecycleResumed &&
-            !promptSuppressed &&
-            !usbExclusiveBackgroundPermissionPromptHandled
-        val backgroundBehaviorAllowed = if (shouldInspectBackgroundBehavior) {
-            context.readBackgroundBehaviorAllowance().fullyAllowed
-        } else {
-            true
-        }
-        if (
-            shouldPromptForUsbExclusiveBackgroundPermission(
-                usbExclusiveEnabled = usbEnabled,
-                appResumed = lifecycleResumed,
-                promptSuppressed = promptSuppressed,
-                backgroundBehaviorAllowed = backgroundBehaviorAllowed,
-                promptHandledInCurrentSession = usbExclusiveBackgroundPermissionPromptHandled
-            )
-        ) {
-            showUsbExclusiveBackgroundPermissionDialog = true
-        }
-        if (shouldInspectBackgroundBehavior) {
-            usbExclusiveBackgroundPermissionPromptHandled = true
         }
     }
 
@@ -666,14 +606,8 @@ private fun NeriAppContent(
     var pendingTrafficRiskDownloadRequest by remember {
         mutableStateOf<GlobalDownloadManager.TrafficRiskDownloadRequest?>(null)
     }
-    val usbBackgroundPermissionCheckPending = storedUsbExclusivePlayback == null ||
-        usbExclusiveBackgroundPermissionPromptSuppressed == null ||
-        (usbExclusivePlayback && lifecycleResumed &&
-            usbExclusiveBackgroundPermissionPromptSuppressed == false &&
-            !usbExclusiveBackgroundPermissionPromptHandled)
     // 在组合期读取待确认状态，让父级门控随弹窗请求更新
-    val globalDialogVisible = showUsbExclusiveBackgroundPermissionDialog ||
-        usbBackgroundPermissionCheckPending || pendingTrafficRiskDownloadRequest != null
+    val globalDialogVisible = pendingTrafficRiskDownloadRequest != null
     SideEffect { onGlobalDialogVisibilityChanged(globalDialogVisible) }
     LaunchedEffect(Unit) {
         GlobalDownloadManager.trafficRiskDownloadRequests.collect { request ->
@@ -698,8 +632,6 @@ private fun NeriAppContent(
                     LocalSongSupport.isLocalSong(song, context)
                 } == true
             },
-            isUsbExclusivePlaybackActiveForForegroundService =
-                PlayerManager::isUsbExclusivePlaybackActiveForForegroundService,
             shouldRunPlaybackServiceInForeground = PlayerManager::shouldRunPlaybackServiceInForeground,
             currentBootstrapServiceStart = { currentBootstrapServiceStart() },
             isServiceInstanceActiveForDiagnostics = AudioPlayerService::isInstanceActiveForDiagnostics,
@@ -743,8 +675,7 @@ private fun NeriAppContent(
             lifecycleResumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
             reason = reason,
             preemptAudioFocus = preemptAudioFocus,
-            allowMixedPlayback = allowMixedPlayback,
-            usbExclusivePlayback = usbExclusivePlayback
+            allowMixedPlayback = allowMixedPlayback
         )
     }
 
@@ -776,13 +707,12 @@ private fun NeriAppContent(
 
     }
 
-    LaunchedEffect(preemptAudioFocus, allowMixedPlayback, usbExclusivePlayback) {
+    LaunchedEffect(preemptAudioFocus, allowMixedPlayback) {
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             updateStartupAudioFocus("settings_changed")
         } else {
             startupAudioFocusRefresher.releaseForInactiveSettingsChange(
                 preemptAudioFocus = preemptAudioFocus,
-                usbExclusivePlayback = usbExclusivePlayback,
                 allowMixedPlayback = allowMixedPlayback
             )
         }
@@ -880,11 +810,6 @@ private fun NeriAppContent(
                 )
             }
         }
-    }
-
-    // 同步触感反馈设置
-    LaunchedEffect(hapticFeedbackEnabled) {
-        syncHapticFeedbackSetting(hapticFeedbackEnabled)
     }
 
 
@@ -1048,35 +973,17 @@ private fun NeriAppContent(
         )
     }
 
-    DisposableEffect(lifecycleOwner, preemptAudioFocus, allowMixedPlayback, usbExclusivePlayback) {
+    DisposableEffect(lifecycleOwner, preemptAudioFocus, allowMixedPlayback) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    PlayerManager.updateUsbExclusiveForegroundState(
-                        foreground = true,
-                        reason = "lifecycle_resume"
-                    )
                     coverArtRefreshToken += 1
-                    if (!PlayerManager.isUsbExclusiveNativePlaybackStable()) {
-                        updateStartupAudioFocus("lifecycle_resume")
-                    }
-                    PlayerManager.recoverUsbExclusivePlaybackOnForeground("lifecycle_resume")
+                    updateStartupAudioFocus("lifecycle_resume")
                 }
                 Lifecycle.Event.ON_PAUSE,
                 Lifecycle.Event.ON_STOP -> {
-                    PlayerManager.updateUsbExclusiveForegroundState(
-                        foreground = false,
-                        reason = "lifecycle_${event.name.lowercase()}"
-                    )
                     clearThemeRevealState()
-                    val keepUsbExclusiveFocus = PlayerManager.isPlayerInitialized() &&
-                        PlayerManager.usbExclusivePlaybackEnabled &&
-                        PlayerManager.shouldUseUsbExclusiveFocusGuard()
-                    if (keepUsbExclusiveFocus) {
-                        updateStartupAudioFocus("lifecycle_${event.name.lowercase()}_keep_usb")
-                    } else {
-                        startupAudioFocusRefresher.release("lifecycle_${event.name.lowercase()}")
-                    }
+                    startupAudioFocusRefresher.release("lifecycle_${event.name.lowercase()}")
                 }
                 Lifecycle.Event.ON_DESTROY -> {
                     clearThemeRevealState()
@@ -1103,12 +1010,6 @@ private fun NeriAppContent(
         restoreLyricsAfterAlbumBack = false
         lyricsAlbumRouteObserved = false
         currentPlaybackSourceRoute = sourceRoute
-        // 点按即播：预热当前曲目的播放地址 + 字节缓存（真正秒播），而非仅预热 URL
-        PlayerManager.prefetchYouTubeQueueWindow(
-            playlist = songs,
-            startIndex = index,
-            source = "ui_click_before_play"
-        )
         // 播放队列可能包含歌词等大字段, 避免通过 Binder 传整份歌单导致崩溃
         val localPlaylistId = localPlaylistIdFromSourceRoute(sourceRoute)
         if (localPlaylistId == null) {
@@ -1132,12 +1033,6 @@ private fun NeriAppContent(
         restoreLyricsAfterAlbumBack = false
         lyricsAlbumRouteObserved = false
         currentPlaybackSourceRoute = null
-        // 点按即播：预热当前曲目的播放地址 + 字节缓存（真正秒播），而非仅预热 URL
-        PlayerManager.prefetchYouTubeQueueWindow(
-            playlist = listOf(song),
-            startIndex = 0,
-            source = "ui_click_preserve_queue_before_play"
-        )
         PlayerManager.replaceCurrentInQueueAndPlay(song)
         // 先提交当前歌曲, 播放页首帧不能继续绘制上一首封面
         showNowPlaying = true
@@ -1469,10 +1364,6 @@ private fun NeriAppContent(
             }
             fun navigateToNeteaseArtist(artist: NeteaseArtistSummary) = navController.navigateToNeteaseArtist(artist)
             fun navigateToBiliUploader(uploader: BiliUploaderSummary) = navController.navigateToBiliUploader(uploader)
-            fun navigateToYouTubeMusicCreator(creator: YouTubeMusicCreatorSummary) =
-                navController.navigateToYouTubeMusicCreator(creator)
-            fun navigateToYouTubeMusicPlaylist(playlist: YouTubeMusicPlaylist) =
-                navController.navigateToYouTubeMusicPlaylist(playlist)
             LaunchedEffect(currentRoute, restoreLyricsAfterAlbumBack) {
                 if (!restoreLyricsAfterAlbumBack) {
                     lyricsAlbumRouteObserved = false
@@ -1666,15 +1557,6 @@ private fun NeriAppContent(
                             onAlwaysRecordLogsChange = { enabled ->
                                 scope.launch { repo.setAlwaysRecordLogsEnabled(enabled) }
                             },
-                            onOpenListenTogetherDebug = {
-                                navController.navigate(Destinations.DebugListenTogether.route)
-                            },
-                            onOpenUsbExclusiveDebug = {
-                                navController.navigate(Destinations.DebugUsbExclusive.route)
-                            },
-                            onOpenYouTubeDebug = {
-                                navController.navigate(Destinations.DebugYouTube.route)
-                            },
                             onOpenBiliDebug = {
                                 navController.navigate(Destinations.DebugBili.route)
                             },
@@ -1720,8 +1602,7 @@ private fun NeriAppContent(
             NowPlayingPresentationEffects(
                 showNowPlaying = showNowPlaying,
                 lifecycleResumed = lifecycleResumed,
-                audioReactiveEnabled = backgroundMode.audioReactive,
-                keepScreenOn = nowPlayingKeepScreenOn
+                audioReactiveEnabled = backgroundMode.audioReactive
             )
 
             val onOpenCurrentPlaybackSource = playbackSourceNavigationAction(
@@ -1732,7 +1613,7 @@ private fun NeriAppContent(
             CompositionLocalProvider(
                 LocalSharedCoverFlight provides sharedCoverFlight,
                 LocalHasCustomBackground provides hasCustomBackground,
-                LocalPredictiveBackPreviewEnabled provides predictiveBackPreviewEnabled
+                LocalPredictiveBackPreviewEnabled provides false
             ) {
             AdvancedGlassHost(
                 controller = advancedGlassController,
@@ -1813,7 +1694,7 @@ private fun NeriAppContent(
                                     visibleNavigationRoutes
                                 )
                             ) {
-                                PredictiveBackPreviewGate(previewEnabled = predictiveBackPreviewEnabled) {
+                                PredictiveBackPreviewGate(previewEnabled = false) {
                                 CompositionLocalProvider(
                                     LocalAboutPageNavigator provides {
                                         navController.navigate(Destinations.About.route) { launchSingleTop = true }
@@ -1841,9 +1722,7 @@ private fun NeriAppContent(
                                             },
                                             playBiliAudio = ::playBiliAudioAndOpenNowPlayingWithSource,
                                             playBiliParts = ::playBiliPartsAndOpenNowPlayingWithSource,
-                                            onNeteaseAlbumClick = { navigateToNeteaseAlbum(it) },
-                                            onYouTubePlaylistClick = ::navigateToYouTubeMusicPlaylist,
-                                            onYouTubeCreatorClick = ::navigateToYouTubeMusicCreator
+                                            onNeteaseAlbumClick = { navigateToNeteaseAlbum(it) }
                                         )
                                     )
                                 )
@@ -1945,7 +1824,6 @@ private fun NeriAppContent(
                             },
                             onEnterArtist = ::navigateToNeteaseArtist,
                             onEnterBiliUploader = ::navigateToBiliUploader,
-                            onEnterYouTubeCreator = ::navigateToYouTubeMusicCreator,
                             onEnterPlaylist = ::navigateToNeteasePlaylist,
                             lyricBlurEnabled = lyricBlurEnabled,
                             lyricBlurAmount = lyricBlurAmount,
@@ -1984,29 +1862,6 @@ private fun NeriAppContent(
                             GlobalDownloadManager.confirmTrafficRiskDownload(context, request)
                         },
                         onDismiss = { pendingTrafficRiskDownloadRequest = null }
-                    )
-
-                    AppUsbBackgroundPermissionDialogHost(
-                        visible = showUsbExclusiveBackgroundPermissionDialog && canShowGlobalDialogs &&
-                            pendingTrafficRiskDownloadRequest == null,
-                        readBatteryOptimizationAllowed = {
-                            context.readBackgroundBehaviorAllowance().ignoringBatteryOptimizations
-                        },
-                        onRequestBatteryOptimization = {
-                            showUsbExclusiveBackgroundPermissionDialog = false
-                            context.requestIgnoreBatteryOptimizationsCompat()
-                        },
-                        onOpenAppSettings = {
-                            showUsbExclusiveBackgroundPermissionDialog = false
-                            context.openAppBackgroundSettings()
-                        },
-                        onNeverShowAgain = {
-                            showUsbExclusiveBackgroundPermissionDialog = false
-                            scope.launch {
-                                repo.setUsbExclusiveBackgroundPermissionPromptSuppressed(true)
-                            }
-                        },
-                        onDismiss = { showUsbExclusiveBackgroundPermissionDialog = false }
                     )
 
             }

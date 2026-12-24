@@ -3,10 +3,6 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-feature
-        android:name="android.hardware.usb.host"
-        android:required="false" />
-
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 应用内更新：拉起系统安装器安装下载的更新包（Android 8.0+） -->
@@ -18,9 +14,7 @@
         android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission
         android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
@@ -89,15 +83,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:mimeType="audio/*" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="${listenTogetherInviteScheme}"
-                    android:host="listen-together"
-                    android:pathPrefix="/join" />
-            </intent-filter>
             <!-- 拾光音乐：用拾光音乐打开 LX 音乐源脚本（.js），导入后进入 LX 源管理 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -129,19 +114,6 @@
                     android:pathPrefix="/internal/audio/media/" android:mimeType="audio/*" />
             </intent-filter>
         </activity>
-        <activity-alias
-            android:name=".activity.UsbDeviceAttachedActivityAlias"
-            android:enabled="true"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:targetActivity=".activity.MainActivity">
-            <intent-filter>
-                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
-            </intent-filter>
-            <meta-data
-                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
-                android:resource="@xml/usb_audio_device_filter" />
-        </activity-alias>
         <activity
             android:name=".activity.auth.NeteaseWebLoginActivity"
             android:exported="false"
@@ -164,12 +136,6 @@
             android:name=".activity.auth.BiliQrLoginActivity"
             android:exported="false"
             android:process=":bili_web_login"
-            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            />
-        <activity
-            android:name=".activity.auth.YouTubeWebLoginActivity"
-            android:exported="false"
-            android:process=":youtube_web_login"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             />
         <activity

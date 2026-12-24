@@ -87,11 +87,11 @@ import moe.ouom.neriplayer.data.model.stableKey
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.feedback.NeriSnackbarHost
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticOutlinedButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.common.search.SearchTextMatcher
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun LocalScanPreviewScreen(
@@ -203,7 +203,7 @@ internal fun LocalScanPreviewScreen(
             TopAppBar(
                 title = { Text(resolvedTitle) },
                 navigationIcon = {
-                    HapticIconButton(onClick = onBack) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(CoreCommonR.string.action_back)
@@ -225,7 +225,7 @@ internal fun LocalScanPreviewScreen(
                         duplicateMetadataSongsFilterAvailable
                     ) {
                         Box {
-                            HapticIconButton(onClick = { showMoreMenu = true }) {
+                            IconButton(onClick = { showMoreMenu = true }) {
                                 Icon(
                                     Icons.Filled.MoreVert,
                                     contentDescription = stringResource(CoreCommonR.string.common_more_options)
@@ -337,14 +337,14 @@ internal fun LocalScanPreviewScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
                     ) {
                         if (onSecondaryAction != null && secondaryActionLabel != null) {
-                            HapticOutlinedButton(
+                            OutlinedButton(
                                 enabled = selectionActionsEnabled,
                                 onClick = onSecondaryAction
                             ) {
                                 Text(secondaryActionLabel)
                             }
                         }
-                        HapticTextButton(
+                        TextButton(
                             enabled = selectionActionsEnabled,
                             onClick = onImport
                         ) {
@@ -444,7 +444,7 @@ internal fun LocalScanPreviewScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HapticTextButton(
+                    TextButton(
                         enabled = displayedItems.isNotEmpty(),
                         onClick = {
                             onSelectedKeysChange(
@@ -464,7 +464,7 @@ internal fun LocalScanPreviewScreen(
                             }
                         )
                     }
-                    HapticTextButton(
+                    TextButton(
                         enabled = displayedItems.isNotEmpty(),
                         onClick = {
                             onSelectedKeysChange(

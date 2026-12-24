@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import moe.ouom.neriplayer.ui.haptic.HapticOutlinedButton
+import androidx.compose.material3.OutlinedButton
 
 @Composable
 internal fun StepHeader(icon: ImageVector, title: String, description: String) {
@@ -65,7 +65,7 @@ internal fun OnboardingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    HapticOutlinedButton(
+    OutlinedButton(
         onClick = onClick,
         modifier = modifier
             .widthIn(max = 104.dp)

@@ -31,9 +31,6 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.ui.component.overlay.DensityScaledModalBottomSheet
 import moe.ouom.neriplayer.ui.component.sheet.bottomSheetScrollGuard
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticButton
-import moe.ouom.neriplayer.ui.haptic.HapticOutlinedButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsButton
 import moe.ouom.neriplayer.ui.screen.tab.settings.miuix.MiuixSettingsTextButton
 import moe.ouom.neriplayer.ui.theme.NeriDesign
@@ -58,13 +55,13 @@ internal fun ServerSongActions(
             Text(countText, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (selectionMode) {
-                HapticIconButton(onClick = onSelectAll) {
+                IconButton(onClick = onSelectAll) {
                     Icon(if (allSelected) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank,
                         stringResource(if (allSelected) CoreCommonR.string.action_deselect_all else CoreCommonR.string.action_select_all))
                 }
                 MiuixSettingsTextButton(onClick = onSelection) { Text(stringResource(CoreCommonR.string.action_done)) }
             }
-            HapticIconButton(onClick = { showActions = true }, enabled = songs.isNotEmpty()) {
+            IconButton(onClick = { showActions = true }, enabled = songs.isNotEmpty()) {
                 Icon(Icons.Filled.MoreVert, stringResource(CoreCommonR.string.cd_more_actions))
             }
         }
@@ -91,13 +88,13 @@ internal fun ServerSongActions(
             }
             FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 2,
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                HapticButton(onClick = onPlay, enabled = count > 0, shape = NeriDesign.tokens.controlShape,
+                Button(onClick = onPlay, enabled = count > 0, shape = NeriDesign.tokens.controlShape,
                     contentPadding = contentPadding, modifier = Modifier.weight(1f).widthIn(min = minWidth).heightIn(min = 48.dp)) {
                     Icon(Icons.Filled.PlayArrow, null, Modifier.size(iconSize))
                     Spacer(Modifier.width(iconSpacing))
                     Text(playLabel, style = labelStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                HapticOutlinedButton(onClick = onShufflePlay, enabled = count > 0, shape = NeriDesign.tokens.controlShape,
+                OutlinedButton(onClick = onShufflePlay, enabled = count > 0, shape = NeriDesign.tokens.controlShape,
                     contentPadding = contentPadding, modifier = Modifier.weight(1f).widthIn(min = minWidth).heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.Shuffle, null, Modifier.size(iconSize))
                     Spacer(Modifier.width(iconSpacing))

@@ -90,7 +90,6 @@ import moe.ouom.neriplayer.navigation.Destinations
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
 import moe.ouom.neriplayer.ui.effect.glass.LocalAdvancedGlassController
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 
 internal const val DEFAULT_BOTTOM_BAR_SELECTION_ALPHA = 0.72f
 internal const val BOTTOM_BAR_FALLBACK_SCRIM_ALPHA = 0.28f
@@ -321,7 +320,6 @@ fun NeriBottomBar(
                     //（收紧态圆钮正好压在这一项上面，点一下就会跳到别的页面）
                     enabled = navFade > 0.5f,
                     onClick = {
-                        context.performHapticFeedback()
                         onItemSelected(dest)
                     },
                     icon = {

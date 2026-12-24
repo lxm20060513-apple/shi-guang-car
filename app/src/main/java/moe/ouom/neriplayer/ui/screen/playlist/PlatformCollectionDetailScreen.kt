@@ -51,7 +51,6 @@ import coil.compose.AsyncImage
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.SongItem
 import moe.ouom.neriplayer.platform.search.api.PlatformCollectionKind
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.i18n.asString
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.screen.tab.explore.ExploreSongRowActions
@@ -62,6 +61,7 @@ import moe.ouom.neriplayer.ui.screen.tab.explore.toSongItem
 import moe.ouom.neriplayer.ui.theme.neriRoundedShape
 import moe.ouom.neriplayer.ui.viewmodel.playlist.PlatformCollectionDetailViewModel
 import moe.ouom.neriplayer.util.media.offlineCachedImageRequest
+import androidx.compose.material3.IconButton
 
 /**
  * 平台（QQ音乐 / 酷狗 / 酷我）歌单 / 专辑详情页。
@@ -118,7 +118,7 @@ fun PlatformCollectionDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    HapticIconButton(onClick = onBack) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(CoreCommonR.string.cd_back)

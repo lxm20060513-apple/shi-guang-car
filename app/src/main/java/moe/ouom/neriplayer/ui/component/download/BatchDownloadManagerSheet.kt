@@ -42,9 +42,9 @@ import moe.ouom.neriplayer.core.download.presentation.batchDownloadProgressForDi
 import moe.ouom.neriplayer.core.download.presentation.countFailedDownloadTasks
 import moe.ouom.neriplayer.core.download.presentation.countPendingDownloadTasks
 import moe.ouom.neriplayer.core.player.download.network.currentDownloadParallelism
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,7 +122,7 @@ fun BatchDownloadManagerSheet(
                     stringResource(CoreCommonR.string.download_manager),
                     style = MaterialTheme.typography.titleLarge
                 )
-                HapticIconButton(onClick = onDismiss) {
+                IconButton(onClick = onDismiss) {
                     Icon(
                         Icons.Filled.Close,
                         contentDescription = stringResource(CoreCommonR.string.cd_close)
@@ -159,7 +159,7 @@ fun BatchDownloadManagerSheet(
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (canCancelDownloads) {
-                                HapticTextButton(
+                                TextButton(
                                     onClick = { GlobalDownloadManager.cancelAllDownloadTasks() }
                                 ) {
                                     Text(

@@ -33,11 +33,11 @@ import androidx.compose.ui.unit.dp
 import moe.ouom.neriplayer.R as AppR
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.player.metadata.SongMetadataApplyStage
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.viewmodel.ManualMetadataApplicationState
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.ui.theme.NeriMotion
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.material3.TextButton
 
 private const val MetadataProgressAnimationMs = 240
 private const val MetadataCompletionHoldMs = 280L
@@ -113,7 +113,7 @@ internal fun ManualMetadataApplicationProgress(
                 )
                 Box(Modifier.height(48.dp), contentAlignment = Alignment.CenterEnd) {
                     if (state.isRunning) {
-                        HapticTextButton(
+                        TextButton(
                             onClick = onCancel,
                             enabled = state.canCancel,
                             modifier = Modifier.testTag("metadata-application-cancel")

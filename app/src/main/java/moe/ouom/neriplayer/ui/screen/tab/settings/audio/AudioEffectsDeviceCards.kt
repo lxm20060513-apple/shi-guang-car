@@ -274,7 +274,6 @@ private fun QuickGrid(
 internal fun AudioEffectsSpeedCard(
     soundState: PlaybackSoundState,
     settings: AudioEffectsSettings,
-    usbExclusive: Boolean,
     editor: AudioEffectsEditor
 ) {
     val linked = settings.speedPitchLinked
@@ -287,7 +286,6 @@ internal fun AudioEffectsSpeedCard(
             PlayerManager.setPlaybackSpeed(speed)
         }
     }
-    if (usbExclusive) AudioEffectsNote(stringResource(AppR.string.audio_effects_speed_usb_note))
     PlaybackDialBlock(
         title = stringResource(AppR.string.audio_effects_speed),
         value = shownSpeed,
@@ -368,12 +366,6 @@ internal fun AudioEffectsAdvancedCard(settings: AudioEffectsSettings, route: Aud
         description = stringResource(AppR.string.audio_effects_per_output_desc),
         checked = settings.perOutputEnabled,
         onCheckedChange = { enabled -> editor.settings { it.withPerOutput(enabled, route) } }
-    )
-    AudioEffectsSwitchRow(
-        title = stringResource(AppR.string.audio_effects_usb_apply),
-        description = stringResource(AppR.string.audio_effects_usb_apply_desc),
-        checked = settings.applyInUsbExclusive,
-        onCheckedChange = { enabled -> editor.settings { it.copy(applyInUsbExclusive = enabled) } }
     )
     AudioEffectsSwitchRow(
         title = stringResource(AppR.string.audio_effects_loudness_normalization),

@@ -32,9 +32,6 @@ internal fun rememberAuthLoginStorageStatus(platform: SettingsAccountPlatform): 
                     SettingsAccountPlatform.Netease -> AppContainer.neteaseCookieRepo.let {
                         AuthLoginStorageStatus(it.requiresCompatibilityStorageWarning, it.isAuthStoragePersistent)
                     }
-                    SettingsAccountPlatform.YouTube -> AppContainer.youtubeAuthRepo.let {
-                        AuthLoginStorageStatus(it.requiresCompatibilityStorageWarning, it.isAuthStoragePersistent)
-                    }
                     SettingsAccountPlatform.QqMusic -> AppContainer.qqCookieRepo.let {
                         AuthLoginStorageStatus(it.requiresCompatibilityStorageWarning, it.isAuthStoragePersistent)
                     }

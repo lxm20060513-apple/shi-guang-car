@@ -41,8 +41,8 @@ import moe.ouom.neriplayer.data.model.stats.PlaybackStatsPeriod
 import moe.ouom.neriplayer.data.stats.toPlaybackStatsSongItem
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassRole
 import moe.ouom.neriplayer.ui.effect.glass.AdvancedGlassSurface
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 private val StatsTabletContentMaxWidth = 1200.dp
 private val StatsTabletColumnsMinWidth = 720.dp
@@ -199,7 +199,7 @@ private fun StatsRefreshStatus(state: StatsPageState, request: StatsPageRequest,
         }
     }
     if (state.failed) {
-        HapticTextButton(
+        TextButton(
             onClick = retryStatsPageAction(request, retry),
             modifier = Modifier.testTag("statsRetry")
         ) { Text(stringResource(AppR.string.stats_load_failed)) }

@@ -52,8 +52,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import moe.ouom.neriplayer.ui.component.playlist.PlaylistFastScrollOverlay
 import moe.ouom.neriplayer.ui.feedback.NeriSnackbarHost
-import moe.ouom.neriplayer.ui.haptic.HapticFloatingActionButton
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.screen.playlist.LOCAL_PLAYLIST_ACTIONS_KEY
 import moe.ouom.neriplayer.ui.screen.playlist.PlaylistModernActionSheet
@@ -85,6 +83,8 @@ import moe.ouom.neriplayer.ui.screen.playlist.shouldTransferPlaylistSearchFocus
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.IconButton
 
 internal data class PlaylistModernDetailHeader(
     val key: Any,
@@ -298,7 +298,7 @@ internal fun PlaylistModernDetailFrame(
                             )
                         },
                         navigationIcon = {
-                            HapticIconButton(onClick = onBack) {
+                            IconButton(onClick = onBack) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = stringResource(CoreCommonR.string.action_back)
@@ -306,7 +306,7 @@ internal fun PlaylistModernDetailFrame(
                             }
                         },
                         actions = {
-                            HapticIconButton(onClick = {
+                            IconButton(onClick = {
                                 val openingSearch = !showSearch
                                 if (!openingSearch) {
                                     search.onQueryChange("")
@@ -348,7 +348,7 @@ internal fun PlaylistModernDetailFrame(
                             )
                         },
                         navigationIcon = {
-                            HapticIconButton(onClick = onExitSelection) {
+                            IconButton(onClick = onExitSelection) {
                                 Icon(
                                     Icons.Filled.Close,
                                     contentDescription = stringResource(CoreCommonR.string.cd_exit_select)
@@ -492,7 +492,7 @@ internal fun PlaylistModernDetailFrame(
                         capsuleBottomPadding = 16.dp + miniPlayerHeight
                     )
                     if (onLocatePlaying != null) {
-                        HapticFloatingActionButton(
+                        FloatingActionButton(
                             onClick = onLocatePlaying,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)

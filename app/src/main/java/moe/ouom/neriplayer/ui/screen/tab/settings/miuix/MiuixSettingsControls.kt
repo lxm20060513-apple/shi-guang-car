@@ -82,7 +82,6 @@ import moe.ouom.neriplayer.ui.component.overlay.LocalDialogButtonSlot
 import moe.ouom.neriplayer.ui.theme.ContinuousRoundedCornerShape
 import moe.ouom.neriplayer.ui.theme.NeriDesign
 import androidx.compose.ui.window.DialogProperties
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -147,7 +146,6 @@ internal fun MiuixSettingsButton(
     val context = LocalContext.current
     Button(
         onClick = {
-            context.performHapticFeedback()
             onClick()
         },
         modifier = modifier.dialogSlotButtonSize(44.dp),
@@ -174,7 +172,6 @@ internal fun MiuixSettingsOutlinedButton(
     val context = LocalContext.current
     OutlinedButton(
         onClick = {
-            context.performHapticFeedback()
             onClick()
         },
         modifier = modifier.dialogSlotButtonSize(44.dp),
@@ -206,7 +203,6 @@ internal fun MiuixSettingsTextButton(
     val context = LocalContext.current
     TextButton(
         onClick = {
-            context.performHapticFeedback()
             onClick()
         },
         modifier = modifier.dialogSlotButtonSize(40.dp),
@@ -648,7 +644,6 @@ internal fun MiuixSettingsSegmentedTabs(
                         .clip(MiuixInnerShape)
                         .clickable {
                             if (!selected) {
-                                context.performHapticFeedback()
                                 onSelectedIndexChange(index)
                             }
                         },
@@ -688,7 +683,6 @@ internal fun MiuixSettingsChoiceRow(
             .fillMaxWidth()
             .clip(MiuixControlShape)
             .clickable(enabled = enabled) {
-                context.performHapticFeedback()
                 onClick()
             }
             .padding(horizontal = 16.dp, vertical = 14.dp),

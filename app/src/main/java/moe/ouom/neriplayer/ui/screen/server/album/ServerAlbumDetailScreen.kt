@@ -49,7 +49,6 @@ import moe.ouom.neriplayer.platform.subsonic.repository.ServerAlbum
 import moe.ouom.neriplayer.ui.component.download.BatchDownloadManagerSheet
 import moe.ouom.neriplayer.ui.component.playlist.PlaylistSelectionActions
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
 import moe.ouom.neriplayer.ui.screen.nowplaying.hasCachedLocalDownload
 import moe.ouom.neriplayer.ui.screen.playlist.FavoriteSongLookup
 import moe.ouom.neriplayer.ui.screen.playlist.PlaylistModernPlaybackActions
@@ -67,6 +66,7 @@ import moe.ouom.neriplayer.util.format.formatTotalDuration
 import moe.ouom.neriplayer.util.search.playlistSearchValues
 import kotlin.random.Random
 import moe.ouom.neriplayer.common.R as CoreCommonR
+import androidx.compose.material3.IconButton
 
 @Composable
 fun ServerAlbumDetailScreen(
@@ -206,7 +206,7 @@ fun ServerAlbumDetailScreen(
             )
         },
         selectionActions = {
-            HapticIconButton(onClick = { download(selectedSongs); exitSelection() }, enabled = selectedSongs.isNotEmpty()) {
+            IconButton(onClick = { download(selectedSongs); exitSelection() }, enabled = selectedSongs.isNotEmpty()) {
                 Icon(Icons.Outlined.Download, stringResource(CoreCommonR.string.cd_download_selected))
             }
             PlaylistSelectionActions(

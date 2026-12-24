@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
@@ -51,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.data.model.BiliUploaderSummary
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicCreatorSummary
 import moe.ouom.neriplayer.data.local.media.displayAlbum
 import moe.ouom.neriplayer.data.local.media.displayArtist
 import moe.ouom.neriplayer.data.local.media.displayName
@@ -60,16 +58,14 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.ExploreSearchResult
 import moe.ouom.neriplayer.ui.viewmodel.tab.BiliPlaylist
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseSearchArtistResult
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
 import moe.ouom.neriplayer.ui.util.ClipboardCopyResult
-import moe.ouom.neriplayer.ui.haptic.HapticIconButton
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.util.media.fastScrollableImageRequest
 import moe.ouom.neriplayer.util.format.formatDuration
 import moe.ouom.neriplayer.util.format.formatPlayCount
-import moe.ouom.neriplayer.ui.haptic.performHapticFeedback
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 
 @Composable
 internal fun NeteasePlaylistSearchRow(
@@ -125,48 +121,9 @@ internal fun BiliPlaylistSearchRow(
     )
 }
 
-@Composable
-internal fun YouTubePlaylistSearchRow(
-    playlist: YouTubeMusicPlaylist,
-    offlineMode: Boolean,
-    onClick: () -> Unit
-) {
-    LinkedCollectionRow(
-        title = playlist.title,
-        subtitle = youtubeCollectionSubtitle(
-            playlist.subtitle,
-            playlist.trackCount,
-            pluralStringResource(
-                AppR.plurals.count_songs_format,
-                playlist.trackCount,
-                playlist.trackCount
-            )
-        ),
-        coverUrl = playlist.coverUrl,
-        offlineMode = offlineMode,
-        fallbackIcon = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(30.dp)
-            )
-        },
-        onClick = onClick
-    )
-}
 
 internal fun biliCollectionSubtitle(subtitle: String, countLabel: String): String =
     listOfNotNull(subtitle.takeIf { it.isNotBlank() }, countLabel).joinToString(" · ")
-
-internal fun youtubeCollectionSubtitle(
-    subtitle: String,
-    trackCount: Int,
-    countLabel: String
-): String = listOfNotNull(
-    subtitle.takeIf { it.isNotBlank() },
-    countLabel.takeIf { trackCount > 0 }
-).joinToString(" · ")
 
 @Composable
 internal fun NeteaseArtistSearchRow(
@@ -267,31 +224,8 @@ internal fun PlatformArtistSearchRow(
     )
 }
 
-@Composable
-internal fun YouTubeCreatorSearchRow(    creator: YouTubeMusicCreatorSummary,
-    offlineMode: Boolean,
-    onClick: () -> Unit
-) {
-    LinkedCollectionRow(
-        title = creator.title,
-        subtitle = creator.subtitle.ifBlank {
-            stringResource(CoreCommonR.string.explore_search_type_creator)
-        },
-        coverUrl = creator.coverUrl,
-        offlineMode = offlineMode,
-        fallbackIcon = {
-            Icon(
-                imageVector = Icons.Filled.AccountCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(34.dp)
-            )
-        },
-        onClick = onClick
-    )
-}
 
-/** B站 UP 主搜索结果行（创作者分类），与 YouTube 创作者行同构，subtitle 显示 UID。 */
+/** B站 UP 主搜索结果行（创作者分类），subtitle 显示 UID。 */
 @Composable
 internal fun BiliCreatorSearchRow(
     uploader: BiliUploaderSummary,
@@ -329,7 +263,6 @@ private fun LinkedCollectionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
-                context.performHapticFeedback()
                 onClick()
             }
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -442,7 +375,7 @@ internal fun SearchLoadMoreErrorRow(
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center
         )
-        HapticTextButton(onClick = onRetry) {
+        TextButton(onClick = onRetry) {
             Text(stringResource(CoreCommonR.string.action_retry))
         }
     }
@@ -458,7 +391,6 @@ internal fun SongRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
-                context.performHapticFeedback()
                 actions.onClick()
             }
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -495,7 +427,7 @@ internal class ExploreSongRowActions(
 private fun SongRowMoreButton(state: ExploreSongRowState, actions: ExploreSongRowActions) {
     var showMoreMenu by remember { mutableStateOf(false) }
     Box {
-        HapticIconButton(onClick = { showMoreMenu = true }) {
+        IconButton(onClick = { showMoreMenu = true }) {
             Icon(
                 imageVector = Icons.Filled.MoreVert,
                 contentDescription = stringResource(CoreCommonR.string.cd_more_actions),
@@ -655,7 +587,6 @@ private fun SongMenuAction(
         leadingIcon = { Icon(imageVector = icon, contentDescription = null) },
         enabled = enabled,
         onClick = {
-            context.performHapticFeedback()
             onClick()
         }
     )

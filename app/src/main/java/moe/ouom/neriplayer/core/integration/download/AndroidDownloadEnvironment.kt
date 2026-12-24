@@ -1,30 +1,19 @@
 package moe.ouom.neriplayer.core.integration.download
 
 import android.content.Context
-import kotlinx.coroutines.flow.first
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.download.host.DownloadEnvironment
 import moe.ouom.neriplayer.core.startup.AppStartupWorkGate
 import moe.ouom.neriplayer.core.startup.LegacyJsonCleanupScheduler
 import moe.ouom.neriplayer.core.startup.app.InstrumentationTestRuntime
-import moe.ouom.neriplayer.data.model.traffic.TrafficNetworkType
-import moe.ouom.neriplayer.data.model.traffic.TrafficUsageSource
 
 internal object AndroidDownloadEnvironment : DownloadEnvironment {
     override val applicationContext get() = AppContainer.applicationContext
     override val sharedOkHttpClient get() = AppContainer.sharedOkHttpClient
     override val instrumentationTestActive get() = InstrumentationTestRuntime.isActive
 
-    override fun recordDownloadBytes(networkType: TrafficNetworkType, bytes: Long) {
-        AppContainer.trafficStatsRepo.recordNetworkBytes(
-            networkType = networkType,
-            bytes = bytes,
-            source = TrafficUsageSource.DOWNLOAD
-        )
-    }
-
-    override suspend fun mobileDataHighRiskPromptEnabled(): Boolean =
-        AppContainer.settingsRepo.mobileDataHighRiskPromptEnabledFlow.first()
+    // 车机版已删除流量提醒设置；下载切到移动数据时仍弹确认，避免 Wi-Fi 绑定任务无声卡住
+    override suspend fun mobileDataHighRiskPromptEnabled(): Boolean = true
 
     override suspend fun awaitInteractiveContent() {
         AppStartupWorkGate.awaitInteractiveContentOrTimeout()

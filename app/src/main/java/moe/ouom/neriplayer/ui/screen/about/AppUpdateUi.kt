@@ -39,9 +39,9 @@ import moe.ouom.neriplayer.core.update.AppUpdateInfo
 import moe.ouom.neriplayer.core.update.AppUpdateInstaller
 import moe.ouom.neriplayer.core.update.AppUpdateNotifier
 import moe.ouom.neriplayer.core.update.UpdateApkResolver
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.util.platform.tryStartActivity
 import java.util.concurrent.atomic.AtomicBoolean
+import androidx.compose.material3.TextButton
 
 /** 检查更新流程的 UI 状态。 */
 internal enum class AppUpdateUiState {
@@ -258,7 +258,7 @@ internal fun AppUpdateDialog(
         },
         confirmButton = {
             when (state) {
-                AppUpdateUiState.Available -> HapticTextButton(
+                AppUpdateUiState.Available -> TextButton(
                     onClick = {
                         if (info?.apkUrl != null) {
                             controller.download(appContext)
@@ -278,17 +278,17 @@ internal fun AppUpdateDialog(
                         }
                     )
                 }
-                AppUpdateUiState.ReadyToInstall -> HapticTextButton(
+                AppUpdateUiState.ReadyToInstall -> TextButton(
                     onClick = { controller.onInstallClick(appContext) }
                 ) {
                     Text(stringResource(R.string.about_update_action_install))
                 }
-                AppUpdateUiState.DownloadFailed -> HapticTextButton(
+                AppUpdateUiState.DownloadFailed -> TextButton(
                     onClick = { controller.download(appContext) }
                 ) {
                     Text(stringResource(R.string.about_update_action_retry))
                 }
-                AppUpdateUiState.CheckFailed -> HapticTextButton(
+                AppUpdateUiState.CheckFailed -> TextButton(
                     onClick = { controller.check() }
                 ) {
                     Text(stringResource(R.string.about_update_action_retry))
@@ -297,7 +297,7 @@ internal fun AppUpdateDialog(
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = {
+            TextButton(onClick = {
                 controller.reset()
                 onDismiss()
             }) {
@@ -344,7 +344,7 @@ fun AppUpdateAutoCheckHost() {
             }
         },
         confirmButton = {
-            HapticTextButton(onClick = {
+            TextButton(onClick = {
                 context.tryStartActivity(
                     Intent(Intent.ACTION_VIEW, update.releaseUrl.toUri())
                 )
@@ -354,7 +354,7 @@ fun AppUpdateAutoCheckHost() {
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = { AppUpdateNotifier.dismiss() }) {
+            TextButton(onClick = { AppUpdateNotifier.dismiss() }) {
                 Text(stringResource(R.string.about_update_action_dismiss))
             }
         }

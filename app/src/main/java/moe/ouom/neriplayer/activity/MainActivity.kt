@@ -34,10 +34,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
-import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -72,7 +69,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -101,11 +97,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import moe.ouom.neriplayer.data.settings.appearance.UiDensityScalePreference
 import androidx.compose.ui.platform.LocalContext
@@ -138,10 +132,6 @@ import moe.ouom.neriplayer.common.R as CoreCommonR
 import moe.ouom.neriplayer.core.di.AppContainer
 import moe.ouom.neriplayer.core.download.GlobalDownloadManager
 import moe.ouom.neriplayer.core.player.PlayerManager
-import moe.ouom.neriplayer.data.model.playback.PlayerEvent
-import moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveLoudPlaybackRisk
-import moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveLoudnessPeakSource
-import moe.ouom.neriplayer.core.player.policy.usb.UsbExclusiveOutputDeviceClass
 import moe.ouom.neriplayer.core.player.service.AudioPlayerService
 import moe.ouom.neriplayer.core.player.service.canUseDirectPlaybackServiceStart
 import moe.ouom.neriplayer.core.startup.AppStartupWorkGate
@@ -158,7 +148,6 @@ import moe.ouom.neriplayer.core.startup.safemode.SafeModeRecoveryCoordinator
 import moe.ouom.neriplayer.data.local.audioimport.LocalAudioImportManager
 import moe.ouom.neriplayer.data.local.media.LocalMediaSupport
 import moe.ouom.neriplayer.data.settings.SettingsRepository
-import moe.ouom.neriplayer.data.settings.bootstrap.readBootstrapSettingsSnapshotSync
 import moe.ouom.neriplayer.core.startup.sync.StartupSyncScheduler
 import moe.ouom.neriplayer.core.startup.sync.StartupSyncWarningCoordinator
 import moe.ouom.neriplayer.core.startup.sync.StartupSyncWarningRepository
@@ -167,11 +156,6 @@ import moe.ouom.neriplayer.core.startup.theme.StartupResourceNightMode
 import moe.ouom.neriplayer.core.startup.theme.StartupThemeResolver
 import moe.ouom.neriplayer.core.startup.navigation.StartDestinationSnapshotProvider
 import moe.ouom.neriplayer.core.startup.theme.StartupThemeSnapshotProvider
-import moe.ouom.neriplayer.data.model.ltw.session.ListenTogetherInvite
-import moe.ouom.neriplayer.api.ltw.reconnect.LISTEN_TOGETHER_RECONNECT_EXHAUSTED_REASON
-import moe.ouom.neriplayer.data.ltw.validation.normalizeListenTogetherRoomId
-import moe.ouom.neriplayer.data.ltw.invite.parseListenTogetherInvite
-import moe.ouom.neriplayer.data.ltw.invite.resolveListenTogetherInviteJoinBaseUrl
 import moe.ouom.neriplayer.data.model.navigation.LauncherShortcutRequest
 import moe.ouom.neriplayer.navigation.ACTION_LAUNCHER_SHORTCUT_EXPLORE
 import moe.ouom.neriplayer.navigation.launcherShortcutActionFromIntentAction
@@ -193,19 +177,16 @@ import moe.ouom.neriplayer.ui.sync.upgrade.StartupSyncUpgradePrompt
 import moe.ouom.neriplayer.ui.theme.rememberActualSystemDarkTheme
 import moe.ouom.neriplayer.util.crash.CrashReportStore
 import moe.ouom.neriplayer.core.crash.ExceptionHandler
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.common.locale.LanguageManager
 import moe.ouom.neriplayer.common.logging.NPLogger
 import moe.ouom.neriplayer.util.platform.NightModeHelper
 import moe.ouom.neriplayer.core.startup.safemode.SafeModeManager
 import moe.ouom.neriplayer.util.platform.applyOnePlusHighDensityDisplayCorrection
-import moe.ouom.neriplayer.util.platform.AMBIENT_REFRESH_RATE_IDLE_MS
-import moe.ouom.neriplayer.util.platform.applyPreferredHighRefreshRate
-import moe.ouom.neriplayer.util.platform.isAmbientRefreshRateIdle
 import moe.ouom.neriplayer.util.platform.resolveOnePlusHighDensityUiScale
 
 import kotlin.time.Duration.Companion.milliseconds
 import moe.ouom.neriplayer.R as AppR
+import androidx.compose.material3.TextButton
 
 private const val STARTUP_SETTINGS_READ_TIMEOUT_MS = 3_000L
 private const val STATE_NOW_PLAYING_OPEN = "nowPlayingOpen"
@@ -251,12 +232,12 @@ private fun GitHubSyncWarningDialog(
         title = { Text(stringResource(CoreCommonR.string.github_sync_warning_title)) },
         text = { Text(stringResource(CoreCommonR.string.github_sync_warning_message)) },
         confirmButton = {
-            HapticTextButton(onClick = onConfirm) {
+            TextButton(onClick = onConfirm) {
                 Text(stringResource(CoreCommonR.string.action_confirm))
             }
         },
         dismissButton = {
-            HapticTextButton(
+            TextButton(
                 onClick = onDismissReminder,
                 enabled = countdown == 0
             ) {
@@ -375,8 +356,6 @@ class MainActivity : ComponentActivity() {
     private val pendingLauncherShortcutRequest =
         MutableStateFlow<LauncherShortcutRequest?>(null)
     private val launcherShortcutRequestFlow = pendingLauncherShortcutRequest.asStateFlow()
-    private val pendingListenTogetherInvite = MutableStateFlow<ListenTogetherInvite?>(null)
-    private val listenTogetherInviteFlow = pendingListenTogetherInvite.asStateFlow()
     /**
      * 拾光音乐：外部“用拾光音乐打开 .js”待导入脚本。
      * 二次确认前只缓存 URI 与文件名，确认后才真正读文件并导入。
@@ -389,8 +368,6 @@ class MainActivity : ComponentActivity() {
      */
     private val pendingSettingsPageRequest =
         MutableStateFlow<moe.ouom.neriplayer.data.model.navigation.SettingsPageTarget?>(null)
-    private val listenTogetherStatusMessage = MutableStateFlow<String?>(null)
-    private val listenTogetherStatusFlow = listenTogetherStatusMessage.asStateFlow()
     private val startupSyncWarningCoordinator by lazy {
         StartupSyncWarningCoordinator(
             StartupSyncWarningRepository(applicationContext)
@@ -398,13 +375,6 @@ class MainActivity : ComponentActivity() {
     }
     private var safeModeActive = false
     private var nowPlayingOrientationState = NowPlayingOrientationState()
-    private var preferHighRefreshRate = false
-    private var nowPlayingShownForRefreshRate = false
-    private var ambientRefreshRateActive = false
-    private var touchInProgress = false
-    private var lastTouchAtMs = 0L
-    private val refreshRateHandler = Handler(Looper.getMainLooper())
-    private val refreshRateCheck = Runnable { updateWindowRefreshRate() }
 
     override fun attachBaseContext(newBase: Context) {
         val localizedContext = LanguageManager.applyLanguage(newBase)
@@ -418,7 +388,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         safeModeActive = SafeModeManager.shouldEnterSafeMode(this)
         val startupLoadingStartedAtMs = SystemClock.elapsedRealtime()
-        val startupSettingsSnapshot = readBootstrapSettingsSnapshotSync(this)
         val startupThemeSnapshot = StartupThemeSnapshotProvider.read(
             context = this,
             safeModeActive = safeModeActive
@@ -442,9 +411,6 @@ class MainActivity : ComponentActivity() {
                 savedInstanceState?.getBoolean(STATE_PLAYER_PORTRAIT_REQUESTED) == true
         )
         applyNowPlayingOrientation()
-        preferHighRefreshRate = startupSettingsSnapshot.preferHighRefreshRate
-        updateWindowRefreshRate()
-        observePreferredHighRefreshRate()
         enableNeriEdgeToEdge()
         applyNavigationBarVisibility()
         observeImeDismissal()
@@ -832,45 +798,6 @@ class MainActivity : ComponentActivity() {
                                         var errorTitle by remember { mutableStateOf("") }
                                         var errorMessage by remember { mutableStateOf("") }
                                         val lifecycleOwner = LocalLifecycleOwner.current
-                                        val scope = rememberCoroutineScope()
-                                        val loudPlaybackConfirmation by PlayerManager
-                                            .usbExclusiveLoudPlaybackConfirmationFlow
-                                            .collectAsStateWithLifecycle()
-                                        var joiningInvite by remember { mutableStateOf(false) }
-                                        val pendingInvite by listenTogetherInviteFlow.collectAsStateWithLifecycle()
-                                        val listenTogetherStatus by listenTogetherStatusFlow.collectAsStateWithLifecycle()
-                                        val listenTogetherSessionState by AppContainer.listenTogetherSessionManager.sessionState
-                                            .collectAsStateWithLifecycle()
-                                        val listenTogetherRoomState by AppContainer.listenTogetherSessionManager.roomState
-                                            .collectAsStateWithLifecycle()
-                                        val isListenTogetherRoomActive =
-                                            !listenTogetherSessionState.roomId.isNullOrBlank()
-                                        var hadActiveListenTogetherRoom by rememberSaveable {
-                                            mutableStateOf(
-                                                false
-                                            )
-                                        }
-                                        var lastShownListenTogetherNotice by rememberSaveable {
-                                            mutableStateOf<String?>(
-                                                null
-                                            )
-                                        }
-                                        val effectiveListenTogetherStatus = when {
-                                            joiningInvite -> getString(CoreCommonR.string.listen_together_status_joining)
-                                            !listenTogetherStatus.isNullOrBlank() -> listenTogetherStatus
-                                            isListenTogetherRoomActive &&
-                                                    listenTogetherSessionState.connectionState == moe.ouom.neriplayer.data.model.ltw.session.ListenTogetherConnectionState.CONNECTING ->
-                                                getString(CoreCommonR.string.listen_together_status_syncing)
-
-                                            isListenTogetherRoomActive -> getString(CoreCommonR.string.listen_together_status_active)
-                                            else -> null
-                                        }
-                                        val showLeaveListenTogetherAction =
-                                            isListenTogetherRoomActive &&
-                                                    shouldOfferListenTogetherLeaveAction(
-                                                        dialogMessage
-                                                    )
-
                                         // 初始化异常处理器事件监听
                                         LaunchedEffect(Unit) {
                                             ExceptionHandler.errorEvents.collect { event ->
@@ -896,292 +823,30 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
 
-                                        LaunchedEffect(
-                                            listenTogetherSessionState.roomId,
-                                            listenTogetherSessionState.connectionState
-                                        ) {
-                                            updateListenTogetherStatus(
-                                                when {
-                                                    listenTogetherSessionState.roomId.isNullOrBlank() -> null
-                                                    listenTogetherSessionState.connectionState == moe.ouom.neriplayer.data.model.ltw.session.ListenTogetherConnectionState.CONNECTING ->
-                                                        getString(CoreCommonR.string.listen_together_status_syncing)
-
-                                                    else -> getString(CoreCommonR.string.listen_together_status_active)
-                                                }
-                                            )
-                                        }
-
-                                        LaunchedEffect(isListenTogetherRoomActive) {
-                                            when {
-                                                isListenTogetherRoomActive -> hadActiveListenTogetherRoom =
-                                                    true
-
-                                                hadActiveListenTogetherRoom -> {
-                                                    clearListenTogetherInviteCache()
-                                                    hadActiveListenTogetherRoom = false
-                                                }
-                                            }
-                                        }
-
-                                        LaunchedEffect(effectiveListenTogetherStatus) {
-                                            effectiveListenTogetherStatus?.let(::showListenTogetherStatusFeedback)
-                                        }
-
-                                        LaunchedEffect(
-                                            listenTogetherSessionState.roomNotice,
-                                            listenTogetherRoomState?.version
-                                        ) {
-                                            val notice = listenTogetherSessionState.roomNotice
-                                                ?: return@LaunchedEffect
-                                            val displayNotice =
-                                                notice.toListenTogetherDisplayMessage()
-                                            if (displayNotice.isBlank()) {
-                                                return@LaunchedEffect
-                                            }
-                                            val noticeKey =
-                                                "${listenTogetherRoomState?.version ?: -1L}:$notice"
-                                            if (lastShownListenTogetherNotice == noticeKey) {
-                                                return@LaunchedEffect
-                                            }
-                                            lastShownListenTogetherNotice = noticeKey
-                                            showListenTogetherStatusFeedback(displayNotice)
-                                        }
-
-                                        loudPlaybackConfirmation?.let { confirmation ->
-                                            val rawDeviceName = confirmation.deviceName
-                                                .takeIf(String::isNotBlank)
-                                                ?: stringResource(CoreCommonR.string.player_loud_volume_device_unknown)
-                                            val deviceLabel = when (confirmation.deviceClass) {
-                                                UsbExclusiveOutputDeviceClass.Uac1 -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_device_uac1,
-                                                    rawDeviceName
-                                                )
-
-                                                UsbExclusiveOutputDeviceClass.Uac2 -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_device_uac2,
-                                                    rawDeviceName
-                                                )
-
-                                                UsbExclusiveOutputDeviceClass.Unknown -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_device_unknown_usb,
-                                                    rawDeviceName
-                                                )
-                                            }
-                                            val riskLabel = when (confirmation.risk) {
-                                                UsbExclusiveLoudPlaybackRisk.Elevated -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_risk_elevated
-                                                )
-
-                                                UsbExclusiveLoudPlaybackRisk.High -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_risk_high
-                                                )
-
-                                                UsbExclusiveLoudPlaybackRisk.Critical -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_risk_critical
-                                                )
-
-                                                UsbExclusiveLoudPlaybackRisk.None -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_risk_elevated
-                                                )
-                                            }
-                                            val warningMessage = when (confirmation.peakSource) {
-                                                UsbExclusiveLoudnessPeakSource.RecentSample -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_warning_message_observed,
-                                                    deviceLabel,
-                                                    confirmation.systemVolumePercent,
-                                                    confirmation.estimatedPeakDbfs,
-                                                    confirmation.riskThresholdDbfs,
-                                                    riskLabel
-                                                )
-
-                                                UsbExclusiveLoudnessPeakSource.VolumeCeiling -> stringResource(
-                                                    CoreCommonR.string.player_loud_volume_warning_message_ceiling,
-                                                    deviceLabel,
-                                                    confirmation.systemVolumePercent,
-                                                    confirmation.estimatedPeakDbfs,
-                                                    confirmation.riskThresholdDbfs,
-                                                    riskLabel
-                                                )
-                                            }
-                                            AlertDialog(
-                                                onDismissRequest = {
-                                                    PlayerManager.cancelUsbExclusiveLoudPlayback(
-                                                        confirmation.id
-                                                    )
-                                                },
-                                                title = {
-                                                    Text(
-                                                        stringResource(
-                                                            CoreCommonR.string.player_loud_volume_warning_title
-                                                        )
-                                                    )
-                                                },
-                                                text = {
-                                                    Column(
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Text(warningMessage)
-                                                        Text(
-                                                            stringResource(
-                                                                CoreCommonR.string.player_loud_volume_warning_calibration
-                                                            ),
-                                                            style = MaterialTheme.typography.bodySmall
-                                                        )
-                                                    }
-                                                },
-                                                confirmButton = {
-                                                    HapticTextButton(
-                                                        onClick = {
-                                                            PlayerManager.confirmUsbExclusiveLoudPlayback(
-                                                                confirmation.id
-                                                            )
-                                                        }
-                                                    ) {
-                                                        Text(stringResource(CoreCommonR.string.player_continue))
-                                                    }
-                                                },
-                                                dismissButton = {
-                                                    HapticTextButton(
-                                                        onClick = {
-                                                            PlayerManager.cancelUsbExclusiveLoudPlayback(
-                                                                confirmation.id
-                                                            )
-                                                        }
-                                                    ) {
-                                                        Text(stringResource(CoreCommonR.string.action_cancel))
-                                                    }
-                                                }
-                                            )
-                                        }
-
                                         if (showDialog) {
                                             AlertDialog(
                                                 onDismissRequest = { showDialog = false },
                                                 title = { Text(stringResource(AppR.string.dialog_hint)) },
                                                 text = { Text(dialogMessage) },
                                                 confirmButton = {
-                                                    HapticTextButton(onClick = {
+                                                    TextButton(onClick = {
                                                         showDialog = false
                                                     }) {
                                                         Text(stringResource(CoreCommonR.string.action_confirm))
                                                     }
                                                 },
-                                                dismissButton = if (showLeaveListenTogetherAction) {
-                                                    {
-                                                        HapticTextButton(
-                                                            onClick = {
-                                                                AppContainer.listenTogetherSessionManager.leaveRoom()
-                                                                showDialog = false
-                                                            }
-                                                        ) {
-                                                            Text(stringResource(CoreCommonR.string.listen_together_leave_room))
-                                                        }
-                                                    }
-                                                } else {
-                                                    null
-                                                }
+                                                dismissButton = null
                                             )
                                         }
 
                                         // 异常错误弹窗
-                                        pendingInvite?.let { invite ->
-                                            val inviterNickname = invite.inviterNickname
-                                            AlertDialog(
-                                                onDismissRequest = {
-                                                    if (!joiningInvite) {
-                                                        clearPendingListenTogetherInvite()
-                                                    }
-                                                },
-                                                title = { Text(stringResource(CoreCommonR.string.listen_together_join_invite_title)) },
-                                                text = {
-                                                    Text(
-                                                        if (!inviterNickname.isNullOrBlank()) {
-                                                            stringResource(
-                                                                CoreCommonR.string.listen_together_join_invite_message_with_inviter,
-                                                                inviterNickname,
-                                                                invite.roomId
-                                                            )
-                                                        } else {
-                                                            stringResource(
-                                                                CoreCommonR.string.listen_together_join_invite_message,
-                                                                invite.roomId
-                                                            )
-                                                        }
-                                                    )
-                                                },
-                                                confirmButton = {
-                                                    HapticTextButton(
-                                                        onClick = {
-                                                            scope.launch {
-                                                                joiningInvite = true
-                                                                try {
-                                                                    val preferences =
-                                                                        AppContainer.listenTogetherPreferences
-                                                                    val sessionManager =
-                                                                        AppContainer.listenTogetherSessionManager
-                                                                    updateListenTogetherStatus(
-                                                                        getString(CoreCommonR.string.listen_together_status_joining)
-                                                                    )
-                                                                    val baseUrl =
-                                                                        resolveListenTogetherInviteJoinBaseUrl(invite)
-                                                                    val userUuid =
-                                                                        preferences.getOrCreateUserUuid()
-                                                                    val nickname =
-                                                                        preferences.getOrCreateNickname()
-                                                                    // 邀请地址只服务于这次入房, 不在用户未察觉时改写默认服务器
-                                                                    updateListenTogetherStatus(
-                                                                        getString(CoreCommonR.string.listen_together_status_syncing)
-                                                                    )
-                                                                    sessionManager.joinRoom(
-                                                                        baseUrl = baseUrl,
-                                                                        roomId = invite.roomId,
-                                                                        userUuid = userUuid,
-                                                                        nickname = nickname,
-                                                                        joinSecret = invite.joinSecret
-                                                                    )
-                                                                    sessionManager.connectWebSocket()
-                                                                    clearPendingListenTogetherInvite()
-                                                                } catch (error: Throwable) {
-                                                                    updateListenTogetherStatus(null)
-                                                                    dialogMessage = (
-                                                                            error.message
-                                                                                ?: error.javaClass.simpleName
-                                                                            ).toListenTogetherDisplayMessage()
-                                                                    showDialog = true
-                                                                } finally {
-                                                                    joiningInvite = false
-                                                                }
-                                                            }
-                                                        },
-                                                        enabled = !joiningInvite
-                                                    ) {
-                                                        Text(
-                                                            if (joiningInvite) {
-                                                                stringResource(CoreCommonR.string.listen_together_joining_room)
-                                                            } else {
-                                                                stringResource(CoreCommonR.string.listen_together_join_room)
-                                                            }
-                                                        )
-                                                    }
-                                                },
-                                                dismissButton = {
-                                                    HapticTextButton(
-                                                        onClick = { clearPendingListenTogetherInvite() },
-                                                        enabled = !joiningInvite
-                                                    ) {
-                                                        Text(stringResource(CoreCommonR.string.action_cancel))
-                                                    }
-                                                }
-                                            )
-                                        }
-
                                         if (showErrorDialog) {
                                             AlertDialog(
                                                 onDismissRequest = { showErrorDialog = false },
                                                 title = { Text(errorTitle) },
                                                 text = { Text(errorMessage) },
                                                 confirmButton = {
-                                                    HapticTextButton(onClick = {
+                                                    TextButton(onClick = {
                                                         showErrorDialog = false
                                                     }) {
                                                         Text(stringResource(CoreCommonR.string.action_confirm))
@@ -1195,8 +860,7 @@ class MainActivity : ComponentActivity() {
                                             pendingStartupCrashReport == null &&
                                             !showTokenWarningDialog &&
                                             pendingMobileDataDownloadInterruptionRequest == null &&
-                                            !showDialog && !showErrorDialog &&
-                                            pendingInvite == null && loudPlaybackConfirmation == null
+                                            !showDialog && !showErrorDialog
                                         var appGlobalDialogVisible by remember { mutableStateOf(true) }
                                         // 拾光音乐：外部打开 .js 音乐源时的二次确认弹窗
                                         val pendingLxScript by lxScriptImportFlow
@@ -1226,11 +890,6 @@ class MainActivity : ComponentActivity() {
                                             onNowPlayingVisibilityChanged = { visible ->
                                                 isNowPlayingVisible = visible
                                                 window.applyMainWindowBackground(useDark || visible)
-                                                if (nowPlayingShownForRefreshRate != visible) {
-                                                    nowPlayingShownForRefreshRate = visible
-                                                    lastTouchAtMs = SystemClock.uptimeMillis()
-                                                    updateWindowRefreshRate()
-                                                }
                                             },
                                             onNowPlayingOpenChanged = { open ->
                                                 nowPlayingOrientationState =
@@ -1453,24 +1112,15 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         applyNavigationBarVisibility()
-        lastTouchAtMs = SystemClock.uptimeMillis()
-        updateWindowRefreshRate()
         if (safeModeActive) {
             return
         }
-        AppContainer.listenTogetherSessionManager.onApplicationForegrounded()
         startPendingExternalAudioServiceIfNeeded()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        updateWindowRefreshRate()
     }
 
     override fun onStop() {
         if (!safeModeActive) {
             PlayerManager.flushPlaybackStatsAsync("activity_stop")
-            AppContainer.listenTogetherSessionManager.onApplicationBackgrounded()
         }
         super.onStop()
     }
@@ -1489,7 +1139,6 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (handleLauncherShortcutIntent(intent)) return
         if (handlePlayFromSearchIntent(intent)) return
-        if (handleListenTogetherInviteIntent(intent)) return
         if (handleLxScriptIntent(intent)) return
         handleExternalAudioIntent(intent)
     }
@@ -1618,21 +1267,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun handleListenTogetherInviteIntent(intent: Intent?): Boolean {
-        val invite = parseListenTogetherInvite(intent?.data) ?: return false
-        presentListenTogetherInvite(invite)
-        setIntent(Intent(this, MainActivity::class.java))
-        return true
-    }
-
-    private fun clearPendingListenTogetherInvite() {
-        pendingListenTogetherInvite.value = null
-    }
-
-    private fun clearListenTogetherInviteCache() {
-        clearPendingListenTogetherInvite()
-    }
-
     @SuppressLint("ObsoleteSdkInt")
     private fun startPendingExternalAudioServiceIfNeeded() {
         val pendingStart = pendingExternalAudioServiceStart ?: return
@@ -1700,19 +1334,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun updateListenTogetherStatus(message: String?) {
-        listenTogetherStatusMessage.value = message
-    }
-
-    private fun showListenTogetherStatusFeedback(message: String) {
-        val displayMessage = message.toListenTogetherDisplayMessage()
-        if (displayMessage.isBlank()) return
-        AppFeedback.showToast(
-            context = this,
-            message = displayMessage
-        )
-    }
-
     private fun scheduleStartupSyncIfNeeded() {
         val appContext = applicationContext
         AppContainer.launchBackgroundIo {
@@ -1721,90 +1342,6 @@ class MainActivity : ComponentActivity() {
                 ioDispatcher = Dispatchers.IO
             ).scheduleIfNeeded()
         }
-    }
-
-    private fun shouldOfferListenTogetherLeaveAction(message: String): Boolean {
-        return message == getString(CoreCommonR.string.listen_together_error_controller_offline) ||
-                message == getString(CoreCommonR.string.listen_together_error_unauthorized) ||
-                message == getString(CoreCommonR.string.listen_together_error_room_not_found) ||
-                message == getString(CoreCommonR.string.listen_together_notice_room_closed) ||
-                message == getString(CoreCommonR.string.listen_together_error_reconnecting) ||
-                message == getString(CoreCommonR.string.listen_together_error_rejoining)
-    }
-
-    private fun String.toListenTogetherDisplayMessage(): String {
-        val normalized = trim()
-        val lowered = normalized.lowercase()
-        return when {
-            startsWith("controller_offline:") -> {
-                val minutes = substringAfter(':')
-                    .toLongOrNull()
-                    ?.coerceAtLeast(0L)
-                    ?.coerceAtMost(Int.MAX_VALUE.toLong())
-                    ?.toInt()
-                    ?: 10
-                resources.getQuantityString(
-                    AppR.plurals.listen_together_notice_controller_offline,
-                    minutes,
-                    minutes
-                )
-            }
-
-            startsWith("member_joined:") ->
-                getString(CoreCommonR.string.listen_together_notice_member_joined, substringAfter(':'))
-
-            startsWith("member_left:") ->
-                getString(CoreCommonR.string.listen_together_notice_member_left, substringAfter(':'))
-
-            normalized == "controller_reconnected" ->
-                getString(CoreCommonR.string.listen_together_notice_controller_reconnected)
-
-            normalized == LISTEN_TOGETHER_RECONNECT_EXHAUSTED_REASON ->
-                getString(CoreCommonR.string.listen_together_error_reconnect_exhausted)
-
-            normalized.equals("controller_left", ignoreCase = true) ->
-                getString(CoreCommonR.string.listen_together_notice_controller_left)
-
-            normalized == "controller_timeout" ||
-                    normalized == "room_closed" ||
-                    "room closed" in lowered ->
-                getString(CoreCommonR.string.listen_together_notice_room_closed)
-
-            "unauthorized" in lowered ||
-                    "http=401" in lowered ||
-                    "(401)" in lowered ->
-                getString(CoreCommonR.string.listen_together_error_unauthorized)
-
-            "room not initialized" in lowered ||
-                    "not found in do" in lowered ->
-                getString(CoreCommonR.string.listen_together_error_room_not_found)
-
-            "controller offline" in lowered ->
-                getString(CoreCommonR.string.listen_together_error_controller_offline)
-
-            "member control disabled" in lowered ->
-                getString(CoreCommonR.string.listen_together_error_member_control_disabled)
-
-            normalized == getString(CoreCommonR.string.listen_together_error_reconnecting) ||
-                    ("listen together" in lowered && "reconnect" in lowered) ->
-                getString(CoreCommonR.string.listen_together_error_reconnecting)
-
-            normalized == getString(CoreCommonR.string.listen_together_error_rejoining) ||
-                    ("rejoin" in lowered && "room" in lowered) ->
-                getString(CoreCommonR.string.listen_together_error_rejoining)
-
-            else -> normalized
-        }
-    }
-
-    private fun presentListenTogetherInvite(invite: ListenTogetherInvite) {
-        val currentRoomId = AppContainer.listenTogetherSessionManager.sessionState.value.roomId
-            ?.let(::normalizeListenTogetherRoomId)
-        if (currentRoomId != null && currentRoomId == invite.roomId) {
-            return
-        }
-        if (pendingListenTogetherInvite.value?.signature == invite.signature) return
-        pendingListenTogetherInvite.value = invite
     }
 
     private fun handleExternalAudioIntent(intent: Intent?) {
@@ -1877,52 +1414,6 @@ class MainActivity : ComponentActivity() {
         ExceptionHandler.cleanup()
     }
 
-    private fun observePreferredHighRefreshRate() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                settingsRepository.preferHighRefreshRateFlow.collect { enabled ->
-                    preferHighRefreshRate = enabled
-                    updateWindowRefreshRate()
-                }
-            }
-        }
-    }
-
-    /**
-     * 播放页静置时降到 60 Hz，动效本身不变；一碰屏幕立刻恢复原偏好，
-     * 松手 3 秒后再降，滚动、拖动进度和惯性动画都在高刷下完成
-     */
-    private fun updateWindowRefreshRate() {
-        refreshRateHandler.removeCallbacks(refreshRateCheck)
-        val resumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        val idleForMs = SystemClock.uptimeMillis() - lastTouchAtMs
-        val ambientIdle = isAmbientRefreshRateIdle(
-            nowPlayingShown = nowPlayingShownForRefreshRate,
-            resumed = resumed,
-            touching = touchInProgress,
-            idleForMs = idleForMs
-        )
-        ambientRefreshRateActive = applyPreferredHighRefreshRate(preferHighRefreshRate, ambientIdle)
-        if (nowPlayingShownForRefreshRate && resumed && !touchInProgress && !ambientIdle) {
-            refreshRateHandler.postDelayed(refreshRateCheck, AMBIENT_REFRESH_RATE_IDLE_MS - idleForMs)
-        }
-    }
-
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        lastTouchAtMs = SystemClock.uptimeMillis()
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                touchInProgress = true
-                if (ambientRefreshRateActive) updateWindowRefreshRate()
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                touchInProgress = false
-                if (nowPlayingShownForRefreshRate) updateWindowRefreshRate()
-            }
-        }
-        return super.dispatchTouchEvent(ev)
-    }
-
     @Suppress("DEPRECATION")
     private fun getSharedSingleUri(intent: Intent): Uri? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -1985,12 +1476,12 @@ private fun LxScriptImportConfirmDialog(
             }
         },
         confirmButton = {
-            HapticTextButton(onClick = onConfirm) {
+            TextButton(onClick = onConfirm) {
                 Text(stringResource(CoreCommonR.string.lx_script_import_confirm_import))
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(CoreCommonR.string.action_cancel))
             }
         }
@@ -2087,13 +1578,13 @@ private fun StartupCrashReportDialog(
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HapticTextButton(onClick = onCopy) {
+                TextButton(onClick = onCopy) {
                     Text(stringResource(AppR.string.debug_copy_all))
                 }
-                HapticTextButton(onClick = onExport) {
+                TextButton(onClick = onExport) {
                     Text(stringResource(AppR.string.log_export))
                 }
-                HapticTextButton(onClick = onClose) {
+                TextButton(onClick = onClose) {
                     Text(stringResource(CoreCommonR.string.action_close))
                 }
             }

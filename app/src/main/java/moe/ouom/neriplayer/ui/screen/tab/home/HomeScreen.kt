@@ -68,7 +68,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Explore
@@ -112,8 +111,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -137,12 +134,9 @@ import moe.ouom.neriplayer.data.model.stats.UsageEntry
 import moe.ouom.neriplayer.data.model.settings.home.HomeMajorSectionIds
 import moe.ouom.neriplayer.data.playlist.usage.buildLocalPlaylistUsageLookup
 import moe.ouom.neriplayer.data.playlist.usage.resolveLocalPlaylistUsageId
-import moe.ouom.neriplayer.platform.youtube.api.transport.buildYouTubeMusicMediaUri
 import moe.ouom.neriplayer.data.local.media.displayAlbum
-import moe.ouom.neriplayer.ui.util.shouldAllowCollapsingTopAppBar
 import moe.ouom.neriplayer.data.local.media.displayArtist
 import moe.ouom.neriplayer.data.local.media.displayName
-import moe.ouom.neriplayer.platform.youtube.api.transport.stableYouTubeMusicId
 import moe.ouom.neriplayer.ui.navigation.LocalMiniPlayerHeight
 import moe.ouom.neriplayer.ui.viewmodel.playlist.BiliVideoItem
 import moe.ouom.neriplayer.data.model.SongItem
@@ -153,8 +147,6 @@ import moe.ouom.neriplayer.ui.viewmodel.tab.HomeViewModel
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomeSongSource
 import moe.ouom.neriplayer.ui.viewmodel.tab.NeteaseHomePlaylistSource
 import moe.ouom.neriplayer.ui.viewmodel.tab.PlaylistSummary
-import moe.ouom.neriplayer.ui.viewmodel.tab.YouTubeMusicPlaylist
-import moe.ouom.neriplayer.ui.viewmodel.tab.favoriteId
 import moe.ouom.neriplayer.ui.util.rememberSongDisplayCoverUrl
 import moe.ouom.neriplayer.ui.component.common.CarBottomSafePadding
 import moe.ouom.neriplayer.ui.component.common.IpadLargeTitle
@@ -163,9 +155,6 @@ import moe.ouom.neriplayer.ui.util.currentWindowWidthDp
 import moe.ouom.neriplayer.util.platform.PHONE_SMALLEST_SCREEN_WIDTH_DP
 import moe.ouom.neriplayer.ui.feedback.NeriOverlaySnackbarHost
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicHomeShelf
-import moe.ouom.neriplayer.data.model.youtube.music.YouTubeMusicHomeItem
-import moe.ouom.neriplayer.platform.youtube.api.parser.YouTubeMusicParser
 import moe.ouom.neriplayer.util.media.fastScrollableImageRequest
 import moe.ouom.neriplayer.util.format.formatPlayCount
 import kotlin.math.ceil
@@ -188,7 +177,6 @@ fun HomeScreen(
     continuePagerPage: Int = 0,
     onContinuePagerPageChanged: (Int) -> Unit = {},
     onItemClick: (PlaylistSummary) -> Unit = {},
-    onYouTubeMusicPlaylistClick: (YouTubeMusicPlaylist) -> Unit = {},
     gridState: LazyGridState,
     radarPlaylistListState: LazyListState,
     topAppBarState: TopAppBarState,
@@ -326,21 +314,8 @@ fun HomeScreen(
     // 标题常驻顶部：小 TopAppBar + 无滚动行为，列表滚动时栏位不消失、不折叠
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val guessYouLikeTitle = stringResource(CoreCommonR.string.home_ytmusic_guess_you_like)
-    val dailyDiscoverTitle = stringResource(CoreCommonR.string.home_ytmusic_daily_discover)
-    val moreRecommendationsTitle = stringResource(CoreCommonR.string.home_ytmusic_more_recommendations)
     val favoriteAddedText = stringResource(CoreCommonR.string.favorite_added)
     val favoriteRemovedText = stringResource(CoreCommonR.string.favorite_removed)
-    val ytmSections = remember(ui.ytMusicHomeShelves.items) {
-        classifyYouTubeMusicShelves(ui.ytMusicHomeShelves.items)
-    }
-    val hasVisibleYtMusicFeed = remember(ytmSections) {
-        ytmSections.guessYouLike != null ||
-            ytmSections.dailyDiscover != null ||
-            ytmSections.remaining.any { shelf ->
-                shelf.shouldRenderAsSongShelf() || shelf.hasRenderablePlaylistItems()
-            }
-    }
     val scope = rememberCoroutineScope()
     val showContinue = shouldShowHomeContinueSection(
         showContinueCard = showContinueCard,
@@ -411,11 +386,7 @@ fun HomeScreen(
         if (!wasOffline) return@LaunchedEffect
 
         wasOffline = false
-        if (isInternational) {
-            vm.refreshYtMusicHome()
-        } else {
-            vm.refreshNeteaseHome()
-        }
+        vm.refreshNeteaseHome()
     }
 
     val hasVisibleBiliMusicSections = showBiliMusic && showOnlineFeeds && (
@@ -437,7 +408,7 @@ fun HomeScreen(
 
     val hasVisibleSections =
             showContinue || hasVisibleBiliMusicSections ||
-                    (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard || isInternational))
+                    (showOnlineFeeds && (showNeteaseTrending || showNeteaseRadar || showRecommendedCard))
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -545,7 +516,6 @@ fun HomeScreen(
                     onOpenRecent = onOpenRecent,
                     onSongClick = onSongClick,
                     onItemClick = onItemClick,
-                    onYouTubeMusicPlaylistClick = onYouTubeMusicPlaylistClick,
                     favoriteSongLookup = favoriteSongLookup,
                     favoriteKeys = favoriteKeys,
                     onFavoriteToggle = ::toggleHomeSongFavorite,
@@ -553,10 +523,6 @@ fun HomeScreen(
                     offlineMode = offlineMode,
                     radarPlaylistListState = radarPlaylistListState,
                     loadingText = homeLoadingText,
-                    guessYouLikeTitle = guessYouLikeTitle,
-                    dailyDiscoverTitle = dailyDiscoverTitle,
-                    moreRecommendationsTitle = moreRecommendationsTitle,
-                    ytmSections = ytmSections,
                     registerKey = ::registerGridItemKey,
                     onBiliMusicRankMore = { onBiliMusicRankMore(ui.biliMusicRank.type) },
                     onBiliMusicHotMore = onBiliMusicHotMore,
@@ -638,25 +604,10 @@ fun HomeScreen(
                         when (majorId) {
                             HomeMajorSectionIds.CONTINUE -> addHomeContinueBlock(majorEnv)
                             HomeMajorSectionIds.BILIBILI -> addHomeBiliMusicBlock(majorEnv)
-                            HomeMajorSectionIds.TRENDING -> if (isInternational) {
-                                addHomeYouTubeMusicTrendingBlock(majorEnv)
-                            } else {
-                                addHomeTrendingBlock(majorEnv)
-                            }
-                            HomeMajorSectionIds.RADAR -> if (isInternational) {
-                                addHomeYouTubeMusicRadarBlock(majorEnv)
-                            } else {
-                                addHomeRadarBlock(majorEnv)
-                            }
-                            HomeMajorSectionIds.RECOMMENDED -> if (isInternational) {
-                                addHomeYouTubeMusicRecommendedBlock(majorEnv)
-                            } else {
-                                addHomeRecommendedBlock(majorEnv)
-                            }
+                            HomeMajorSectionIds.TRENDING -> addHomeTrendingBlock(majorEnv)
+                            HomeMajorSectionIds.RADAR -> addHomeRadarBlock(majorEnv)
+                            HomeMajorSectionIds.RECOMMENDED -> addHomeRecommendedBlock(majorEnv)
                         }
-                    }
-                    if (isInternational) {
-                        addHomeYouTubeMusicEmptyFeedBlock(majorEnv)
                     }
                 }
                 SideEffect {
@@ -1359,197 +1310,6 @@ fun PlaylistCard(
                 }
             )
         }
-    }
-}
-
-internal data class ClassifiedYouTubeMusicShelves(
-    val guessYouLike: YouTubeMusicHomeShelf?,
-    val dailyDiscover: YouTubeMusicHomeShelf?,
-    val remaining: List<YouTubeMusicHomeShelf>
-) {
-    /** 是否存在任何可渲染的 YouTube Music 内容。 */
-    fun hasVisibleFeed(): Boolean {
-        return guessYouLike != null ||
-            dailyDiscover != null ||
-            remaining.any { shelf ->
-                shelf.shouldRenderAsSongShelf() || shelf.hasRenderablePlaylistItems()
-            }
-    }
-}
-
-private val YouTubeMusicGuessYouLikeKeywords = listOf(
-    "猜你喜欢",
-    "guess you like",
-    "recommended for you"
-)
-
-private val YouTubeMusicDailyDiscoverKeywords = listOf(
-    "每日发现",
-    "daily discover",
-    "discover daily"
-)
-
-private val YouTubeMusicSongShelfKeywords = listOf(
-    "再听一遍",
-    "老歌重温",
-    "翻唱与混音",
-    "每日发现",
-    "猜你喜欢",
-    "listen again",
-    "oldies",
-    "covers and remixes",
-    "daily discover"
-)
-
-private fun classifyYouTubeMusicShelves(
-    shelves: List<YouTubeMusicHomeShelf>
-): ClassifiedYouTubeMusicShelves {
-    val guessYouLike = shelves.firstOrNull { shelf ->
-        shelf.shouldRenderAsSongShelf() &&
-            shelf.title.matchesYouTubeMusicShelfKeywords(YouTubeMusicGuessYouLikeKeywords)
-    }
-    val dailyDiscover = shelves.firstOrNull { shelf ->
-        shelf != guessYouLike &&
-            shelf.shouldRenderAsSongShelf() &&
-            shelf.title.matchesYouTubeMusicShelfKeywords(YouTubeMusicDailyDiscoverKeywords)
-    }
-    val remaining = shelves.filterNot { shelf ->
-        shelf == guessYouLike || shelf == dailyDiscover
-    }
-    return ClassifiedYouTubeMusicShelves(
-        guessYouLike = guessYouLike,
-        dailyDiscover = dailyDiscover,
-        remaining = remaining
-    )
-}
-
-internal fun YouTubeMusicHomeShelf.shouldRenderAsSongShelf(): Boolean {
-    if (items.isEmpty()) {
-        return false
-    }
-    val playableCount = items.count { it.videoId.isNotBlank() }
-    if (playableCount == 0) {
-        return false
-    }
-    if (playableCount == items.size) {
-        return true
-    }
-    return title.matchesYouTubeMusicShelfKeywords(YouTubeMusicSongShelfKeywords)
-}
-
-internal fun YouTubeMusicHomeShelf.hasRenderablePlaylistItems(): Boolean {
-    return items.any { it.isPlaylistItem() }
-}
-
-internal fun YouTubeMusicHomeItem.isPlaylistItem(): Boolean {
-    val normalizedPageType = pageType.uppercase(Locale.US)
-    return when {
-        normalizedPageType.contains("PLAYLIST") -> true
-        normalizedPageType.isNotBlank() -> false
-        else -> browseId.startsWith("VL")
-    }
-}
-
-internal fun YouTubeMusicHomeItem.toPlaylist(): YouTubeMusicPlaylist? {
-    if (!isPlaylistItem()) {
-        return null
-    }
-    return YouTubeMusicPlaylist(
-        browseId = browseId,
-        playlistId = browseId.removePrefix("VL"),
-        title = title,
-        subtitle = subtitle,
-        coverUrl = coverUrl,
-        trackCount = 0
-    )
-}
-
-private fun String.matchesYouTubeMusicShelfKeywords(keywords: List<String>): Boolean {
-    val normalized = lowercase(Locale.ROOT)
-        .replace(Regex("[\\s·•・/\\\\|:_-]+"), "")
-    return keywords.any { keyword ->
-        val normalizedKeyword = keyword.lowercase(Locale.ROOT)
-            .replace(Regex("[\\s·•・/\\\\|:_-]+"), "")
-        normalized.contains(normalizedKeyword)
-    }
-}
-
-internal fun YouTubeMusicHomeItem.toPlayableSongItem(sectionTitle: String): SongItem? {
-    if (videoId.isBlank()) {
-        return null
-    }
-    val metadata = YouTubeMusicParser.parseHomeSongMetadata(
-        subtitle = subtitle,
-        fallbackAlbum = sectionTitle
-    )
-    val playlistId = browseId.removePrefix("VL").ifBlank { null }
-    return SongItem(
-        id = stableYouTubeMusicId(videoId),
-        name = title,
-        artist = metadata.artist,
-        album = metadata.album,
-        albumId = stableYouTubeMusicId((playlistId ?: sectionTitle).ifBlank { videoId }),
-        durationMs = durationMs,
-        coverUrl = coverUrl.ifBlank { null },
-        mediaUri = buildYouTubeMusicMediaUri(
-            videoId = videoId,
-            playlistId = playlistId
-        ),
-        originalName = title,
-        originalArtist = metadata.artist,
-        originalCoverUrl = coverUrl.ifBlank { null }
-    )
-}
-
-internal fun LazyGridScope.addYouTubeMusicSongShelfSection(
-    sectionKey: String,
-    registerKey: (String) -> String,
-    shelf: YouTubeMusicHomeShelf,
-    icon: ImageVector,
-    title: String,
-    onSongClick: (List<SongItem>, Int) -> Unit,
-    favoriteSongLookup: FavoriteSongLookup,
-    onFavoriteToggle: (SongItem, Boolean) -> Unit,
-    onShowSnackbar: (String) -> Unit,
-    offlineMode: Boolean
-) {
-    val songs = shelf.items.mapNotNull { it.toPlayableSongItem(shelf.title) }
-    if (songs.isEmpty()) {
-        return
-    }
-    item(
-        key = registerKey("$sectionKey:header"),
-        span = { GridItemSpan(maxLineSpan) }
-    ) {
-        SectionHeader(
-            icon = icon,
-            title = title
-        )
-    }
-    item(
-        key = registerKey("$sectionKey:content"),
-        span = { GridItemSpan(maxLineSpan) }
-    ) {
-        val warmupKey = remember(songs) {
-            songs.joinToString("|") { song ->
-                song.audioId ?: song.mediaUri.orEmpty()
-            }
-        }
-        LaunchedEffect(warmupKey) {
-            PlayerManager.prefetchYouTubePlayableUrlWindow(
-                playlist = songs,
-                startIndex = 0,
-                source = "yt_home_shelf_visible"
-            )
-        }
-        ResponsiveSongPagerList(
-            songs = songs,
-            onSongClick = onSongClick,
-            favoriteSongLookup = favoriteSongLookup,
-            onFavoriteToggle = onFavoriteToggle,
-            onShowSnackbar = onShowSnackbar,
-            offlineMode = offlineMode
-        )
     }
 }
 

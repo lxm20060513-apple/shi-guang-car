@@ -64,7 +64,6 @@ import moe.ouom.neriplayer.ui.theme.NeriDesign
 import moe.ouom.neriplayer.data.model.local.LocalMediaDetails
 import moe.ouom.neriplayer.data.local.media.LocalMediaSupport
 import moe.ouom.neriplayer.data.model.SongItem
-import moe.ouom.neriplayer.ui.haptic.HapticTextButton
 import moe.ouom.neriplayer.ui.feedback.NeriSnackbarHost
 import moe.ouom.neriplayer.ui.feedback.showNeriSnackbar
 import moe.ouom.neriplayer.util.format.convertTimestampToDate
@@ -72,6 +71,7 @@ import moe.ouom.neriplayer.util.format.formatDuration
 import moe.ouom.neriplayer.common.format.formatFileSize
 import moe.ouom.neriplayer.ui.i18n.UiText
 import moe.ouom.neriplayer.ui.i18n.asString
+import androidx.compose.material3.TextButton
 
 internal data class LocalSongDetailsLoadState(
     val details: LocalMediaDetails?,
@@ -233,7 +233,7 @@ fun LocalSongDetailsDialog(
             }
         },
         confirmButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(CoreCommonR.string.action_confirm))
             }
         }
@@ -251,12 +251,12 @@ fun LocalSongSyncConfirmDialog(
         title = { Text(stringResource(CoreCommonR.string.local_song_sync_confirm_title)) },
         text = { Text(stringResource(CoreCommonR.string.local_song_sync_confirm_message, actionLabel)) },
         confirmButton = {
-            HapticTextButton(onClick = onConfirm) {
+            TextButton(onClick = onConfirm) {
                 Text(stringResource(CoreCommonR.string.action_confirm))
             }
         },
         dismissButton = {
-            HapticTextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(CoreCommonR.string.action_cancel))
             }
         }

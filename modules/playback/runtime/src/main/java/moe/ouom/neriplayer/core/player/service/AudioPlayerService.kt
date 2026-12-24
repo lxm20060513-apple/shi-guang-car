@@ -1577,6 +1577,11 @@ class AudioPlayerService : Service() {
             error.javaClass.name == "android.app.ForegroundServiceStartNotAllowedException"
     }
 
+    // 一起听已删: 原为 hasItems() || 一起听会话活跃 || 房间歌曲非空, 现只看本地队列
+    private fun hasPlaybackSurfaceContent(): Boolean {
+        return PlayerManager.hasItems()
+    }
+
     private fun stopForegroundIfStarted(reason: String) {
         if (presentationOwnerDelegate.isInitialized()) presentationOwner.stopNotificationUpdates()
         if (!isForegroundStarted) return

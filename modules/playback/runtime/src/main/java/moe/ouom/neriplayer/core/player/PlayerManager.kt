@@ -307,7 +307,6 @@ object PlayerManager {
     internal val _audioRouteMuteSuppressedFlow = MutableStateFlow(false)
     val audioRouteMuteSuppressedFlow: StateFlow<Boolean> = _audioRouteMuteSuppressedFlow
     @Volatile
-    @Volatile
     internal var playbackSoundOwner = PlaybackSoundOwner(mainScope, ioScope, PlayerManagerPlaybackSoundPort)
     internal val audioEffectsOwner = AudioEffectsOwner(ioScope, PlayerManagerAudioEffectsPort)
     internal var audioOutputRouteMonitor: AudioOutputRouteMonitor? = null

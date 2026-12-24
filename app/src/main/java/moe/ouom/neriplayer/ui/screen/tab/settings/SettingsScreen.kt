@@ -25,7 +25,6 @@ package moe.ouom.neriplayer.ui.screen.tab.settings
 
 import android.os.Build
 import moe.ouom.neriplayer.ui.settings.SettingRowIcon
-import moe.ouom.neriplayer.data.ltw.validation.format
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding

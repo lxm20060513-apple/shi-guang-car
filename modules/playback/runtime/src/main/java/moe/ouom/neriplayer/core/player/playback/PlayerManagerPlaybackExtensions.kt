@@ -62,10 +62,6 @@ import moe.ouom.neriplayer.core.player.policy.skip.BiliSkipSegmentSource
 import moe.ouom.neriplayer.core.player.presentation.skip.resolveBiliSkipSegmentPromptMessageRes
 import moe.ouom.neriplayer.core.player.audio.wake.PlaybackTransitionWakeLock
 import moe.ouom.neriplayer.core.player.prefetch.cancelGenericUrlPrefetchUnlessReusableForSong
-import moe.ouom.neriplayer.core.player.prefetch.cancelYouTubePrefetchForPlaybackDemand
-import moe.ouom.neriplayer.core.player.prefetch.clearPlaybackDemandCacheKey
-import moe.ouom.neriplayer.core.player.prefetch.kickoffYouTubePlaybackIntentWarmup
-import moe.ouom.neriplayer.core.player.prefetch.replacePlaybackDemandCacheKey
 import moe.ouom.neriplayer.core.player.service.AudioPlayerService
 import moe.ouom.neriplayer.core.player.url.cancelUrlRefreshIfNotReusableForPendingLoad
 import moe.ouom.neriplayer.core.player.url.allowsCustomCacheKey
@@ -530,13 +526,6 @@ internal fun PlayerManager.playAtIndex(
             "forceStartupProtectionFade=$forceStartupProtectionFade, " +
             "nextToken=${playbackRequestToken + 1}, stack=[${debugStackHint()}]"
     )
-    replacePlaybackDemandCacheKey(
-        cacheKey = song
-            .takeUnless { isLocalSong(it) || isDirectStreamUrl(it.streamUrl) }
-            ?.let(::computeCacheKey),
-        reason = "play_at_index_request"
-    )
-    kickoffYouTubePlaybackIntentWarmup(song, source = "play_at_index")
     cancelPendingPauseRequest()
     val previousSong = _currentSongFlow.value
     val retainCurrentAudioInfo = commandSource == PlaybackCommandSource.REMOTE_SYNC &&
@@ -556,7 +545,6 @@ internal fun PlayerManager.playAtIndex(
     bumpCurrentQueueDisplayRevision()
 
     playJob?.cancel()
-    cancelYouTubePrefetchForPlaybackDemand(song, reason = "play_at_index")
     cancelGenericUrlPrefetchUnlessReusableForSong(song, reason = "play_at_index")
     playbackRequestToken += 1
     val requestToken = playbackRequestToken
@@ -635,12 +623,6 @@ internal fun PlayerManager.playAtIndex(
                     }
                     maybeUpdateSongDuration(song, result.durationMs ?: 0L)
                     val cacheKey = result.cacheKeyOverride ?: computeCacheKey(song)
-                    replacePlaybackDemandCacheKey(
-                        cacheKey = cacheKey.takeUnless {
-                            isLocalSong(song) || isDirectStreamUrl(song.streamUrl)
-                        },
-                        reason = "play_at_index_resolved"
-                    )
                     configureActivePlaybackCandidates(
                         result,
                         resolvedResumePositionMs,
@@ -1653,7 +1635,6 @@ internal fun PlayerManager.stopPlaybackPreservingQueueImpl(clearMediaUrl: Boolea
     serverRecoveryPosition = null
     logQueueStopStart(clearMediaUrl)
     cancelPendingPauseRequest(resetVolumeToFull = true)
-    clearPlaybackDemandCacheKey(reason = "stop_playback_preserving_queue")
     playbackRequestToken += 1
     cancelActivePlayForQueueStop()
     pendingMediaLoadActive = false
